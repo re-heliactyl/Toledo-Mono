@@ -474,28 +474,31 @@ const AccountPage = () => {
               <div className="p-4 space-y-6">
                 <div className="space-y-4">
                   <div>
-                    <p className="text-sm text-[#95a1ad] mb-1">Username/Email</p>
+                    <p className="text-sm text-[#95a1ad] mb-1">Skyport Account Email</p>
                     <div className="flex items-center gap-2">
                       <input
-                        value={userData.pterodactylEmail || 'Unavailable until panel sync completes.'}
+                        value={userData.skyportEmail || userData.pterodactylEmail || 'Unavailable until panel sync completes.'}
                         readOnly
                         className="flex-1 px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-sm focus:outline-none"
                       />
                        <button
                          type="button"
-                          onClick={() => userData.pterodactylEmail && copyToClipboard(userData.pterodactylEmail)}
-                        disabled={!userData.pterodactylEmail}
-                        className={`p-2 rounded-md border border-white/5 transition active:scale-95 ${userData.pterodactylEmail ? 'text-[#95a1ad] hover:text-white hover:bg-white/5' : 'text-white/20 cursor-not-allowed'}`}
+                          onClick={() => {
+                            const panelEmail = userData.skyportEmail || userData.pterodactylEmail;
+                            if (panelEmail) copyToClipboard(panelEmail);
+                          }}
+                        disabled={!(userData.skyportEmail || userData.pterodactylEmail)}
+                        className={`p-2 rounded-md border border-white/5 transition active:scale-95 ${(userData.skyportEmail || userData.pterodactylEmail) ? 'text-[#95a1ad] hover:text-white hover:bg-white/5' : 'text-white/20 cursor-not-allowed'}`}
                       >
                         <Copy className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
                   <div>
-                    <p className="text-sm text-[#95a1ad] mb-1">SFTP Username</p>
+                    <p className="text-sm text-[#95a1ad] mb-1">SFTP Username Format</p>
                     <div className="flex items-center gap-2">
                       <input
-                        value="This is available on each server's overview page."
+                        value="<your_email>.<server_id> (shown on each server's Overview page)"
                         readOnly
                         className="flex-1 px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-sm focus:outline-none"
                       />
@@ -526,7 +529,7 @@ const AccountPage = () => {
               <div className="p-4 pb-3 border-b border-[#2e3337]">
                 <h3 className="font-normal text-lg">Change Password</h3>
                 <p className="text-sm text-[#95a1ad] mt-1">
-                  Set a custom password for SFTP access
+                  Set a custom Skyport &amp; SFTP password (minimum 12 characters with uppercase, lowercase, number, and symbol)
                 </p>
               </div>
               <div className="p-4 space-y-4">

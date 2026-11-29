@@ -157,10 +157,10 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
                   Created {customer.createdAt ? new Date(customer.createdAt).toLocaleDateString() : 'N/A'}
                 </span>
               </div>
-              {customer.pterodactylId && (
+              {(customer.skyportId || customer.pterodactylId) && (
                 <div className="flex items-center gap-3 text-sm">
                   <User className="h-4 w-4 text-gray-500" />
-                  <span className="text-gray-300">Panel ID {customer.pterodactylId}</span>
+                  <span className="text-gray-300">Skyport ID {customer.skyportId ?? customer.pterodactylId}</span>
                 </div>
               )}
               {customer.rootAdmin !== undefined && (
@@ -408,10 +408,10 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
                         variant="ghost"
                         size="sm"
                         onClick={() => {
-                          const panelDomain = publicSettings?.pterodactyl;
-                          const serverIdentifier = server.identifier || server.attributes?.identifier;
+                          const panelDomain = publicSettings?.skyport || publicSettings?.panelUrl || publicSettings?.pterodactyl;
+                          const serverIdentifier = server.identifier || server.attributes?.identifier || server.id || server.attributes?.id;
                           if (panelDomain && serverIdentifier) {
-                            window.open(`${panelDomain}/server/${serverIdentifier}`, '_blank', 'noopener,noreferrer');
+                            window.open(`${panelDomain}/server/${serverIdentifier}/console`, '_blank', 'noopener,noreferrer');
                             return;
                           }
 

@@ -48,6 +48,9 @@ const Toast = ({ toast, setToast }) => {
 const AuthPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isPasskeyLoading, setIsPasskeyLoading] = useState(false);
+  const [isEmailLoading, setIsEmailLoading] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [passkeySupported, setPasskeySupported] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const navigate = useNavigate();
@@ -156,6 +159,29 @@ const AuthPage = () => {
     } catch (err) {
       showToast('Error', 'Failed to redirect to Discord. Please try again.');
       setIsLoading(false);
+    }
+  };
+
+  const handleEmailLogin = async (e) => {
+    e.preventDefault();
+    try {
+      setIsEmailLoading(true);
+      setErrorMessage("");
+      const res = await fetch('/auth/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to sign in');
+      }
+      navigate('/dashboard');
+    } catch (err) {
+      setErrorMessage(err.message || 'Failed to sign in');
+    } finally {
+      setIsEmailLoading(false);
     }
   };
 
@@ -375,6 +401,35 @@ const AuthPage = () => {
               <span className="text-sm">{errorMessage}</span>
             </div>
           )}
+
+          {/* Email Sign-In Form */}
+          <form onSubmit={handleEmailLogin} className="space-y-3 pt-2 border-t border-[#2e3337]">
+            <input
+              type="email"
+              name="email"
+              placeholder="Email address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className="w-full h-10 px-3 rounded-md bg-[#16181f] border border-[#2e3337] text-white text-sm"
+            />
+            <input
+              type="password"
+              name="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              className="w-full h-10 px-3 rounded-md bg-[#16181f] border border-[#2e3337] text-white text-sm"
+            />
+            <button
+              type="submit"
+              disabled={isEmailLoading}
+              className="w-full h-10 bg-white text-black font-medium text-sm rounded-md hover:bg-white/90 transition"
+            >
+              {isEmailLoading ? 'Signing in...' : 'Sign in with Email'}
+            </button>
+          </form>
         </div>
       </div>
 

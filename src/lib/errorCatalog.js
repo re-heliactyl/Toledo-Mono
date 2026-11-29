@@ -8,7 +8,7 @@ export const ERROR_CATALOG = {
   'ERR-SRV-401': {
     code: 'ERR-SRV-401',
     title: 'Server Creation Failed (Node Error)',
-    cause: 'The target node is offline, rebooting, or experiencing daemon (Wings) connectivity issues. This issue is isolated to the selected node rather than a global system failure.',
+    cause: 'The target node is offline, rebooting, or experiencing skyportd daemon connectivity issues. This issue is isolated to the selected node rather than a global system failure.',
     suggestion: 'Try selecting a different node/location, or wait a few minutes for the node daemon to reconnect.',
   },
   'ERR-SRV-LIMIT': {
@@ -43,9 +43,9 @@ export const ERROR_CATALOG = {
   },
   'ERR-SRV-EGG': {
     code: 'ERR-SRV-EGG',
-    title: 'Invalid or Disabled Egg',
-    cause: 'The selected server egg template is currently disabled or unavailable on this system.',
-    suggestion: 'Choose a different server egg or contact staff if this egg should be available.',
+    title: 'Invalid or Disabled Cargo Template',
+    cause: 'The selected server Cargo template is currently disabled or unavailable on this system.',
+    suggestion: 'Choose a different server template or contact staff if it should be available.',
   },
 
   // --- FILE MANAGER ERRORS ---
@@ -114,7 +114,7 @@ export const ERROR_CATALOG = {
   'ERR-HTTP-502': {
     code: 'ERR-HTTP-502',
     title: 'Bad Gateway (Node Offline)',
-    cause: 'Toledo backend could not establish communication with remote Pterodactyl node / Wings daemon.',
+    cause: 'Toledo backend could not establish communication with the Skyport Panel or remote skyportd node daemon.',
     suggestion: 'The remote node may be restarting or offline.',
   },
   'ERR-HTTP-503': {
@@ -180,7 +180,8 @@ export function resolveErrorDetails(error, fallback = 'Something went wrong', co
     const isDaemonOrNodeError = 
       lowerText.includes('failed to create a server') || 
       lowerText.includes('daemon') || 
-      lowerText.includes('wings') || 
+      lowerText.includes('skyportd') || 
+      lowerText.includes('skyport') || 
       lowerText.includes('node') || 
       status === 502 || 
       status === 504;

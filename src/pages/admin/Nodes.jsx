@@ -93,12 +93,12 @@ export default function AdminNodes() {
       queryClient.invalidateQueries(['admin-locations-nodes']);
       toast({
         title: 'Sync Complete',
-        description: `Synced ${data.locationCount} locations and ${data.nodeCount} nodes from Pterodactyl.`,
+        description: `Synced ${data.locationCount} locations and ${data.nodeCount} nodes from Skyport.`,
       });
       setIsSyncing(false);
     },
     onError: (error) => {
-      showApiErrorToast(toast, error, 'Failed to sync from Pterodactyl', 'Sync Failed');
+      showApiErrorToast(toast, error, 'Failed to sync from Skyport', 'Sync Failed');
       setIsSyncing(false);
     }
   });
@@ -284,8 +284,8 @@ export default function AdminNodes() {
           </div>
           <div className="flex items-center gap-2">
             <ConfirmDialog
-              title="Sync from Pterodactyl?"
-              description="This will fetch all locations and nodes from your Pterodactyl panel. New items will be added and existing ones will be updated."
+              title="Sync from Skyport?"
+              description="This will fetch all locations and nodes from your Skyport panel. New items will be added and existing ones will be updated."
               confirmText="Sync Now"
               onConfirm={() => syncMutation.mutate()}
               trigger={
@@ -398,10 +398,10 @@ export default function AdminNodes() {
                   <div className="space-y-4">
                     <Globe className="w-16 h-16 mx-auto text-neutral-600" />
                     <p className="text-lg font-medium">No locations synced yet</p>
-                    <p className="text-sm">Sync from Pterodactyl to see your locations and nodes here.</p>
+                    <p className="text-sm">Sync from Skyport to see your locations and nodes here.</p>
                     <ConfirmDialog
-                      title="Sync from Pterodactyl?"
-                      description="This will fetch all locations and nodes from your Pterodactyl panel."
+                      title="Sync from Skyport?"
+                      description="This will fetch all locations and nodes from your Skyport panel."
                       confirmText="Sync Now"
                       onConfirm={() => syncMutation.mutate()}
                       trigger={
@@ -660,7 +660,7 @@ export default function AdminNodes() {
               <Alert className="bg-neutral-900 border-neutral-800 flex items-center gap-3">
                 <AlertCircle className="h-4 w-4 invert shrink-0" />
                 <AlertDescription className="text-xs text-neutral-300">
-                  Changes will be synced with Pterodactyl on next sync.
+                  Changes will be preserved on the next Skyport sync.
                 </AlertDescription>
               </Alert>
             </div>
@@ -796,8 +796,8 @@ export default function AdminNodes() {
                         <p className="mt-0.5 text-xs text-neutral-500">#{selectedNode.locationId}</p>
                       </div>
                       <div className="rounded-xl border border-neutral-800 bg-[#0d0d0d] p-3 min-w-0">
-                        <p className="text-[10px] uppercase tracking-wider text-neutral-500">Pterodactyl</p>
-                        <p className="mt-1 text-sm font-medium text-white">Node #{selectedNode.pterodactylNodeId}</p>
+                        <p className="text-[10px] uppercase tracking-wider text-neutral-500">Skyport</p>
+                        <p className="mt-1 text-sm font-medium text-white">Node #{selectedNode.skyportNodeId ?? selectedNode.pterodactylNodeId}</p>
                         <p className="mt-0.5 text-xs text-neutral-500 truncate" title={selectedNode.lastSyncedAt ? new Date(selectedNode.lastSyncedAt).toLocaleString() : 'Unknown'}>
                           {selectedNode.lastSyncedAt ? new Date(selectedNode.lastSyncedAt).toLocaleString() : 'Unknown'}
                         </p>
@@ -845,7 +845,7 @@ export default function AdminNodes() {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-semibold">Resource Usage</CardTitle>
                   <CardDescription className="text-xs">
-                    Allocated versus total capacity reported by Pterodactyl.
+                    Allocated resources versus configured capacity on this Skyport node.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-4">

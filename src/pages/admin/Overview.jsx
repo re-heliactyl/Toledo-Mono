@@ -443,7 +443,7 @@ function SFTPModeSettings() {
         title: 'SFTP mode updated',
         description: mode === 'allocation'
           ? 'SFTP now uses the primary allocation IP.'
-          : 'SFTP now uses the Pterodactyl node host.'
+          : 'SFTP now uses the Skyport node host.'
       });
     } catch (err) {
       toast({
@@ -497,7 +497,7 @@ function SFTPModeSettings() {
         </Button>
 
         <div className="rounded-md border border-neutral-800 bg-neutral-900/60 p-3 text-sm text-neutral-400 space-y-1">
-          <p><span className="text-white">Node host:</span> uses `sftp_details.ip` from Pterodactyl.</p>
+          <p><span className="text-white">Node host:</span> uses `sftp_details.ip` from the Skyport node.</p>
           <p><span className="text-white">Allocation IP:</span> uses the server primary allocation IP, useful behind a proxy.</p>
         </div>
       </CardContent>

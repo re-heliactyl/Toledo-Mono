@@ -619,28 +619,12 @@ const FileManagerPage = () => {
         throw new Error(`This file is too large for the web file manager (${formatBytes(totalUploadSize)}). Please use SFTP for files larger than 100 MB.`);
       }
 
-      const uploadViaSignedUrl = async () => {
-        const uploadUrlResponse = await fetch(`/api/server/${id}/files/upload?directory=${encodeURIComponent(normalizedPath)}`, {
-          method: 'GET',
-          headers: { Accept: 'application/json' }
-        });
-
-        if (!uploadUrlResponse.ok) {
-          throw new Error(`Failed to get upload URL: ${uploadUrlResponse.statusText}`);
-        }
-
-        const uploadUrlData = await uploadUrlResponse.json();
-
-        if (uploadUrlData.object !== 'signed_url') {
-          throw new Error('Invalid upload URL response');
-        }
-
-        const uploadUrl = new URL(uploadUrlData.attributes.url);
-        uploadUrl.searchParams.set('directory', normalizedPath);
+      const uploadDirectToSkyportProxy = async () => {
+        const uploadUrl = `/api/server/${id}/files/upload?directory=${encodeURIComponent(normalizedPath)}`;
 
         await new Promise((resolve, reject) => {
           const xhr = new XMLHttpRequest();
-          xhr.open('POST', uploadUrl.toString());
+          xhr.open('POST', uploadUrl);
 
           xhr.upload.onprogress = (event) => {
             if (event.lengthComputable) {
@@ -655,21 +639,29 @@ const FileManagerPage = () => {
               return;
             }
 
+            let serverMessage = '';
+            try {
+              const parsed = JSON.parse(xhr.responseText || '{}');
+              serverMessage = parsed.error || parsed.message || '';
+            } catch {
+              // Ignore non-JSON response bodies
+            }
+
             const message = xhr.status === 413
-              ? `Upload rejected: ${formatBytes(totalUploadSize)} exceeds the remote file server upload limit.`
-              : `Upload failed with status: ${xhr.status}`;
+              ? `Upload rejected: ${formatBytes(totalUploadSize)} exceeds the 100 MB Skyport file upload limit.`
+              : serverMessage || `Upload failed with status: ${xhr.status}`;
             reject(new Error(message));
           };
 
           xhr.onerror = () => {
-            reject(new Error(`Direct upload failed for ${formatBytes(totalUploadSize)}. If your Wings node is behind CORS restrictions, set allowed-origins for the dashboard domain.`));
+            reject(new Error(`Upload failed for ${formatBytes(totalUploadSize)}. Please check your network connection and try again.`));
           };
 
           xhr.send(formData);
         });
       };
 
-      await uploadViaSignedUrl();
+      await uploadDirectToSkyportProxy();
 
       handleSuccess(`${files.length} file(s) uploaded successfully`);
       forceFolderSizeRefreshRef.current = true;

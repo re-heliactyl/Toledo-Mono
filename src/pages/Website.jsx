@@ -195,7 +195,7 @@ const LandingPage = () => {
             <FeatureCard
               icon={<Zap />}
               title="Blazing Fast Setup"
-              description="Get your server up and running in less than 60 seconds thanks to our Cryogenic daemon instead of Pterodactyl Wings."
+              description="Get your server up and running in seconds powered by Skyport Panel and the high-performance Rust skyportd daemon."
             />
             <FeatureCard
               icon={<Globe />}

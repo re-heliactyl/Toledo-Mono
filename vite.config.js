@@ -23,6 +23,11 @@ export default defineConfig({
       '/auth': {
         target: 'http://localhost:17000',
         changeOrigin: true,
+        bypass(req) {
+          if (req.method === 'GET' && req.url?.split('?')[0] === '/auth' && req.headers.accept?.includes('text/html')) {
+            return '/index.html';
+          }
+        },
       },
       '/ws': {
         target: 'http://localhost:17000',

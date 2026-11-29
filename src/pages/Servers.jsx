@@ -1,5 +1,6 @@
 import { getApiErrorObject } from '@/lib/api';
 import { formatBytes } from '@/lib/format';
+import { parseSkyportStats } from '@/lib/skyportStats';
 import { queryKeys } from '@/lib/queryKeys';
 import {
   ArrowPathIcon,
@@ -392,19 +393,21 @@ function CreateServerModal({ isOpen, onClose }) {
                      <p className="text-sm font-medium text-white">Select a node in this location</p>
                     <div className="flex gap-3 flex-wrap">
                       {filteredNodes.length > 0 ? filteredNodes.map(node => {
-                        // Calculate mock or real load based on memory usage
-                        const memMax = node.memory || 1024;
+                        // Calculate load based on allocated memory when node capacity is configured
+                        const hasCapacity = Number(node.memory) > 0;
                         const memUsed = node.allocated_resources?.memory || 0;
-                        const loadPercent = (memUsed / memMax) * 100;
-                        
-                        let dotColor = 'bg-emerald-500';
-                        let loadText = 'Low load';
-                        if (loadPercent >= 85) { 
-                          dotColor = 'bg-red-500'; 
-                          loadText = 'High load'; 
-                        } else if (loadPercent >= 60) { 
-                          dotColor = 'bg-[#f59e0b]'; 
-                          loadText = 'Medium load'; 
+                        const loadPercent = hasCapacity ? (memUsed / node.memory) * 100 : 0;
+
+                        let dotColor = node.online === false ? 'bg-red-500' : 'bg-emerald-500';
+                        let loadText = node.online === false ? 'Offline' : (hasCapacity ? 'Low load' : 'Online');
+                        if (node.online !== false && hasCapacity) {
+                          if (loadPercent >= 85) {
+                            dotColor = 'bg-red-500';
+                            loadText = 'High load';
+                          } else if (loadPercent >= 60) {
+                            dotColor = 'bg-[#f59e0b]';
+                            loadText = 'Medium load';
+                          }
                         }
 
                         const isGold = Boolean(node.goldOnly);
@@ -457,15 +460,17 @@ function CreateServerModal({ isOpen, onClose }) {
                               
                               <p className="text-neutral-500 mb-0.5">Memory</p>
                               <p className="font-bold text-black">
-                                {memUsed ? formatBytes(memUsed * 1024 * 1024) : '0 B'} / {node.memory ? formatBytes(node.memory * 1024 * 1024) : 'Unknown'}
+                                {memUsed ? formatBytes(memUsed * 1024 * 1024) : '0 B'} / {node.memory ? formatBytes(node.memory * 1024 * 1024) : 'Dynamic'}
                               </p>
-                              <p className="text-neutral-500 text-[10px] mt-0.5">{loadPercent.toFixed(1)}% used</p>
-                              
+                              <p className="text-neutral-500 text-[10px] mt-0.5">
+                                {hasCapacity ? `${loadPercent.toFixed(1)}% used` : 'Managed by Skyport'}
+                              </p>
+
                               <div className="border-t border-neutral-300 my-2"></div>
-                              
+
                               <p className="text-neutral-500 mb-0.5">Disk</p>
                               <p className="font-bold text-black">
-                                {node.allocated_resources?.disk ? formatBytes(node.allocated_resources.disk * 1024 * 1024) : '0 B'} / {node.disk ? formatBytes(node.disk * 1024 * 1024) : 'Unknown'}
+                                {node.allocated_resources?.disk ? formatBytes(node.allocated_resources.disk * 1024 * 1024) : '0 B'} / {node.disk ? formatBytes(node.disk * 1024 * 1024) : 'Dynamic'}
                               </p>
 
                               {isGold && (
@@ -934,19 +939,27 @@ export default function ServersPage() {
         }));
         break;
 
-      case 'stats':
-        const statsData = JSON.parse(message.args[0]);
-        if (!statsData) return;
+      case 'stats': {
+        const parsed = parseSkyportStats(message.args?.[0]);
+        if (!parsed) return;
+
+        if (parsed.state) {
+          setServerStatus(prev => ({
+            ...prev,
+            [serverId]: parsed.state
+          }));
+        }
 
         setServerStats(prev => ({
           ...prev,
           [serverId]: {
-            cpu: statsData.cpu_absolute || 0,
-            memory: statsData.memory_bytes / 1024 / 1024 || 0,
-            disk: statsData.disk_bytes || 0
+            cpu: parsed.cpuPercent,
+            memory: parsed.memoryBytes / 1024 / 1024,
+            disk: parsed.diskBytes
           }
         }));
         break;
+      }
 
       case 'status':
         setServerStatus(prev => ({

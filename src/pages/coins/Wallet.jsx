@@ -834,7 +834,7 @@ export default function WalletPage() {
                           {inv.description}
                         </td>
                         <td className="px-4 py-3 text-right font-medium text-white">
-                          ${inv.amount.toFixed(2)}
+                          €{inv.amount.toFixed(2)}
                         </td>
                         <td className="px-4 py-3 text-right">
                           <Button

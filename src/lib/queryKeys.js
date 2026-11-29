@@ -47,7 +47,6 @@ export const queryKeys = {
     leaderboard: () => ['economy', 'leaderboard'],
     afk: ['economy', 'afk'],
     staking: ['economy', 'staking'],
-    achievements: ['economy', 'achievements'],
   },
 
   // Tickets & Support

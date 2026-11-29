@@ -64,10 +64,10 @@ const UsersPage = () => {
       console.error(err);
     }
   };
-  const handleDeleteUser = async (userUuid) => {
+  const handleDeleteUser = async (userId) => {
     try {
-      await axios.delete(`/api/server/${id}/users/${userUuid}`);
-      setUsers(users.filter(user => user.attributes.uuid !== userUuid));
+      await axios.delete(`/api/server/${id}/users/${userId}`);
+      setUsers(users.filter(user => (user.attributes.id ?? user.attributes.uuid) !== userId));
       await syncSubuserServers();
       toast({
         title: "Success",
@@ -120,8 +120,10 @@ const UsersPage = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {users.map((user) => (
-                    <TableRow key={user.attributes.username}>
+                  {users.map((user) => {
+                    const userKey = user.attributes.id ?? user.attributes.uuid;
+                    return (
+                    <TableRow key={userKey || user.attributes.email}>
                       <TableCell>{user.attributes.username}</TableCell>
                       <TableCell>{user.attributes.email}</TableCell>
                       <TableCell>
@@ -130,7 +132,7 @@ const UsersPage = () => {
                           description="Are you sure you want to delete this user? This will remove their access to this server."
                           confirmText="Delete"
                           variant="destructive"
-                          onConfirm={() => handleDeleteUser(user.attributes.uuid)}
+                          onConfirm={() => handleDeleteUser(userKey)}
                           trigger={
                             <Button
                               size="sm"
@@ -143,7 +145,8 @@ const UsersPage = () => {
                         />
                       </TableCell>
                     </TableRow>
-                  ))}
+                    );
+                  })}
                 </TableBody>
               </Table></div>
             </ScrollArea>

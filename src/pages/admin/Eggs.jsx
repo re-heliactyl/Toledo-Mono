@@ -290,9 +290,9 @@ export default function AdminEggs() {
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-2xl font-bold">Egg Management</h1>
+            <h1 className="text-2xl font-bold">Cargo Management</h1>
             <p className="text-neutral-400 text-sm mt-1">
-              Sync and configure server eggs from your Pterodactyl panel
+              Sync and configure server Cargo templates from your Skyport panel
               {eggsData?.lastSync && (
                 <span className="text-neutral-500 ml-2">
                   · Last synced {new Date(eggsData.lastSync).toLocaleString()}
@@ -309,8 +309,8 @@ export default function AdminEggs() {
               Manage Categories
             </Button>
             <ConfirmDialog
-              title="Sync Eggs from Panel?"
-              description="This will fetch all eggs from your Pterodactyl panel. New eggs will be added and existing ones will be updated."
+              title="Sync Cargos from Skyport?"
+              description="This will fetch all Cargo templates from your Skyport panel. New cargos will be added and existing ones will be updated."
               confirmText="Sync Now"
               onConfirm={() => syncMutation.mutate()}
               trigger={
@@ -432,7 +432,7 @@ export default function AdminEggs() {
                   <TableRow>
                     <TableHead>Status</TableHead>
                     <TableHead>Name</TableHead>
-                    <TableHead>Nest</TableHead>
+                    <TableHead>Source / Author</TableHead>
                     <TableHead>Category</TableHead>
                     <TableHead>Minimum Resources</TableHead>
                     <TableHead>Maximum Resources</TableHead>
@@ -446,10 +446,10 @@ export default function AdminEggs() {
                         {Object.keys(eggsData?.eggs || {}).length === 0 ? (
                           <div className="space-y-2">
                             <Egg className="w-12 h-12 mx-auto text-neutral-600" />
-                            <p>No eggs synced yet</p>
+                            <p>No cargos synced yet</p>
                             <ConfirmDialog
-                              title="Sync Eggs from Panel?"
-                              description="This will fetch all eggs from your Pterodactyl panel. New eggs will be added and existing ones will be updated."
+                              title="Sync Cargos from Skyport?"
+                              description="This will fetch all Cargo templates from your Skyport panel. New cargos will be added and existing ones will be updated."
                               confirmText="Sync Now"
                               onConfirm={() => syncMutation.mutate()}
                               trigger={
@@ -908,7 +908,7 @@ export default function AdminEggs() {
                   <Alert className="bg-neutral-900 border-neutral-800 flex items-center gap-3">
                     <AlertCircle className="h-4 w-4 invert shrink-0" />
                     <AlertDescription className="text-xs text-neutral-300">
-                      Advanced settings override the Pterodactyl egg configuration. Changes will be preserved on sync.
+                      Advanced settings override the Skyport Cargo configuration. Changes will be preserved on sync.
                     </AlertDescription>
                   </Alert>
                 </TabsContent>

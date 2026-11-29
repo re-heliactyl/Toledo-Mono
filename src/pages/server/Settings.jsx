@@ -362,34 +362,25 @@ const SettingsPage = () => {
     );
   };
 
-  const handleLogout = async () => {
-    const response = await fetch('/api/user/logout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
-    });
-    if (response.ok) navigate('/auth');
-  };
-
-  // Update startup configuration mutation
+  // Update Docker image mutation via Skyport Client API
   const updateStartup = useMutation({
     mutationFn: async (config) => {
-      await axios.put(`/api/server/${id}/startup`, config);
+      if (config.docker_image) {
+        await axios.patch(`/api/server/${id}/docker-image`, {
+          docker_image: config.docker_image,
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['server', id]);
       queryClient.invalidateQueries(['server', id, 'startup']);
-      toast({ 
-        title: "Success", 
-        description: "Startup configuration updated successfully. A re-login is required to apply changes.",
-        action: (
-          <Button size="sm" variant="outline" onClick={handleLogout} className="bg-white text-black hover:bg-neutral-200">
-            Logout Now
-          </Button>
-        )
+      toast({
+        title: "Success",
+        description: "Docker image updated successfully. Restart your server to apply the change.",
       });
     },
     onError: (error) => {
-      showApiErrorToast(toast, error, 'Failed to update startup configuration');
+      showApiErrorToast(toast, error, 'Failed to update Docker image');
     }
   });
 
@@ -462,12 +453,10 @@ const SettingsPage = () => {
   };
 
   const handleSaveStartup = () => {
-    const config = {
-      startup: editedStartup.command,
-      image: editedStartup.image,
-      skip_scripts: false
-    };
-    updateStartup.mutate(config);
+    if (!editedStartup.image) return;
+    updateStartup.mutate({
+      docker_image: editedStartup.image,
+    });
   };
 
   const handleRename = async (e) => {
@@ -484,8 +473,7 @@ const SettingsPage = () => {
   };
 
   const hasStartupChanges =
-    editedStartup.command !== server?.invocation ||
-    editedStartup.image !== server?.docker_image;
+    Boolean(editedStartup.image) && editedStartup.image !== server?.docker_image;
 
   return (
     <div className="space-y-6 p-6">
@@ -632,9 +620,13 @@ const SettingsPage = () => {
                   <Label>Startup Command</Label>
                   <Input
                     value={editedStartup.command}
-                    onChange={(e) => setEditedStartup(prev => ({ ...prev, command: e.target.value }))}
-                    placeholder="Enter startup command"
+                    readOnly
+                    className="opacity-75 cursor-not-allowed font-mono text-xs"
+                    placeholder="Managed by Skyport Cargo"
                   />
+                  <p className="text-xs text-neutral-500">
+                    Startup commands are governed by the server&apos;s Skyport Cargo template.
+                  </p>
                 </div>
 
                 <div className="space-y-2">
