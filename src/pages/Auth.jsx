@@ -112,8 +112,11 @@ const AuthPage = () => {
   useEffect(() => {
     const error = searchParams.get('error');
     if (error === 'vpn') {
-      setErrorMessage('VPN detected! Please disable your VPN or proxy to continue.');
-      showToast('VPN Detected', 'Please disable your VPN or proxy to continue.');
+      const packHint = settings?.features?.godPackVpnAccess
+        ? ' God Pack members can sign in through a VPN.'
+        : '';
+      setErrorMessage(`VPN detected! Please disable your VPN or proxy to continue.${packHint}`);
+      showToast('VPN Detected', `Please disable your VPN or proxy to continue.${packHint}`);
     } else if (error === 'discord_session_expired') {
       setErrorMessage('Discord login expired before it could finish. Please try again from a fresh login window.');
       showToast('Session Expired', 'Discord login expired before it could finish. Please try again.');
@@ -138,7 +141,7 @@ const AuthPage = () => {
         'Discord authentication failed. Please try again or contact support.'
       );
     }
-  }, [searchParams, showToast]);
+  }, [searchParams, showToast, settings?.features?.godPackVpnAccess]);
 
   useEffect(() => {
     if (toast.visible) {

@@ -25,9 +25,24 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import axios from 'axios';
 import { useSettings } from '../../hooks/useSettings';
+import { useTheme } from '@/hooks/useTheme';
+
+function PerkItem({ title, children }) {
+  return (
+    <li className="flex items-start gap-2">
+      <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
+      <span className="text-th-muted">
+        {title && <strong className="text-white font-medium">{title}</strong>}
+        {title && children ? ' ' : null}
+        {children}
+      </span>
+    </li>
+  );
+}
 
 export default function StorePage() {
   const queryClient = useQueryClient();
+  const { allowUserThemes } = useTheme();
   const { settings } = useSettings();
   const [activeTab, setActiveTab] = useState('bundles');
   const [loading, setLoading] = useState({});
@@ -582,6 +597,9 @@ export default function StorePage() {
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
                     <span className="text-th-muted">1.5x RAM & Disk purchase limits per server</span>
                   </li>
+                  {bundleStatus?.perks?.appAfkAccess && (
+                    <PerkItem title="AFK from the app:">Earn AFK coins from the official app, not only the browser</PerkItem>
+                  )}
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
                     <span className="text-th-muted">Valid for 30 days</span>
@@ -659,6 +677,12 @@ export default function StorePage() {
                       <strong className="text-white font-medium">Overnode App Customization:</strong> full custom themes, background & colors
                     </span>
                   </li>
+                  {allowUserThemes && (
+                    <PerkItem title="Dashboard themes:">Pick your own dashboard theme from your account settings</PerkItem>
+                  )}
+                  {bundleStatus?.perks?.godPackVpnAccess && (
+                    <PerkItem title="VPN access:">Sign in and use the dashboard while connected to a VPN</PerkItem>
+                  )}
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
                     <span className="text-th-muted">Exclusive Discord role</span>
