@@ -129,6 +129,3 @@ body { overflow-x: hidden; background-color: rgb(var(--th-canvas)); }
 .seasonal-bulb {
   animation: seasonal-twinkle 2.4s ease-in-out infinite;
 }
-@media (prefers-reduced-motion: reduce) {
-  .seasonal-bulb { animation: none; }
-}

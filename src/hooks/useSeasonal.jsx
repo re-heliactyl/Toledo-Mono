@@ -1,4 +1,4 @@
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useMemo, useState } from 'react';
 import { useSettings } from './useSettings';
 
 // Seasonal decorations, enabled by the operator through `[seasonal]` in
@@ -18,25 +18,9 @@ function readHidden() {
   }
 }
 
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-
-  useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = (event) => setReduced(event.matches);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
-
-  return reduced;
-}
-
 export function SeasonalProvider({ children }) {
   const { settings } = useSettings();
   const [hidden, setHidden] = useState(readHidden);
-  const reducedMotion = usePrefersReducedMotion();
 
   const available = settings?.features?.christmasEffects === true;
   const active = available && !hidden;
@@ -58,7 +42,7 @@ export function SeasonalProvider({ children }) {
   return (
     <SeasonalContext.Provider value={value}>
       {children}
-      {active && !reducedMotion && (
+      {active && (
         <Suspense fallback={null}>
           <Snowfall />
         </Suspense>
