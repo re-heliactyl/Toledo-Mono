@@ -417,6 +417,7 @@ function BackupsDialog({ isOpen, onClose }) {
 
 function SFTPModeSettings() {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [selectedMode, setSelectedMode] = useState('node');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -443,6 +444,11 @@ function SFTPModeSettings() {
       setIsSaving(true);
       await axios.patch('/api/settings/sftp', { mode });
       setSelectedMode(mode);
+      queryClient.setQueryData(['sftp-settings'], { mode });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['sftp-settings'] }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.servers.all }),
+      ]);
       toast({
         title: 'SFTP mode updated',
         description: mode === 'allocation'
@@ -501,8 +507,8 @@ function SFTPModeSettings() {
         </Button>
 
         <div className="rounded-md border border-neutral-800 bg-neutral-900/60 p-3 text-sm text-neutral-400 space-y-1">
-          <p><span className="text-white">Node host:</span> uses `sftp_details.ip` from the Skyport node.</p>
-          <p><span className="text-white">Allocation IP:</span> uses the server primary allocation IP, useful behind a proxy.</p>
+          <p><span className="text-white">Node host:</span> uses the Skyport node host (<code className="text-neutral-200">sftp_details.ip</code>).</p>
+          <p><span className="text-white">Allocation IP:</span> uses the server primary allocation IP or alias, useful behind a proxy.</p>
         </div>
       </CardContent>
     </Card>

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/queryKeys';
 import axios from 'axios';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +15,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 const AllocationsPage = () => {
   const { id } = useParams();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [allocations, setAllocations] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -105,6 +108,10 @@ const AllocationsPage = () => {
         ...a,
         is_primary: a.id === allocation.id
       })));
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.servers.detail(id) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.servers.list() }),
+      ]);
       toast({ title: "Success", description: "Primary allocation updated." });
     } catch (err) {
       toast({ 
