@@ -33,6 +33,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useSettings } from '../../hooks/useSettings';
 import StakingPage from './Staking';
+import { PromoCodeInput } from '@/components/Promotions';
 
 const SESSION_TOS_KEY = 'ov_tos_accepted';
 
@@ -151,6 +152,7 @@ export default function WalletPage() {
   // Remaining balance dialog state
   const [topupRemainingOpen, setTopupRemainingOpen] = useState(false);
   const [topupRemainingData, setTopupRemainingData] = useState({ packageId: null, priceEur: 0, remainingAmount: 0 });
+  const [coinPromo, setCoinPromo] = useState(null);
 
   // Transfer State
   const [isSendOpen, setIsSendOpen] = useState(false);
@@ -411,10 +413,13 @@ export default function WalletPage() {
       setError('');
       setSuccess('');
 
+      const coinPromoCode = coinPromo?.pricing?.coins ? coinPromo.discount.code : undefined;
       await axios.post('/api/v5/billing/purchase-coins', {
-        package_id: packageId
+        package_id: packageId,
+        ...(coinPromoCode ? { discount_code: coinPromoCode } : {})
       });
 
+      setCoinPromo(null);
       setSuccess('Coins purchased successfully!');
       queryClient.invalidateQueries(['billingInfo']);
       queryClient.invalidateQueries(['transactions']);
@@ -703,8 +708,14 @@ export default function WalletPage() {
             </div>
             <div className="p-4">
               <div className="grid grid-cols-1 gap-3">
+                <PromoCodeInput applied={coinPromo} onApplied={setCoinPromo} compact />
+                {coinPromo && !coinPromo.pricing?.coins && (
+                  <p className="text-xs text-yellow-500/80">This code does not apply to coin packages.</p>
+                )}
                 {billingInfo?.coin_packages?.slice(0, 3).map((pkg) => {
-                  const pkgPrice = pkg.price_eur;
+                  const codePrice = coinPromo?.pricing?.coins?.find((c) => c.amount === pkg.amount)?.finalPrice;
+                  const pkgPrice = codePrice ?? pkg.discounted_price_eur ?? pkg.price_eur;
+                  const isDiscounted = pkgPrice < pkg.price_eur;
                   const currentCredit = billingInfo?.balances?.credit_eur || 0;
                   const hasEnough = currentCredit >= pkgPrice;
                   return (
@@ -725,7 +736,8 @@ export default function WalletPage() {
                         {loading.checkout && (currentCredit < pkgPrice) ? (
                           <RefreshCw className="w-3 h-3 animate-spin" />
                         ) : null}
-                        {pkgPrice} €
+                        {isDiscounted && <span className="line-through text-th-muted">{pkg.price_eur} €</span>}
+                        <span className={isDiscounted ? 'text-emerald-400' : ''}>{isDiscounted ? pkgPrice.toFixed(2) : pkgPrice} €</span>
                       </span>
                     </button>
                   );

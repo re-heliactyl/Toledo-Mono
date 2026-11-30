@@ -55,6 +55,7 @@ const AdminTickets = React.lazy(() => import('./pages/admin/Tickets'));
 const AdminRadar = React.lazy(() => import('./pages/admin/Radar'));
 const AdminEggs = React.lazy(() => import('./pages/admin/Eggs'));
 const AdminUpdater = React.lazy(() => import('./pages/admin/Updater'));
+const AdminBilling = React.lazy(() => import('./pages/admin/Billing'));
 
 const Support = React.lazy(() => import('./pages/Support'));
 const NotificationsPage = React.lazy(() => import('./pages/Notifications'));
@@ -391,6 +392,7 @@ export default function App() {
             <Route path="/admin/tickets" element={<AdminTickets />} />
             <Route path="/admin/radar" element={<AdminRadar />} />
             <Route path="/admin/eggs" element={<AdminEggs />} />
+            <Route path="/admin/billing" element={<AdminBilling />} />
             <Route path="/admin/updater" element={<AdminUpdater />} />
           </Route>
 

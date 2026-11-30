@@ -26,6 +26,7 @@ import { queryKeys } from '@/lib/queryKeys';
 import axios from 'axios';
 import { useSettings } from '../../hooks/useSettings';
 import { useTheme } from '@/hooks/useTheme';
+import { usePromotions, PromotionsBanner, PromoCodeInput, DiscountedPrice } from '@/components/Promotions';
 
 function PerkItem({ title, children }) {
   return (
@@ -51,6 +52,8 @@ export default function StorePage() {
   const [confirmDialog, setConfirmDialog] = useState(null);
   const [isDialogVisible, setIsDialogVisible] = useState(false);
   const [dialogAnimation, setDialogAnimation] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState(null);
+  const { data: promotionsData } = usePromotions();
 
   // For boost purchases
   const [selectedServer, setSelectedServer] = useState('');
@@ -228,6 +231,21 @@ export default function StorePage() {
     }
   };
 
+  const subscriptionDays = bundleStatus?.subscriptionDays ?? 30;
+
+  // Price of a bundle after the applied promo code, or the best automatic promotion.
+  const getBundlePricing = (type, fallback) => {
+    const price = bundleStatus?.prices?.[type] ?? fallback;
+    const auto = promotionsData?.bundles?.[type];
+    const autoPrice = auto ? auto.finalPrice : price;
+    const fromCode = appliedPromo?.pricing?.[type];
+    // A code replaces the automatic promotion, so only use it when it is cheaper.
+    if (fromCode && fromCode.finalPrice < autoPrice) {
+      return { price, finalPrice: fromCode.finalPrice, code: appliedPromo.discount.code };
+    }
+    return { price, finalPrice: autoPrice, code: null };
+  };
+
   // Subscription bundle purchase handler - redirects to Stripe
   const purchaseSubscription = async (type) => {
     try {
@@ -235,7 +253,8 @@ export default function StorePage() {
       setError('');
       setSuccess('');
 
-      const response = await axios.post('/api/bundles/create-checkout', { type });
+      const { code } = getBundlePricing(type, 0);
+      const response = await axios.post('/api/bundles/create-checkout', code ? { type, discount_code: code } : { type });
 
       // Redirect to Stripe Checkout
       if (response.data.url) {
@@ -509,6 +528,18 @@ export default function StorePage() {
       {/* Bundles Tab Content */}
       {activeTab === 'bundles' && (
         <div className="space-y-6">
+          <PromotionsBanner promotions={promotionsData?.promotions} target={['auto_renew', 'upgraded_pack', 'god_pack']} />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-sm text-th-muted">
+              Discounts apply to the first {subscriptionDays} days; renewals are billed at the regular price.
+            </p>
+            <div className="w-full sm:w-80">
+              <PromoCodeInput applied={appliedPromo} onApplied={setAppliedPromo} />
+            </div>
+          </div>
+          {appliedPromo && !['auto_renew', 'upgraded_pack', 'god_pack'].some((t) => appliedPromo.pricing?.[t]) && (
+            <p className="text-sm text-yellow-500/80">This code only applies to coin packages. Use it from your wallet.</p>
+          )}
           {/* Bundle product cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Auto Renew Card */}
@@ -522,10 +553,7 @@ export default function StorePage() {
                 </div>
               </div>
               <div className="p-4 pb-3 space-y-4 flex-1">
-                <div className="text-2xl font-semibold">
-                  {bundleStatus?.prices?.auto_renew ? `${bundleStatus.prices.auto_renew.toFixed(2)} €` : '2.99 €'}
-                  <span className="text-sm text-th-muted font-normal"> / 30 days</span>
-                </div>
+                <DiscountedPrice {...getBundlePricing('auto_renew', 2.99)} suffix={` / ${subscriptionDays} days`} />
                 <p className="text-sm text-th-muted">
                   Never worry about renewing your servers again. Your servers will be automatically renewed for the entire subscription period.
                 </p>
@@ -581,10 +609,7 @@ export default function StorePage() {
                 </div>
               </div>
               <div className="p-4 pb-3 space-y-4 flex-1">
-                <div className="text-2xl font-semibold">
-                  {bundleStatus?.prices?.upgraded_pack ? `${bundleStatus.prices.upgraded_pack.toFixed(2)} €` : '3.99 €'}
-                  <span className="text-sm text-th-muted font-normal"> / 30 days</span>
-                </div>
+                <DiscountedPrice {...getBundlePricing('upgraded_pack', 3.99)} suffix={` / ${subscriptionDays} days`} />
                 <p className="text-sm text-th-muted">
                   Boost your experience with 1.5x multipliers on AFK earnings and increased resource limits.
                 </p>
@@ -643,10 +668,7 @@ export default function StorePage() {
                 </div>
               </div>
               <div className="p-4 pb-3 space-y-4 flex-1">
-                <div className="text-2xl font-semibold">
-                  {bundleStatus?.prices?.god_pack ? `${bundleStatus.prices.god_pack.toFixed(2)} €` : '5.49 €'}
-                  <span className="text-sm text-th-muted font-normal"> / 30 days</span>
-                </div>
+                <DiscountedPrice {...getBundlePricing('god_pack', 5.49)} suffix={` / ${subscriptionDays} days`} />
                 <p className="text-sm text-th-muted">
                   The ultimate package. Everything from Auto Renew and Upgraded Pack, plus exclusive custom games, dedicated high-performance nodes, and full app customization.
                 </p>

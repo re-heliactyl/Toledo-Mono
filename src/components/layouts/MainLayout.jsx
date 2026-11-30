@@ -15,6 +15,7 @@ import {
   BoltIcon,
   CircleStackIcon,
   CloudArrowDownIcon,
+  ReceiptPercentIcon,
   Cog6ToothIcon, CubeIcon,
   FingerPrintIcon,
   FolderIcon,
@@ -309,6 +310,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
     { icon: ServerStackIcon, label: 'Locations & Nodes', path: '/admin/nodes' },
     { icon: CubeIcon, label: 'Eggs', path: '/admin/eggs' },
     { icon: TicketIcon, label: 'Tickets', path: '/admin/tickets' },
+    { icon: ReceiptPercentIcon, label: 'Billing', path: '/admin/billing' },
     { icon: SignalIcon, label: 'Radar', path: '/admin/radar' },
     { icon: CloudArrowDownIcon, label: 'Updater', path: '/admin/updater' }
   ];
