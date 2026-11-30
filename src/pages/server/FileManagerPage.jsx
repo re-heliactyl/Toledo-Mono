@@ -167,6 +167,9 @@ const FileManagerPage = () => {
   const [newItemName, setNewItemName] = useState('');
   const [showUploadDialog, setShowUploadDialog] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  // 'sending' while the browser streams to Toledo, 'transferring' once that is
+  // done and Toledo is still relaying the file through the panel to the node.
+  const [uploadPhase, setUploadPhase] = useState('sending');
   const [uploadingFiles, setUploadingFiles] = useState([]);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   const [renameData, setRenameData] = useState({ oldName: '', newName: '' });
@@ -624,6 +627,7 @@ const FileManagerPage = () => {
 
     try {
       setUploadProgress(0);
+      setUploadPhase('sending');
       setShowUploadDialog(true); // Show dialog to show progress
       setUploadingFiles(files.map(f => ({ name: f.name, size: f.size })));
       const normalizedPath = normalizePath(currentPath);
@@ -660,6 +664,11 @@ const FileManagerPage = () => {
               const progress = Math.round((event.loaded / event.total) * 100);
               setUploadProgress(progress);
             }
+          };
+
+          xhr.upload.onload = () => {
+            setUploadProgress(100);
+            setUploadPhase('transferring');
           };
 
           xhr.onload = () => {
@@ -1452,8 +1461,12 @@ const FileManagerPage = () => {
               {uploadingFiles.length > 0 && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-neutral-400">Uploading...</span>
-                    <span className="text-neutral-400">{uploadProgress}%</span>
+                    <span className="text-neutral-400">
+                      {uploadPhase === 'transferring' ? 'Transferring to server...' : 'Uploading...'}
+                    </span>
+                    <span className="text-neutral-400">
+                      {uploadPhase === 'transferring' ? 'Almost done' : `${uploadProgress}%`}
+                    </span>
                   </div>
                   {uploadingFiles.length === 1 ? (
                     <div className="text-sm text-neutral-300 font-mono bg-neutral-800/50 rounded px-3 py-2 truncate">
@@ -1477,7 +1490,10 @@ const FileManagerPage = () => {
                       </ScrollArea>
                     </div>
                   )}
-                  <Progress value={uploadProgress} className="w-full h-2" />
+                  <Progress
+                    value={uploadProgress}
+                    className={`w-full h-2 ${uploadPhase === 'transferring' ? 'animate-pulse' : ''}`}
+                  />
                 </div>
               )}
             </div>
