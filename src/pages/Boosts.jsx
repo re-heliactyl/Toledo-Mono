@@ -100,9 +100,9 @@ export default function ServerBoostsPage() {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center space-y-4">
-          <Rocket className="w-12 h-12 text-[#95a1ad] mx-auto" />
+          <Rocket className="w-12 h-12 text-th-muted mx-auto" />
           <h2 className="text-xl font-medium text-white">Server Boosts Unavailable</h2>
-          <p className="text-[#95a1ad] text-sm max-w-md">
+          <p className="text-th-muted text-sm max-w-md">
             Server boosts are currently disabled by the administrator. Please check back later.
           </p>
         </div>
@@ -256,7 +256,7 @@ export default function ServerBoostsPage() {
       case 'rocket':
         return <Rocket className="w-4 h-4 text-red-400" />;
       default:
-        return <Zap className="w-4 h-4 text-[#95a1ad]" />;
+        return <Zap className="w-4 h-4 text-th-muted" />;
     }
   };
 
@@ -265,7 +265,7 @@ export default function ServerBoostsPage() {
     return (
       <div className="p-6">
         <div className="flex items-center justify-center h-64">
-          <RefreshCw className="w-8 h-8 animate-spin text-[#95a1ad]" />
+          <RefreshCw className="w-8 h-8 animate-spin text-th-muted" />
         </div>
       </div>
     );
@@ -277,7 +277,7 @@ export default function ServerBoostsPage() {
       <div className="flex items-center justify-between flex-col gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Boosts</h1>
-          <p className="text-[#95a1ad]">Manage temporary resource boosts for your servers</p>
+          <p className="text-th-muted">Manage temporary resource boosts for your servers</p>
         </div>
         <a
           href="/coins/store"
@@ -304,13 +304,13 @@ export default function ServerBoostsPage() {
       )}
 
       {/* Tab navigation */}
-      <div className="border-b border-[#2e3337] overflow-x-auto">
+      <div className="border-b border-th-line overflow-x-auto">
         <div className="flex space-x-2 w-max pb-px">
           <button
             onClick={() => setActiveTab('active')}
             className={`flex items-center gap-2 px-4 py-2 border-b-2 font-medium transition whitespace-nowrap ${activeTab === 'active'
                 ? 'border-white text-white'
-                : 'border-transparent text-[#95a1ad] hover:text-white hover:border-white/20'
+                : 'border-transparent text-th-muted hover:text-white hover:border-white/20'
               }`}
           >
             <Zap className="w-4 h-4" />
@@ -320,7 +320,7 @@ export default function ServerBoostsPage() {
             onClick={() => setActiveTab('scheduled')}
             className={`flex items-center gap-2 px-4 py-2 border-b-2 font-medium transition whitespace-nowrap ${activeTab === 'scheduled'
                 ? 'border-white text-white'
-                : 'border-transparent text-[#95a1ad] hover:text-white hover:border-white/20'
+                : 'border-transparent text-th-muted hover:text-white hover:border-white/20'
               }`}
           >
             <Calendar className="w-4 h-4" />
@@ -330,7 +330,7 @@ export default function ServerBoostsPage() {
             onClick={() => setActiveTab('history')}
             className={`flex items-center gap-2 px-4 py-2 border-b-2 font-medium transition whitespace-nowrap ${activeTab === 'history'
                 ? 'border-white text-white'
-                : 'border-transparent text-[#95a1ad] hover:text-white hover:border-white/20'
+                : 'border-transparent text-th-muted hover:text-white hover:border-white/20'
               }`}
           >
             <BarChart4 className="w-4 h-4" />
@@ -341,22 +341,22 @@ export default function ServerBoostsPage() {
 
       {/* Active Boosts Tab Content */}
       {activeTab === 'active' && (
-        <div className="border border-[#2e3337] rounded-lg bg-transparent">
-          <div className="p-4 pb-3 border-b border-[#2e3337]">
+        <div className="border border-th-line rounded-lg bg-transparent">
+          <div className="p-4 pb-3 border-b border-th-line">
             <h3 className="font-normal text-lg">Active Boosts</h3>
           </div>
           <div className="p-4">
             {loadingActiveBoosts ? (
               <div className="flex justify-center py-8">
-                <RefreshCw className="w-6 h-6 animate-spin text-[#95a1ad]" />
+                <RefreshCw className="w-6 h-6 animate-spin text-th-muted" />
               </div>
             ) : activeBoosts && Object.keys(activeBoosts).length > 0 ? (
               <div className="space-y-4">
                 {/* Group boosts by server */}
                 {activeBoosts && typeof activeBoosts === 'object' && Object.entries(activeBoosts).map(([serverId, serverBoosts]) => (
-                  <div key={serverId} className="border border-[#2e3337] rounded-lg">
-                    <div className="p-4 pb-3 border-b border-[#2e3337] flex items-center gap-2">
-                      <Server className="w-4 h-4 text-[#95a1ad]" />
+                  <div key={serverId} className="border border-th-line rounded-lg">
+                    <div className="p-4 pb-3 border-b border-th-line flex items-center gap-2">
+                      <Server className="w-4 h-4 text-th-muted" />
                       <h4 className="font-medium">{Object.values(serverBoosts)[0]?.serverName || 'Unknown Server'}</h4>
                     </div>
                     <div className="p-4 space-y-4">
@@ -372,12 +372,12 @@ export default function ServerBoostsPage() {
                         );
 
                         return (
-                          <div key={boost.id} className="bg-[#202229] border border-[#2e3337] rounded-lg p-4">
+                          <div key={boost.id} className="bg-th-raised border border-th-line rounded-lg p-4">
                             <div className="flex justify-between items-start mb-3">
                               <div className="flex items-center gap-2">
                                 <div>
                                   <h5 className="font-medium">{boostType?.name || 'Unknown Boost'}</h5>
-                                  <p className="text-xs text-[#95a1ad]">Applied {formatDate(boost.appliedAt)}</p>
+                                  <p className="text-xs text-th-muted">Applied {formatDate(boost.appliedAt)}</p>
                                 </div>
                               </div>
                               <div className="flex gap-2">
@@ -404,31 +404,31 @@ export default function ServerBoostsPage() {
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                              <div className="p-2 rounded bg-[#1a1c1e] flex flex-col items-center">
-                                <span className="text-xs text-[#95a1ad]">RAM Boost</span>
+                              <div className="p-2 rounded bg-th-panel flex flex-col items-center">
+                                <span className="text-xs text-th-muted">RAM Boost</span>
                                 <span className="text-sm">x{boost.appliedChange.memory > 0 ? (boost.boostedResources.memory / boost.initialResources.memory).toFixed(1) : '1.0'}</span>
                               </div>
-                              <div className="p-2 rounded bg-[#1a1c1e] flex flex-col items-center">
-                                <span className="text-xs text-[#95a1ad]">CPU Boost</span>
+                              <div className="p-2 rounded bg-th-panel flex flex-col items-center">
+                                <span className="text-xs text-th-muted">CPU Boost</span>
                                 <span className="text-sm">x{boost.appliedChange.cpu > 0 ? (boost.boostedResources.cpu / boost.initialResources.cpu).toFixed(1) : '1.0'}</span>
                               </div>
-                              <div className="p-2 rounded bg-[#1a1c1e] flex flex-col items-center">
-                                <span className="text-xs text-[#95a1ad]">Disk Boost</span>
+                              <div className="p-2 rounded bg-th-panel flex flex-col items-center">
+                                <span className="text-xs text-th-muted">Disk Boost</span>
                                 <span className="text-sm">x{boost.appliedChange.disk > 0 ? (boost.boostedResources.disk / boost.initialResources.disk).toFixed(1) : '1.0'}</span>
                               </div>
                             </div>
 
                             <div className="mb-1 flex justify-between text-xs">
-                              <span className="text-[#95a1ad]">Time Remaining:</span>
+                              <span className="text-th-muted">Time Remaining:</span>
                               <span>{timeRemaining}</span>
                             </div>
-                            <div className="h-2 bg-[#1a1c1e] rounded-full overflow-hidden">
+                            <div className="h-2 bg-th-panel rounded-full overflow-hidden">
                               <div
                                 className="h-full bg-white rounded-full"
                                 style={{ width: `${percentRemaining}%` }}
                               ></div>
                             </div>
-                            <div className="mt-2 text-xs text-[#95a1ad] flex justify-between">
+                            <div className="mt-2 text-xs text-th-muted flex justify-between">
                               <span>Expires: {formatDate(boost.expiresAt)}</span>
                               <span>Duration: {boost.duration}</span>
                             </div>
@@ -441,9 +441,9 @@ export default function ServerBoostsPage() {
               </div>
             ) : (
               <div className="text-center py-12">
-                <Zap className="w-8 h-8 text-[#95a1ad] mx-auto mb-2" />
-                <p className="text-[#95a1ad]">No active boosts</p>
-                <p className="text-sm text-[#95a1ad] mt-1">
+                <Zap className="w-8 h-8 text-th-muted mx-auto mb-2" />
+                <p className="text-th-muted">No active boosts</p>
+                <p className="text-sm text-th-muted mt-1">
                   Purchase boosts from the store to upgrade your server's resources temporarily
                 </p>
               </div>
@@ -454,14 +454,14 @@ export default function ServerBoostsPage() {
 
       {/* Scheduled Boosts Tab Content */}
       {activeTab === 'scheduled' && (
-        <div className="border border-[#2e3337] rounded-lg bg-transparent">
-          <div className="p-4 pb-3 border-b border-[#2e3337]">
+        <div className="border border-th-line rounded-lg bg-transparent">
+          <div className="p-4 pb-3 border-b border-th-line">
             <h3 className="font-normal text-lg">Scheduled Boosts</h3>
           </div>
           <div className="p-4">
             {loadingScheduledBoosts ? (
               <div className="flex justify-center py-8">
-                <RefreshCw className="w-6 h-6 animate-spin text-[#95a1ad]" />
+                <RefreshCw className="w-6 h-6 animate-spin text-th-muted" />
               </div>
             ) : scheduledBoosts && scheduledBoosts.length > 0 ? (
               <div className="space-y-4">
@@ -470,15 +470,15 @@ export default function ServerBoostsPage() {
                   const timeUntil = formatTimeUntilScheduled(boost.scheduledTime);
 
                   return (
-                    <div key={boost.id} className="bg-[#202229] border border-[#2e3337] rounded-lg p-4">
+                    <div key={boost.id} className="bg-th-raised border border-th-line rounded-lg p-4">
                       <div className="flex justify-between items-start mb-3">
                         <div className="flex items-center gap-2">
-                          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#1a1c1e] border border-white/5">
+                          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-panel border border-white/5">
                             {getBoostIcon(boost.boostType)}
                           </div>
                           <div>
                             <h5 className="font-medium">{boostType?.name || 'Unknown Boost'}</h5>
-                            <p className="text-xs text-[#95a1ad]">Scheduled on {formatDate(boost.createdAt)}</p>
+                            <p className="text-xs text-th-muted">Scheduled on {formatDate(boost.createdAt)}</p>
                           </div>
                         </div>
                         <button
@@ -494,29 +494,29 @@ export default function ServerBoostsPage() {
 
                       <div className="space-y-2 mb-3">
                         <div className="flex justify-between text-sm">
-                          <span className="text-[#95a1ad]">Server:</span>
+                          <span className="text-th-muted">Server:</span>
                           <span>{boost.serverName}</span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-[#95a1ad]">Boost:</span>
+                          <span className="text-th-muted">Boost:</span>
                           <span>{boostType?.name || 'Unknown'}</span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-[#95a1ad]">Duration:</span>
+                          <span className="text-th-muted">Duration:</span>
                           <span>{boost.duration}</span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-[#95a1ad]">Price Paid:</span>
+                          <span className="text-th-muted">Price Paid:</span>
                           <span>{boost.price} coins</span>
                         </div>
                       </div>
 
-                      <div className="bg-[#1a1c1e] p-3 rounded-lg flex items-center justify-between">
+                      <div className="bg-th-panel p-3 rounded-lg flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-blue-400" />
                           <span className="text-sm">Starts in {timeUntil}</span>
                         </div>
-                        <span className="text-xs text-[#95a1ad]">{formatDate(boost.scheduledTime)}</span>
+                        <span className="text-xs text-th-muted">{formatDate(boost.scheduledTime)}</span>
                       </div>
                     </div>
                   );
@@ -524,9 +524,9 @@ export default function ServerBoostsPage() {
               </div>
             ) : (
               <div className="text-center py-12">
-                <Calendar className="w-8 h-8 text-[#95a1ad] mx-auto mb-2" />
-                <p className="text-[#95a1ad]">No scheduled boosts</p>
-                <p className="text-sm text-[#95a1ad] mt-1">
+                <Calendar className="w-8 h-8 text-th-muted mx-auto mb-2" />
+                <p className="text-th-muted">No scheduled boosts</p>
+                <p className="text-sm text-th-muted mt-1">
                   Schedule boosts in advance to prepare for high-traffic events
                 </p>
               </div>
@@ -537,22 +537,22 @@ export default function ServerBoostsPage() {
 
       {/* History Tab Content */}
       {activeTab === 'history' && (
-        <div className="border border-[#2e3337] rounded-lg bg-transparent">
-          <div className="p-4 pb-3 border-b border-[#2e3337]">
+        <div className="border border-th-line rounded-lg bg-transparent">
+          <div className="p-4 pb-3 border-b border-th-line">
             <h3 className="font-normal text-lg">Boost History</h3>
           </div>
           <div className="p-4">
             {loadingBoostHistory ? (
               <div className="flex justify-center py-8">
-                <RefreshCw className="w-6 h-6 animate-spin text-[#95a1ad]" />
+                <RefreshCw className="w-6 h-6 animate-spin text-th-muted" />
               </div>
             ) : boostHistory && boostHistory.length > 0 ? (
               <div className="space-y-3">
                 {boostHistory.map((entry) => {
                   // Determine icon and style based on activity type
-                  let icon = <Zap className="w-5 h-5 text-[#95a1ad]" />;
+                  let icon = <Zap className="w-5 h-5 text-th-muted" />;
                   let title = "Boost Activity";
-                  let colorClass = "text-[#95a1ad]";
+                  let colorClass = "text-th-muted";
 
                   if (entry.type === 'applied') {
                     icon = <Check className="w-5 h-5 text-green-500" />;
@@ -591,15 +591,15 @@ export default function ServerBoostsPage() {
                   return (
                     <div
                       key={entry.id}
-                      className="flex items-center justify-between p-4 bg-[#202229] border border-[#2e3337] rounded-lg"
+                      className="flex items-center justify-between p-4 bg-th-raised border border-th-line rounded-lg"
                     >
                       <div className="flex items-center gap-4">
-                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[#1a1c1e] border border-white/5">
+                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-th-panel border border-white/5">
                           {icon}
                         </div>
                         <div>
                           <p className={`font-medium ${colorClass}`}>{title}</p>
-                          <p className="text-xs text-[#95a1ad]">{formatDate(entry.timestamp)}</p>
+                          <p className="text-xs text-th-muted">{formatDate(entry.timestamp)}</p>
                         </div>
                       </div>
                       <div className="flex flex-col items-end">
@@ -610,7 +610,7 @@ export default function ServerBoostsPage() {
                           </span>
                         </div>
                         {entry.details?.duration && (
-                          <span className="text-xs text-[#95a1ad]">
+                          <span className="text-xs text-th-muted">
                             Duration: {entry.details?.duration}
                           </span>
                         )}
@@ -626,9 +626,9 @@ export default function ServerBoostsPage() {
               </div>
             ) : (
               <div className="text-center py-12">
-                <BarChart4 className="w-8 h-8 text-[#95a1ad] mx-auto mb-2" />
-                <p className="text-[#95a1ad]">No boost history yet</p>
-                <p className="text-sm text-[#95a1ad] mt-1">
+                <BarChart4 className="w-8 h-8 text-th-muted mx-auto mb-2" />
+                <p className="text-th-muted">No boost history yet</p>
+                <p className="text-sm text-th-muted mt-1">
                   Use boosts to enhance your server performance for a limited time
                 </p>
               </div>
@@ -646,11 +646,11 @@ export default function ServerBoostsPage() {
             onClick={() => setConfirmDialog(null)}
           ></div>
           <div
-            className={`relative bg-[#202229] border border-white/5 rounded-lg w-full max-w-md p-6 transition-all duration-300 ${dialogAnimation}`}
+            className={`relative bg-th-raised border border-white/5 rounded-lg w-full max-w-md p-6 transition-all duration-300 ${dialogAnimation}`}
           >
             <div className="mb-4">
               <h2 className="text-lg font-medium">Extend Boost Duration</h2>
-              <p className="text-[#95a1ad] mt-1">
+              <p className="text-th-muted mt-1">
                 Choose additional time to add to your boost
               </p>
             </div>
@@ -659,19 +659,19 @@ export default function ServerBoostsPage() {
               <div className="flex items-center gap-3 mb-4">
                 <div>
                   <p className="font-medium">{boostTypes?.[confirmDialog.boost.boostType]?.name || 'Unknown Boost'}</p>
-                  <p className="text-xs text-[#95a1ad]">Server: {confirmDialog.boost.serverName}</p>
+                  <p className="text-xs text-th-muted">Server: {confirmDialog.boost.serverName}</p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm text-[#95a1ad] block">Select extension duration:</label>
+                <label className="text-sm text-th-muted block">Select extension duration:</label>
                 <div className="grid grid-cols-1 md:grid-cols-3 sm:grid-cols-5 gap-2">
                   {boostTypes && confirmDialog.boost && boostTypes[confirmDialog.boost.boostType]?.prices && Object.keys(boostTypes[confirmDialog.boost.boostType].prices).map(duration => (
                     <button
                       key={duration}
                       className={`py-2 rounded-md font-medium text-sm transition active:scale-95 ${confirmDialog.additionalDuration === duration
                           ? 'bg-white text-black'
-                          : 'border border-[#2e3337] text-[#95a1ad] hover:text-white hover:bg-white/5'
+                          : 'border border-th-line text-th-muted hover:text-white hover:bg-white/5'
                         }`}
                       onClick={() => setConfirmDialog({
                         ...confirmDialog,
@@ -684,19 +684,19 @@ export default function ServerBoostsPage() {
                 </div>
               </div>
 
-              <div className="bg-[#1a1c1e] p-3 rounded-lg space-y-2">
+              <div className="bg-th-panel p-3 rounded-lg space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-[#95a1ad]">Current expiry:</span>
+                  <span className="text-th-muted">Current expiry:</span>
                   <span>{formatDate(confirmDialog.boost.expiresAt)}</span>
                 </div>
                 {confirmDialog.additionalDuration && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#95a1ad]">New expiry:</span>
+                    <span className="text-th-muted">New expiry:</span>
                     <span>{formatDate(confirmDialog.boost.expiresAt + (parseInt(confirmDialog.additionalDuration) * 60 * 60 * 1000))}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-sm">
-                  <span className="text-[#95a1ad]">Price:</span>
+                  <span className="text-th-muted">Price:</span>
                   <span>{boostTypes?.[confirmDialog.boost.boostType]?.prices?.[confirmDialog.additionalDuration] || '?'} coins</span>
                 </div>
               </div>
@@ -705,7 +705,7 @@ export default function ServerBoostsPage() {
             <div className="flex justify-end gap-3 mt-6">
               <button
                 onClick={() => setConfirmDialog(null)}
-                className="px-4 py-2 rounded-md border border-white/5 text-[#95a1ad] hover:text-white hover:bg-white/5 font-medium text-sm transition active:scale-95"
+                className="px-4 py-2 rounded-md border border-white/5 text-th-muted hover:text-white hover:bg-white/5 font-medium text-sm transition active:scale-95"
               >
                 Cancel
               </button>
@@ -735,11 +735,11 @@ export default function ServerBoostsPage() {
             onClick={() => setConfirmDialog(null)}
           ></div>
           <div
-            className={`relative bg-[#202229] border border-white/5 rounded-lg w-full max-w-md p-6 transition-all duration-300 ${dialogAnimation}`}
+            className={`relative bg-th-raised border border-white/5 rounded-lg w-full max-w-md p-6 transition-all duration-300 ${dialogAnimation}`}
           >
             <div className="mb-4">
               <h2 className="text-lg font-medium">Cancel Active Boost</h2>
-              <p className="text-[#95a1ad] mt-1">
+              <p className="text-th-muted mt-1">
                 Are you sure you want to cancel this boost? You'll receive a partial refund based on remaining time.
               </p>
             </div>
@@ -748,25 +748,25 @@ export default function ServerBoostsPage() {
               <div className="flex items-center gap-3 mb-2">
                 <div>
                   <p className="font-medium">{boostTypes?.[confirmDialog.boost.boostType]?.name || 'Unknown Boost'}</p>
-                  <p className="text-xs text-[#95a1ad]">Server: {confirmDialog.boost.serverName}</p>
+                  <p className="text-xs text-th-muted">Server: {confirmDialog.boost.serverName}</p>
                 </div>
               </div>
 
-              <div className="bg-[#1a1c1e] p-3 rounded-lg space-y-2">
+              <div className="bg-th-panel p-3 rounded-lg space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-[#95a1ad]">Applied at:</span>
+                  <span className="text-th-muted">Applied at:</span>
                   <span>{formatDate(confirmDialog.boost.appliedAt)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-[#95a1ad]">Expires at:</span>
+                  <span className="text-th-muted">Expires at:</span>
                   <span>{formatDate(confirmDialog.boost.expiresAt)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-[#95a1ad]">Time remaining:</span>
+                  <span className="text-th-muted">Time remaining:</span>
                   <span>{formatTimeRemaining(confirmDialog.boost.expiresAt)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-[#95a1ad]">Original price:</span>
+                  <span className="text-th-muted">Original price:</span>
                   <span>{confirmDialog.boost.price} coins</span>
                 </div>
               </div>
@@ -782,7 +782,7 @@ export default function ServerBoostsPage() {
             <div className="flex justify-end gap-3 mt-6">
               <button
                 onClick={() => setConfirmDialog(null)}
-                className="px-4 py-2 rounded-md border border-white/5 text-[#95a1ad] hover:text-white hover:bg-white/5 font-medium text-sm transition active:scale-95"
+                className="px-4 py-2 rounded-md border border-white/5 text-th-muted hover:text-white hover:bg-white/5 font-medium text-sm transition active:scale-95"
               >
                 Keep Boost
               </button>
@@ -812,11 +812,11 @@ export default function ServerBoostsPage() {
             onClick={() => setConfirmDialog(null)}
           ></div>
           <div
-            className={`relative bg-[#202229] border border-white/5 rounded-lg w-full max-w-md p-6 transition-all duration-300 ${dialogAnimation}`}
+            className={`relative bg-th-raised border border-white/5 rounded-lg w-full max-w-md p-6 transition-all duration-300 ${dialogAnimation}`}
           >
             <div className="mb-4">
               <h2 className="text-lg font-medium">Cancel Scheduled Boost</h2>
-              <p className="text-[#95a1ad] mt-1">
+              <p className="text-th-muted mt-1">
                 Are you sure you want to cancel this scheduled boost? You'll receive a full refund.
               </p>
             </div>
@@ -825,21 +825,21 @@ export default function ServerBoostsPage() {
               <div className="flex items-center gap-3 mb-2">
                 <div>
                   <p className="font-medium">{boostTypes?.[confirmDialog.scheduledBoost.boostType]?.name || 'Unknown Boost'}</p>
-                  <p className="text-xs text-[#95a1ad]">Server: {confirmDialog.scheduledBoost.serverName}</p>
+                  <p className="text-xs text-th-muted">Server: {confirmDialog.scheduledBoost.serverName}</p>
                 </div>
               </div>
 
-              <div className="bg-[#1a1c1e] p-3 rounded-lg space-y-2">
+              <div className="bg-th-panel p-3 rounded-lg space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-[#95a1ad]">Scheduled for:</span>
+                  <span className="text-th-muted">Scheduled for:</span>
                   <span>{formatDate(confirmDialog.scheduledBoost.scheduledTime)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-[#95a1ad]">Duration:</span>
+                  <span className="text-th-muted">Duration:</span>
                   <span>{confirmDialog.scheduledBoost.duration}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-[#95a1ad]">Price:</span>
+                  <span className="text-th-muted">Price:</span>
                   <span>{confirmDialog.scheduledBoost.price} coins</span>
                 </div>
               </div>
@@ -855,7 +855,7 @@ export default function ServerBoostsPage() {
             <div className="flex justify-end gap-3 mt-6">
               <button
                 onClick={() => setConfirmDialog(null)}
-                className="px-4 py-2 rounded-md border border-white/5 text-[#95a1ad] hover:text-white hover:bg-white/5 font-medium text-sm transition active:scale-95"
+                className="px-4 py-2 rounded-md border border-white/5 text-th-muted hover:text-white hover:bg-white/5 font-medium text-sm transition active:scale-95"
               >
                 Keep Scheduled
               </button>

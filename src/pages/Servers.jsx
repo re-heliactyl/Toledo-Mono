@@ -1,5 +1,6 @@
 import { getApiErrorObject } from '@/lib/api';
 import { formatBytes } from '@/lib/format';
+import { parseSkyportStats } from '@/lib/skyportStats';
 import { queryKeys } from '@/lib/queryKeys';
 import {
   ArrowPathIcon,
@@ -165,6 +166,9 @@ function CreateServerModal({ isOpen, onClose }) {
       const targetNode = Array.isArray(nodes) ? nodes.find(n => n.id?.toString() === selectedNode?.toString()) : null;
       if (targetNode?.goldOnly && !hasGodPack) {
         return setError({ message: 'This node is reserved for God Pack subscribers only. Please choose another node or acquire the God Pack.' });
+      }
+      if (targetNode?.maxServers && Number(targetNode.serverCount || 0) >= Number(targetNode.maxServers)) {
+        return setError({ message: `This node has reached its maximum server limit (${targetNode.serverCount}/${targetNode.maxServers}). Please choose another node.` });
       }
     }
     if (step === 3) {
@@ -392,30 +396,40 @@ function CreateServerModal({ isOpen, onClose }) {
                      <p className="text-sm font-medium text-white">Select a node in this location</p>
                     <div className="flex gap-3 flex-wrap">
                       {filteredNodes.length > 0 ? filteredNodes.map(node => {
-                        // Calculate mock or real load based on memory usage
-                        const memMax = node.memory || 1024;
+                        const serverCount = Number(node.serverCount || 0);
+                        const maxServers = node.maxServers ? Number(node.maxServers) : null;
+                        const isFull = Boolean(maxServers && serverCount >= maxServers);
                         const memUsed = node.allocated_resources?.memory || 0;
-                        const loadPercent = (memUsed / memMax) * 100;
-                        
-                        let dotColor = 'bg-emerald-500';
-                        let loadText = 'Low load';
-                        if (loadPercent >= 85) { 
-                          dotColor = 'bg-red-500'; 
-                          loadText = 'High load'; 
-                        } else if (loadPercent >= 60) { 
-                          dotColor = 'bg-[#f59e0b]'; 
-                          loadText = 'Medium load'; 
+                        const diskUsed = node.allocated_resources?.disk || 0;
+
+                        let dotColor = node.online === false || isFull ? 'bg-red-500' : 'bg-emerald-500';
+                        let loadText = node.online === false ? 'Offline' : isFull ? 'Full' : 'Online';
+                        if (node.online !== false && maxServers && !isFull) {
+                          const usagePercent = (serverCount / maxServers) * 100;
+                          if (usagePercent >= 85) {
+                            dotColor = 'bg-[#f59e0b]';
+                            loadText = 'Almost full';
+                          }
                         }
 
                         const isGold = Boolean(node.goldOnly);
-                        const isLockedForUser = isGold && !hasGodPack;
+                        const isOffline = node.online === false;
+                        const isLockedForUser = (isGold && !hasGodPack) || isFull || isOffline;
 
                         return (
                           <div 
                             key={node.id} 
                             onClick={() => {
-                              if (isLockedForUser) {
+                              if (isGold && !hasGodPack) {
                                 setError({ message: `Node "${node.name}" is reserved for God Pack subscribers only.` });
+                                return;
+                              }
+                              if (isOffline) {
+                                setError({ message: `Node "${node.name}" is currently offline.` });
+                                return;
+                              }
+                              if (isFull) {
+                                setError({ message: `Node "${node.name}" has reached its server limit (${serverCount}/${maxServers}).` });
                                 return;
                               }
                               setError(null);
@@ -433,7 +447,7 @@ function CreateServerModal({ isOpen, onClose }) {
                           >
                             {isGold && (
                               <div className="absolute -top-2 left-1/2 -translate-x-1/2 flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500 text-black text-[9px] font-bold shadow-md uppercase tracking-wider whitespace-nowrap z-10">
-                                {isLockedForUser ? <LockClosedIcon className="w-2.5 h-2.5 text-black" /> : <SparklesIcon className="w-2.5 h-2.5 text-black" />}
+                                {isGold && !hasGodPack ? <LockClosedIcon className="w-2.5 h-2.5 text-black" /> : <SparklesIcon className="w-2.5 h-2.5 text-black" />}
                                 Gold
                               </div>
                             )}
@@ -454,18 +468,24 @@ function CreateServerModal({ isOpen, onClose }) {
                               {node.fqdn && <p className="text-neutral-500 mb-2 truncate">{node.fqdn}</p>}
                               
                               <div className="border-t border-neutral-300 my-2"></div>
-                              
-                              <p className="text-neutral-500 mb-0.5">Memory</p>
+
+                              <p className="text-neutral-500 mb-0.5">Servers</p>
                               <p className="font-bold text-black">
-                                {memUsed ? formatBytes(memUsed * 1024 * 1024) : '0 B'} / {node.memory ? formatBytes(node.memory * 1024 * 1024) : 'Unknown'}
+                                {serverCount} {maxServers ? `/ ${maxServers}` : '(Unlimited)'}
                               </p>
-                              <p className="text-neutral-500 text-[10px] mt-0.5">{loadPercent.toFixed(1)}% used</p>
-                              
+
                               <div className="border-t border-neutral-300 my-2"></div>
                               
-                              <p className="text-neutral-500 mb-0.5">Disk</p>
+                              <p className="text-neutral-500 mb-0.5">Allocated Memory</p>
                               <p className="font-bold text-black">
-                                {node.allocated_resources?.disk ? formatBytes(node.allocated_resources.disk * 1024 * 1024) : '0 B'} / {node.disk ? formatBytes(node.disk * 1024 * 1024) : 'Unknown'}
+                                {memUsed ? formatBytes(memUsed * 1024 * 1024) : '0 B'}
+                              </p>
+
+                              <div className="border-t border-neutral-300 my-2"></div>
+
+                              <p className="text-neutral-500 mb-0.5">Allocated Disk</p>
+                              <p className="font-bold text-black">
+                                {diskUsed ? formatBytes(diskUsed * 1024 * 1024) : '0 B'}
                               </p>
 
                               {isGold && (
@@ -476,7 +496,7 @@ function CreateServerModal({ isOpen, onClose }) {
                                     <span>Gold Only (God Pack)</span>
                                   </div>
                                   <p className="text-[10px] text-neutral-600 mt-0.5">
-                                    {isLockedForUser ? 'This node is reserved for God Pack subscribers only.' : 'Unlocked with your God Pack!'}
+                                    {!hasGodPack ? 'This node is reserved for God Pack subscribers only.' : 'Unlocked with your God Pack!'}
                                   </p>
                                 </>
                               )}
@@ -696,7 +716,7 @@ function ServerCard({ server, wsStatus, stats }) {
   const isSuspended = server?.attributes?.suspended;
 
   const handlePrefetch = () => {
-    queryClient.query({
+    queryClient.prefetchQuery({
       queryKey: queryKeys.servers.detail(globalIdentifier),
       queryFn: async () => {
         const { data } = await axios.get(`/api/v5/server/${globalIdentifier}`);
@@ -712,20 +732,20 @@ function ServerCard({ server, wsStatus, stats }) {
 
   return (
     <div
-      className={`border rounded-lg bg-transparent transition duration-200 cursor-pointer relative group ${isSuspended ? 'border-red-500/30 hover:border-red-500/50' : 'border-[#2e3337]/50 hover:scale-[1.01] hover:border-[#2e3337] hover:border-white/10'}`}
+      className={`border rounded-lg bg-transparent transition duration-200 cursor-pointer relative group ${isSuspended ? 'border-red-500/30 hover:border-red-500/50' : 'border-th-line/50 hover:scale-[1.01] hover:border-th-line hover:border-white/10'}`}
       onMouseEnter={handlePrefetch}
       onClick={handleCardClick}
     >
       <div className="p-4 pb-3 flex items-start justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-[#202229] border border-white/5 group-hover:border-white/10 transition-colors">
-            <ServerIcon className="w-5 h-5 text-[#95a1ad]" />
+          <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-th-raised border border-white/5 group-hover:border-white/10 transition-colors">
+            <ServerIcon className="w-5 h-5 text-th-muted" />
           </div>
           <div>
             <h3 className="font-medium text-sm">{globalName || 'Unnamed Server'}</h3>
             <div className="flex items-center gap-1.5 mt-0.5">
               <div className={`h-1.5 w-1.5 rounded-full ${isSuspended ? 'bg-red-500' : statusColors[status]}`}></div>
-              <p className={`text-xs ${isSuspended ? 'text-red-400' : 'text-[#95a1ad]'}`}>
+              <p className={`text-xs ${isSuspended ? 'text-red-400' : 'text-th-muted'}`}>
                 {isSuspended ? 'Suspended' : status.charAt(0).toUpperCase() + status.slice(1)}
               </p>
             </div>
@@ -735,11 +755,11 @@ function ServerCard({ server, wsStatus, stats }) {
 
       <div className="p-4 pt-2 pb-3 space-y-4">
         <div>
-          <div className="flex justify-between text-xs text-[#95a1ad] mb-1.5">
+          <div className="flex justify-between text-xs text-th-muted mb-1.5">
             <span>Memory</span>
             <span>{serverStats.memory?.toFixed(0) || 0} / {limits.memory || 0} MB</span>
           </div>
-          <div className="h-1 bg-[#202229] rounded-full overflow-hidden">
+          <div className="h-1 bg-th-raised rounded-full overflow-hidden">
             <div
               className="h-full bg-neutral-300 rounded-full"
               style={{ width: `${limits.memory ? Math.min((serverStats.memory / limits.memory) * 100, 100) : 0}%` }}
@@ -748,11 +768,11 @@ function ServerCard({ server, wsStatus, stats }) {
         </div>
 
         <div>
-          <div className="flex justify-between text-xs text-[#95a1ad] mb-1.5">
+          <div className="flex justify-between text-xs text-th-muted mb-1.5">
             <span>CPU</span>
             <span>{serverStats.cpu?.toFixed(1) || 0} / {limits.cpu || 0}%</span>
           </div>
-          <div className="h-1 bg-[#202229] rounded-full overflow-hidden">
+          <div className="h-1 bg-th-raised rounded-full overflow-hidden">
             <div
               className="h-full bg-neutral-300 rounded-full"
               style={{ width: `${limits.cpu ? Math.min((serverStats.cpu / limits.cpu) * 100, 100) : 0}%` }}
@@ -761,11 +781,11 @@ function ServerCard({ server, wsStatus, stats }) {
         </div>
 
         <div>
-          <div className="flex justify-between text-xs text-[#95a1ad] mb-1.5">
+          <div className="flex justify-between text-xs text-th-muted mb-1.5">
             <span>Disk</span>
             <span>{formatBytes(serverStats.disk || 0)} / {formatBytes((limits.disk || 0) * 1024 * 1024)}</span>
           </div>
-          <div className="h-1 bg-[#202229] rounded-full overflow-hidden">
+          <div className="h-1 bg-th-raised rounded-full overflow-hidden">
             <div
               className="h-full bg-neutral-300 rounded-full"
               style={{ width: `${limits.disk ? Math.min((serverStats.disk / (limits.disk * 1024 * 1024)) * 100, 100) : 0}%` }}
@@ -783,27 +803,27 @@ function LoadingSkeleton() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="h-8 w-32 bg-[#202229] rounded-md animate-pulse" />
-          <div className="h-4 w-72 bg-[#202229] rounded animate-pulse mt-2" />
+          <div className="h-8 w-32 bg-th-raised rounded-md animate-pulse" />
+          <div className="h-4 w-72 bg-th-raised rounded animate-pulse mt-2" />
         </div>
         <div className="flex items-center gap-3">
-          <div className="h-9 w-64 bg-[#202229] rounded-md animate-pulse" />
-          <div className="h-9 w-32 bg-[#202229] rounded-md animate-pulse" />
+          <div className="h-9 w-64 bg-th-raised rounded-md animate-pulse" />
+          <div className="h-9 w-32 bg-th-raised rounded-md animate-pulse" />
         </div>
       </div>
 
       {/* Section label */}
       <div className="space-y-4">
-        <div className="h-4 w-28 bg-[#202229] rounded animate-pulse" />
+        <div className="h-4 w-28 bg-th-raised rounded animate-pulse" />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[...Array(6)].map((_, i) => (
-            <div key={i} className="border border-[#2e3337]/50 rounded-lg">
+            <div key={i} className="border border-th-line/50 rounded-lg">
               {/* Card header with icon + name */}
               <div className="p-4 pb-3 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-[#202229] animate-pulse" />
+                <div className="w-10 h-10 rounded-lg bg-th-raised animate-pulse" />
                 <div>
-                  <div className="h-4 w-28 bg-[#202229] rounded animate-pulse" />
-                  <div className="h-3 w-16 bg-[#202229] rounded animate-pulse mt-1.5" />
+                  <div className="h-4 w-28 bg-th-raised rounded animate-pulse" />
+                  <div className="h-3 w-16 bg-th-raised rounded animate-pulse mt-1.5" />
                 </div>
               </div>
               {/* Resource bars */}
@@ -811,10 +831,10 @@ function LoadingSkeleton() {
                 {['Memory', 'CPU', 'Disk'].map((label) => (
                   <div key={label}>
                     <div className="flex justify-between mb-1.5">
-                      <div className="h-3 w-12 bg-[#202229] rounded animate-pulse" />
-                      <div className="h-3 w-24 bg-[#202229] rounded animate-pulse" />
+                      <div className="h-3 w-12 bg-th-raised rounded animate-pulse" />
+                      <div className="h-3 w-24 bg-th-raised rounded animate-pulse" />
                     </div>
-                    <div className="h-1 w-full bg-[#202229] rounded-full" />
+                    <div className="h-1 w-full bg-th-raised rounded-full" />
                   </div>
                 ))}
               </div>
@@ -930,30 +950,42 @@ export default function ServersPage() {
       case 'auth success':
         socketsRef.current[serverId].send(JSON.stringify({
           event: 'send stats',
-          args: [null]
+          args: []
         }));
         break;
 
-      case 'stats':
-        const statsData = JSON.parse(message.args[0]);
-        if (!statsData) return;
+      case 'stats': {
+        const parsed = parseSkyportStats(message.args?.[0]);
+        if (!parsed) return;
+
+        if (parsed.state) {
+          setServerStatus(prev => ({
+            ...prev,
+            [serverId]: parsed.state
+          }));
+        }
 
         setServerStats(prev => ({
           ...prev,
           [serverId]: {
-            cpu: statsData.cpu_absolute || 0,
-            memory: statsData.memory_bytes / 1024 / 1024 || 0,
-            disk: statsData.disk_bytes || 0
+            cpu: parsed.cpuPercent,
+            memory: parsed.memoryBytes / 1024 / 1024,
+            disk: parsed.diskBytes
           }
         }));
         break;
+      }
 
-      case 'status':
-        setServerStatus(prev => ({
-          ...prev,
-          [serverId]: message.args[0]
-        }));
+      case 'status': {
+        const newState = message.args?.[0];
+        if (newState) {
+          setServerStatus(prev => ({
+            ...prev,
+            [serverId]: newState
+          }));
+        }
         break;
+      }
     }
   };
 
@@ -978,17 +1010,17 @@ export default function ServersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Servers</h1>
-          <p className="text-[#95a1ad]">Manage your instances and access subuser servers</p>
+          <p className="text-th-muted">Manage your instances and access subuser servers</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="relative">
-            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#95a1ad]" />
+            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-muted" />
             <input
               type="text"
               placeholder="Search servers..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 pr-4 py-2 bg-[#1a1c1e] border border-[#2e3337] rounded-md text-sm focus:outline-none focus:border-white/10 w-full sm:w-64"
+              className="pl-9 pr-4 py-2 bg-th-panel border border-th-line rounded-md text-sm focus:outline-none focus:border-white/10 w-full sm:w-64"
             />
           </div>
           <button
@@ -1004,7 +1036,7 @@ export default function ServersPage() {
       <div className="space-y-8">
         {/* Owned Servers Section */}
         <div className="space-y-4">
-          <h2 className="text-lg font-medium flex items-center gap-2 text-[#95a1ad] uppercase text-xs tracking-wider">
+          <h2 className="text-lg font-medium flex items-center gap-2 text-th-muted uppercase text-xs tracking-wider">
             <ServerIcon className="w-4 h-4" />
             Your Servers
           </h2>
@@ -1019,9 +1051,9 @@ export default function ServersPage() {
             ))}
 
             {filteredOwnedServers.length === 0 && (
-              <div className="col-span-full flex flex-col items-center justify-center p-12 text-center border border-[#2e3337] border-dashed rounded-lg bg-[#202229]/20">
-                <ServerIcon className="w-8 h-8 text-[#2e3337] mb-2" />
-                <p className="text-sm text-[#95a1ad]">
+              <div className="col-span-full flex flex-col items-center justify-center p-12 text-center border border-th-line border-dashed rounded-lg bg-th-raised/20">
+                <ServerIcon className="w-8 h-8 text-th-line mb-2" />
+                <p className="text-sm text-th-muted">
                   {searchTerm ? 'No servers match your search.' : 'You don\'t have any servers yet.'}
                 </p>
               </div>
@@ -1032,7 +1064,7 @@ export default function ServersPage() {
         {/* Subuser Servers Section */}
         {hasSubuserServers && (
           <div className="space-y-4">
-            <h2 className="text-lg font-medium flex items-center gap-2 text-[#95a1ad] uppercase text-xs tracking-wider">
+            <h2 className="text-lg font-medium flex items-center gap-2 text-th-muted uppercase text-xs tracking-wider">
               <UsersIcon className="w-4 h-4" />
               Shared With You
             </h2>

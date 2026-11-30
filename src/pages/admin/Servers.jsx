@@ -78,7 +78,7 @@ export default function AdminServersPage() {
     queryKey: ['admin_servers'],
     queryFn: async () => {
       // The backend returns an object that typically contains { data: [servers] }
-      // This is because it directly proxies the Pterodactyl application API
+      // This wraps the adapted Skyport Application API server list
       const { data } = await axios.get('/api/servers');
       return data.data || [];
     },
@@ -167,14 +167,14 @@ export default function AdminServersPage() {
   const skeletonRows = Array.from({ length: parseInt(perPage) || 5 }, (_, index) => index + 1);
 
   const handleRowClick = (server) => {
-    const panelDomain = publicSettings?.pterodactyl;
-    const serverIdentifier = server.attributes?.identifier;
+    const panelDomain = publicSettings?.skyport || publicSettings?.panelUrl || publicSettings?.pterodactyl;
+    const serverIdentifier = server.attributes?.identifier ?? server.attributes?.id;
 
     if (!panelDomain || !serverIdentifier) {
       return;
     }
 
-    window.open(`${panelDomain}/server/${serverIdentifier}`, '_blank', 'noopener,noreferrer');
+    window.open(`${panelDomain}/server/${serverIdentifier}/console`, '_blank', 'noopener,noreferrer');
   };
 
   const handlePanelIconClick = (event, server) => {
@@ -304,8 +304,8 @@ export default function AdminServersPage() {
                               type="button"
                               onClick={(event) => handlePanelIconClick(event, server)}
                               className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/10 text-neutral-400 transition-colors hover:border-white/20 hover:bg-white/5 hover:text-white"
-                              aria-label={`Open ${server.attributes.name} in Pterodactyl`}
-                              title="Open in Pterodactyl"
+                              aria-label={`Open ${server.attributes.name} in Skyport`}
+                              title="Open in Skyport"
                             >
                               <ExternalLink className="h-4 w-4" />
                             </button>

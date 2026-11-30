@@ -87,15 +87,15 @@ export default function AFKPage() {
       <div className="space-y-6 p-6 max-w-screen-2xl mx-auto">
         <div className="flex items-center justify-between">
           <div>
-            <div className="h-7 w-48 bg-[#202229] animate-pulse rounded mb-2" />
-            <div className="h-4 w-72 bg-[#202229] animate-pulse rounded" />
+            <div className="h-7 w-48 bg-th-raised animate-pulse rounded mb-2" />
+            <div className="h-4 w-72 bg-th-raised animate-pulse rounded" />
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="border border-[#2e3337] rounded-lg bg-transparent p-4">
-              <div className="h-4 w-24 bg-[#202229] animate-pulse rounded mb-2" />
-              <div className="h-8 w-32 bg-[#202229] animate-pulse rounded" />
+            <div key={i} className="border border-th-line rounded-lg bg-transparent p-4">
+              <div className="h-4 w-24 bg-th-raised animate-pulse rounded mb-2" />
+              <div className="h-8 w-32 bg-th-raised animate-pulse rounded" />
             </div>
           ))}
         </div>
@@ -108,7 +108,7 @@ export default function AFKPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Earn coins (AFK page)</h1>
-          <p className="text-[#95a1ad]">Earn coins passively by keeping this page open, up to the daily cap</p>
+          <p className="text-th-muted">Earn coins passively by keeping this page open, up to the daily cap</p>
         </div>
         <div className={`py-1 px-4 text-xs rounded-md ${connected ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 'bg-red-500/10 text-red-500 border border-red-500/20'}`}>
           {connected ? 'Connected' : 'Connection failure'}
@@ -130,11 +130,11 @@ export default function AFKPage() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="border border-[#2e3337] rounded-lg bg-transparent">
-          <div className="p-4 pb-3 border-b border-[#2e3337]">
+        <div className="border border-th-line rounded-lg bg-transparent">
+          <div className="p-4 pb-3 border-b border-th-line">
             <div className="flex items-center gap-2">
-              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#202229] border border-white/5">
-                <Coins className="w-4 h-4 text-[#95a1ad]" />
+              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-raised border border-white/5">
+                <Coins className="w-4 h-4 text-th-muted" />
               </div>
               <h3 className="font-normal text-sm">Earnings Rate</h3>
             </div>
@@ -146,11 +146,11 @@ export default function AFKPage() {
           </div>
         </div>
 
-        <div className="border border-[#2e3337] rounded-lg bg-transparent">
-          <div className="p-4 pb-3 border-b border-[#2e3337]">
+        <div className="border border-th-line rounded-lg bg-transparent">
+          <div className="p-4 pb-3 border-b border-th-line">
             <div className="flex items-center gap-2">
-              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#202229] border border-white/5">
-                <Clock className="w-4 h-4 text-[#95a1ad]" />
+              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-raised border border-white/5">
+                <Clock className="w-4 h-4 text-th-muted" />
               </div>
               <h3 className="font-normal text-sm">Session Time</h3>
             </div>
@@ -164,11 +164,11 @@ export default function AFKPage() {
       </div>
 
       {afkConfig?.dailyCap > 0 && (
-        <div className="border border-[#2e3337] rounded-lg bg-transparent">
-          <div className="p-4 pb-3 border-b border-[#2e3337]">
+        <div className="border border-th-line rounded-lg bg-transparent">
+          <div className="p-4 pb-3 border-b border-th-line">
             <div className="flex items-center gap-2">
-              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#202229] border border-white/5">
-                <Zap className="w-4 h-4 text-[#95a1ad]" />
+              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-raised border border-white/5">
+                <Zap className="w-4 h-4 text-th-muted" />
               </div>
               <h3 className="font-normal text-sm">Daily Limit</h3>
             </div>
@@ -177,19 +177,19 @@ export default function AFKPage() {
             <div className="text-2xl font-semibold">
               {afkConfig.dailyCap} coins
             </div>
-            <p className="text-xs text-[#95a1ad] mt-1">
+            <p className="text-xs text-th-muted mt-1">
               Maximum coins you can earn per day
             </p>
           </div>
         </div>
       )}
 
-      <div className="border border-[#2e3337] rounded-lg bg-transparent">
-        <div className="p-4 pb-3 border-b border-[#2e3337]">
+      <div className="border border-th-line rounded-lg bg-transparent">
+        <div className="p-4 pb-3 border-b border-th-line">
           <h3 className="font-normal text-sm">Next Reward</h3>
         </div>
         <div className="px-4 py-3">
-          <div className="h-2 bg-[#202229] rounded-full overflow-hidden">
+          <div className="h-2 bg-th-raised rounded-full overflow-hidden">
             <div
               className="h-full bg-neutral-300 rounded-full"
               style={{ width: `${((60000 - nextReward) / 60000) * 100}%` }}
@@ -197,21 +197,21 @@ export default function AFKPage() {
           </div>
         </div>
         <div className="px-4 pb-4">
-          <p className="text-xs text-[#95a1ad]">
+          <p className="text-xs text-th-muted">
             Next reward in {Math.ceil(nextReward / 1000)} seconds
           </p>
         </div>
       </div>
 
-      <div className="border border-[#2e3337] rounded-lg bg-transparent">
-        <div className="p-4 pb-3 border-b border-[#2e3337]">
+      <div className="border border-th-line rounded-lg bg-transparent">
+        <div className="p-4 pb-3 border-b border-th-line">
           <h3 className="font-normal text-lg">How it works</h3>
         </div>
         <div className="p-4 space-y-2">
-          <p className="text-sm text-[#95a1ad]">
+          <p className="text-sm text-th-muted">
             Earn coins automatically just by keeping this page open! You'll receive {coinsPerMinute} coins every minute.
           </p>
-          <p className="text-sm text-[#95a1ad]">
+          <p className="text-sm text-th-muted">
             You can use the coins to purchase resources and upgrades in the store.
           </p>
         </div>

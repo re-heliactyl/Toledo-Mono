@@ -2,6 +2,8 @@ export const queryKeys = {
   // Global & User State
   state: ['state'],
   settings: ['settings'],
+  theme: () => ['theme'],
+  adminThemes: () => ['admin', 'themes'],
   user: {
     root: ['user'],
     profile: () => ['user', 'profile'],
@@ -47,7 +49,6 @@ export const queryKeys = {
     leaderboard: () => ['economy', 'leaderboard'],
     afk: ['economy', 'afk'],
     staking: ['economy', 'staking'],
-    achievements: ['economy', 'achievements'],
   },
 
   // Tickets & Support

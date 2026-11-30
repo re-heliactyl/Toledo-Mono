@@ -28,6 +28,7 @@ import {
   Loader2,
   PowerOff,
   RefreshCw,
+  RotateCcw,
   Save,
   Settings,
   Terminal,
@@ -62,11 +63,6 @@ const SettingsPage = () => {
     queryFn: async () => {
       const { data } = await axios.get(`/api/v5/server/${id}`);
       setServerName(data.attributes.name);
-      setEditedStartup(prev => ({
-        ...prev,
-        command: data.attributes.invocation || '',
-        image: data.attributes.docker_image || ''
-      }));
       return data;
     }
   });
@@ -82,6 +78,21 @@ const SettingsPage = () => {
     }
   });
 
+  const rawStartupCommand = startupData?.meta?.raw_startup_command || '';
+  const currentStartupCommand =
+    startupData?.meta?.startup_command ?? serverData?.attributes?.invocation ?? '';
+  const currentDockerImage = serverData?.attributes?.docker_image || '';
+  const hasStartupOverride = Boolean(
+    startupData?.meta?.startup_command_override ?? serverData?.attributes?.startup_command_override
+  );
+
+  useEffect(() => {
+    setEditedStartup({
+      command: currentStartupCommand,
+      image: currentDockerImage,
+    });
+  }, [currentStartupCommand, currentDockerImage]);
+
   // Update variables mutation
   const updateVariables = useMutation({
     mutationFn: async (variables) => {
@@ -91,7 +102,7 @@ const SettingsPage = () => {
       await Promise.all(updates);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['server', id, 'startup']);
+      queryClient.invalidateQueries({ queryKey: queryKeys.servers.startup(id) });
       toast({ title: "Success", description: "Variables updated successfully" });
       setEditedVariables({});
     },
@@ -118,7 +129,7 @@ const SettingsPage = () => {
       await axios.post(`/api/server/${id}/minecraft/settings`, updates);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['server', id, 'minecraft-settings']);
+      queryClient.invalidateQueries({ queryKey: ['server', id, 'minecraft-settings'] });
       toast({ title: "Success", description: "Minecraft settings updated successfully" });
       setEditedMinecraftProperties({});
       setEditedMinecraftSpigot({});
@@ -159,13 +170,13 @@ const SettingsPage = () => {
       : (minecraftData?.properties?.[propertyKey] || 'false');
 
     return (
-      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-[#111319]">
+      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-th-deep-3">
         <div className="bg-white text-neutral-900 p-3 flex items-center justify-between h-14">
           <span className="font-semibold text-sm">{label}</span>
           <button
             type="button"
             onClick={() => handleChange(!value)}
-            className="w-12 h-7 bg-[#1c1e24] border border-white/10 rounded flex items-center p-0.5 relative overflow-hidden focus:outline-none"
+            className="w-12 h-7 bg-th-surface-2 border border-white/10 rounded flex items-center p-0.5 relative overflow-hidden focus:outline-none"
           >
             <div
               className={`w-1/2 h-full rounded flex items-center justify-center transition-all duration-200 ${
@@ -186,7 +197,7 @@ const SettingsPage = () => {
             </div>
           </button>
         </div>
-        <div className="bg-[#12141a] px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
+        <div className="bg-th-deep-2 px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
           {configStringKey}={displayRawValue}
         </div>
       </div>
@@ -205,13 +216,13 @@ const SettingsPage = () => {
     };
 
     return (
-      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-[#111319]">
+      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-th-deep-3">
         <div className="bg-white text-neutral-900 p-3 flex items-center justify-between h-14">
           <span className="font-semibold text-sm">{label}</span>
           <button
             type="button"
             onClick={() => handleChange(!value)}
-            className="w-12 h-7 bg-[#1c1e24] border border-white/10 rounded flex items-center p-0.5 relative overflow-hidden focus:outline-none"
+            className="w-12 h-7 bg-th-surface-2 border border-white/10 rounded flex items-center p-0.5 relative overflow-hidden focus:outline-none"
           >
             <div
               className={`w-1/2 h-full rounded flex items-center justify-center transition-all duration-200 ${
@@ -232,7 +243,7 @@ const SettingsPage = () => {
             </div>
           </button>
         </div>
-        <div className="bg-[#12141a] px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
+        <div className="bg-th-deep-2 px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
           {configStringKey}={rawVal}
         </div>
       </div>
@@ -255,10 +266,10 @@ const SettingsPage = () => {
     };
 
     return (
-      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-[#111319]">
+      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-th-deep-3">
         <div className="bg-white text-neutral-900 p-3 flex items-center justify-between h-14">
           <span className="font-semibold text-sm">{label}</span>
-          <div className="flex items-center bg-[#1c1e24] rounded border border-white/10 overflow-hidden text-white">
+          <div className="flex items-center bg-th-surface-2 rounded border border-white/10 overflow-hidden text-white">
             <div className="p-1.5 text-neutral-400">
               <Icon className="w-4 h-4" />
             </div>
@@ -287,7 +298,7 @@ const SettingsPage = () => {
             </div>
           </div>
         </div>
-        <div className="bg-[#12141a] px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
+        <div className="bg-th-deep-2 px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
           {configStringKey}={value}
         </div>
       </div>
@@ -304,14 +315,14 @@ const SettingsPage = () => {
     };
 
     return (
-      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-[#111319]">
+      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-th-deep-3">
         <div className="bg-white text-neutral-900 p-3 flex items-center justify-between h-14 gap-2">
           <span className="font-semibold text-sm truncate">{label}</span>
           <Select value={value} onValueChange={handleChange}>
-            <SelectTrigger className="w-32 bg-[#1c1e24] text-white border-white/10 h-8 text-xs font-semibold focus:ring-0 focus:outline-none">
+            <SelectTrigger className="w-32 bg-th-surface-2 text-white border-white/10 h-8 text-xs font-semibold focus:ring-0 focus:outline-none">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="bg-[#1c1e24] text-white border-white/10">
+            <SelectContent className="bg-th-surface-2 text-white border-white/10">
               {options.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value} className="text-xs hover:bg-white/10 cursor-pointer">
                   {opt.label}
@@ -320,7 +331,7 @@ const SettingsPage = () => {
             </SelectContent>
           </Select>
         </div>
-        <div className="bg-[#12141a] px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
+        <div className="bg-th-deep-2 px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
           {configStringKey}={value}
         </div>
       </div>
@@ -337,10 +348,10 @@ const SettingsPage = () => {
     };
 
     return (
-      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-[#111319] w-full">
+      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-th-deep-3 w-full">
         <div className="bg-white text-neutral-900 p-3 flex items-center justify-between h-14 gap-4">
           <span className="font-semibold text-sm truncate shrink-0">{label}</span>
-          <div className="flex items-center bg-[#1c1e24] rounded border border-white/10 overflow-hidden text-white flex-1 max-w-[500px]">
+          <div className="flex items-center bg-th-surface-2 rounded border border-white/10 overflow-hidden text-white flex-1 max-w-[500px]">
             {Icon && (
               <div className="pl-2 text-neutral-400">
                 <Icon className="w-3.5 h-3.5" />
@@ -355,37 +366,57 @@ const SettingsPage = () => {
             />
           </div>
         </div>
-        <div className="bg-[#12141a] px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
+        <div className="bg-th-deep-2 px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
           {configStringKey}="{value}"
         </div>
       </div>
     );
   };
 
-  const handleLogout = async () => {
-    const response = await fetch('/api/user/logout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
-    });
-    if (response.ok) navigate('/auth');
-  };
-
-  // Update startup configuration mutation
+  // Update startup command and/or Cargo Docker image
   const updateStartup = useMutation({
     mutationFn: async (config) => {
-      await axios.put(`/api/server/${id}/startup`, config);
+      const tasks = [];
+      if (config.updateCommand) {
+        tasks.push({
+          label: 'startup command',
+          promise: axios.patch(`/api/server/${id}/startup-command`, {
+            startup_command: config.startup_command,
+          }),
+        });
+      }
+      if (config.updateImage) {
+        tasks.push({
+          label: 'Docker image',
+          promise: axios.patch(`/api/server/${id}/docker-image`, {
+            docker_image: config.docker_image,
+          }),
+        });
+      }
+      const results = await Promise.allSettled(tasks.map((t) => t.promise));
+      const failed = results
+        .map((res, idx) => (res.status === 'rejected' ? { label: tasks[idx].label, reason: res.reason } : null))
+        .filter(Boolean);
+      if (failed.length > 0) {
+        const succeeded = tasks.filter((_, idx) => results[idx].status === 'fulfilled').map((t) => t.label);
+        const firstError = failed[0].reason;
+        const baseMsg = firstError?.response?.data?.error || firstError?.message || `Failed to update ${failed.map((f) => f.label).join(' and ')}`;
+        const detailMsg = succeeded.length > 0
+          ? `${succeeded.join(', ')} updated, but failed to update ${failed.map((f) => f.label).join(' and ')}: ${baseMsg}`
+          : baseMsg;
+        const err = new Error(detailMsg);
+        err.response = firstError?.response;
+        throw err;
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.servers.detail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.servers.startup(id) });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['server', id]);
-      queryClient.invalidateQueries(['server', id, 'startup']);
-      toast({ 
-        title: "Success", 
-        description: "Startup configuration updated successfully. A re-login is required to apply changes.",
-        action: (
-          <Button size="sm" variant="outline" onClick={handleLogout} className="bg-white text-black hover:bg-neutral-200">
-            Logout Now
-          </Button>
-        )
+      toast({
+        title: "Success",
+        description: "Startup configuration updated successfully. Restart your server to apply the change.",
       });
     },
     onError: (error) => {
@@ -427,7 +458,7 @@ const SettingsPage = () => {
       await axios.post(`/api/server/${id}/rename`, { name });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['server', id]);
+      queryClient.invalidateQueries({ queryKey: queryKeys.servers.detail(id) });
       toast({ title: "Success", description: "Server renamed successfully" });
     },
     onError: (error) => {
@@ -461,13 +492,28 @@ const SettingsPage = () => {
     }
   };
 
+  const trimmedEditedCommand = editedStartup.command.trim();
+  const trimmedCurrentCommand = currentStartupCommand.trim();
+  const hasCommandChanges =
+    isOwner &&
+    (trimmedEditedCommand !== trimmedCurrentCommand ||
+      (hasStartupOverride && trimmedEditedCommand === rawStartupCommand.trim()));
+  const hasImageChanges =
+    isOwner && Boolean(editedStartup.image) && editedStartup.image !== currentDockerImage;
+  const hasStartupChanges = hasCommandChanges || hasImageChanges;
+
   const handleSaveStartup = () => {
-    const config = {
-      startup: editedStartup.command,
-      image: editedStartup.image,
-      skip_scripts: false
-    };
-    updateStartup.mutate(config);
+    if (!hasStartupChanges) return;
+    const isResetToDefault =
+      trimmedEditedCommand.length === 0 ||
+      (rawStartupCommand.trim().length > 0 && trimmedEditedCommand === rawStartupCommand.trim());
+
+    updateStartup.mutate({
+      updateCommand: hasCommandChanges,
+      startup_command: isResetToDefault ? null : trimmedEditedCommand,
+      updateImage: hasImageChanges,
+      docker_image: editedStartup.image,
+    });
   };
 
   const handleRename = async (e) => {
@@ -482,10 +528,6 @@ const SettingsPage = () => {
       deleteServer.mutate();
     }
   };
-
-  const hasStartupChanges =
-    editedStartup.command !== server?.invocation ||
-    editedStartup.image !== server?.docker_image;
 
   return (
     <div className="space-y-6 p-6">
@@ -629,12 +671,43 @@ const SettingsPage = () => {
             <CardContent>
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Startup Command</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="startup-command">Startup Command</Label>
+                    {isOwner &&
+                      rawStartupCommand &&
+                      (editedStartup.command !== rawStartupCommand || hasStartupOverride) && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs text-neutral-400 hover:text-white"
+                          onClick={() =>
+                            setEditedStartup((prev) => ({ ...prev, command: rawStartupCommand }))
+                          }
+                          disabled={updateStartup.isPending}
+                        >
+                          <RotateCcw className="w-3.5 h-3.5 mr-1" />
+                          Reset to Default
+                        </Button>
+                      )}
+                  </div>
                   <Input
+                    id="startup-command"
                     value={editedStartup.command}
-                    onChange={(e) => setEditedStartup(prev => ({ ...prev, command: e.target.value }))}
-                    placeholder="Enter startup command"
+                    onChange={(e) =>
+                      setEditedStartup((prev) => ({ ...prev, command: e.target.value }))
+                    }
+                    readOnly={!isOwner}
+                    disabled={!isOwner}
+                    maxLength={1000}
+                    className={`font-mono text-xs ${!isOwner ? 'opacity-75 cursor-not-allowed' : ''}`}
+                    placeholder={rawStartupCommand || 'Enter startup command'}
                   />
+                  <p className="text-xs text-neutral-500">
+                    {isOwner
+                      ? 'Customize the startup command for this server. Leave empty or reset to restore the Cargo template default.'
+                      : 'Only the server owner can modify the startup command.'}
+                  </p>
                 </div>
 
                 <div className="space-y-2">
@@ -642,6 +715,7 @@ const SettingsPage = () => {
                   <Select
                     value={editedStartup.image}
                     onValueChange={(value) => setEditedStartup(prev => ({ ...prev, image: value }))}
+                    disabled={!isOwner}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select Docker image" />

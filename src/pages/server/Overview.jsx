@@ -20,6 +20,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
+import { parseSkyportStats } from '@/lib/skyportStats';
 import axios from "axios";
 import {
   AlertTriangle,
@@ -89,7 +90,7 @@ const ResourceChart = ({ data, dataKey, color, label, unit = "", domain }) => (
           content={({ active, payload }) => {
             if (active && payload?.[0]) {
               return (
-                <div className="bg-[#202229] border border-neutral-800 p-2 rounded-lg shadow-lg">
+                <div className="bg-th-raised border border-neutral-800 p-2 rounded-lg shadow-lg">
                   <p className="text-sm text-neutral-300">
                     {`${label}: ${payload[0].value.toFixed(1)}${unit}`}
                   </p>
@@ -177,7 +178,7 @@ const NetworkChart = ({ data }) => (
           content={({ active, payload }) => {
             if (active && payload?.length) {
               return (
-                <div className="bg-[#202229] border border-neutral-800 p-2 rounded-lg shadow-lg">
+                <div className="bg-th-raised border border-neutral-800 p-2 rounded-lg shadow-lg">
                   <p className="text-sm text-neutral-300">
                     {`↑ Upload: ${formatNetworkSpeed(payload[0].value)}`}
                   </p>
@@ -251,13 +252,6 @@ const formatConsoleOutput = (line) => {
   return String(line || '')
     .replace(/\[m/g, '')
     .replace(/You need to agree to the EULA in order to run the server/gi, 'You need to agree to the EULA to run the server. Please check the dialog above.')
-    .replace(/container@pterodactyl~/g, 'container')
-    .replace(/\[Pterodactyl Daemon\]:/g, 'kryptond')
-    .replace(/Checking server disk space usage, this could take a few seconds\.\.\./g, 'Checking things, hold on...')
-    .replace(/Updating process configuration files\.\.\./g, 'This might take a while. One moment.')
-    .replace(/Ensuring file permissions are set correctly, this could take a few seconds\.\.\./g, "All checks completed. We're good to go.")
-    .replace(/Pulling Docker container image, this could take a few minutes to complete\.\.\./g, 'Updating Cargo on-the-fly...')
-    .replace(/Finished pulling Docker container image/g, 'All done!')
     .replace(stripAnsiRegex, '')
     .replace(/\[0;39m/g, '')
     .trimEnd();
@@ -326,6 +320,7 @@ export default function ConsolePage() {
   const intentionalCloseRef = useRef(false);
   const connectionInFlightRef = useRef(false);
   const isSuspendedRef = useRef(false);
+  const prevNetRef = useRef(null);
 
   const { data: userData } = useQuery({
     queryKey: queryKeys.user.root,
@@ -371,7 +366,7 @@ export default function ConsolePage() {
       return data;
     },
     onSuccess: async (data) => {
-      await queryClient.invalidateQueries(['server', id, 'renewal']);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.servers.renewal(id) });
       toast({
         title: 'Renewal complete',
         description: data?.restarted
@@ -477,45 +472,69 @@ export default function ConsolePage() {
 
       switch (message.event) {
         case 'auth success':
-          socketRef.current?.send(JSON.stringify({ event: 'send logs', args: [null] }));
-          socketRef.current?.send(JSON.stringify({ event: 'send stats', args: [null] }));
+          socketRef.current?.send(JSON.stringify({ event: 'send logs', args: [] }));
+          socketRef.current?.send(JSON.stringify({ event: 'send stats', args: [] }));
           break;
 
         case 'console output':
+        case 'daemon message': {
+          const line = String(message.args?.[0] ?? '');
           setConsoleLines(prev => [
             ...prev.slice(-1000),
             {
               id: consoleLineId.current++,
-              content: message.args[0]
+              content: line
             }
           ]);
-          if (message.args[0].toLowerCase().includes('agree to the eula')) {
+          if (line.toLowerCase().includes('agree to the eula')) {
             setShowEulaDialog(true);
           }
           break;
+        }
 
         case 'stats': {
-          const statsData = JSON.parse(message.args[0]);
-          if (!statsData || !mounted.current) return;
+          const parsed = parseSkyportStats(message.args?.[0]);
+          if (!parsed || !mounted.current) return;
+
+          if (parsed.state) {
+            setServerState(parsed.state);
+          }
+
+          const now = Date.now();
+          let upKbps = 0;
+          let downKbps = 0;
+          const prevNet = prevNetRef.current;
+          if (prevNet && now > prevNet.timestamp) {
+            const elapsedSec = Math.max((now - prevNet.timestamp) / 1000, 0.25);
+            if (parsed.txBytes >= prevNet.txBytes) {
+              upKbps = (parsed.txBytes - prevNet.txBytes) / 1024 / elapsedSec;
+            }
+            if (parsed.rxBytes >= prevNet.rxBytes) {
+              downKbps = (parsed.rxBytes - prevNet.rxBytes) / 1024 / elapsedSec;
+            }
+          }
+          prevNetRef.current = { txBytes: parsed.txBytes, rxBytes: parsed.rxBytes, timestamp: now };
 
           setStats(prev => ({
             ...prev,
-            cpu: (statsData.cpu_absolute || 0).toFixed(1),
-            memory: (statsData.memory_bytes / 1024 / 1024 || 0).toFixed(0),
-            disk: (statsData.disk_bytes / 1024 / 1024 || 0).toFixed(0),
+            cpu: parsed.cpuPercent.toFixed(1),
+            memory: (parsed.memoryBytes / 1024 / 1024).toFixed(0),
+            disk: (parsed.diskBytes / 1024 / 1024).toFixed(0),
             network: {
-              up: (statsData.network?.tx_bytes / 1024 || 0).toFixed(2),
-              down: (statsData.network?.rx_bytes / 1024 || 0).toFixed(2)
+              up: upKbps.toFixed(2),
+              down: downKbps.toFixed(2)
             },
-            uptime: statsData.uptime || "0h 00m 0s"
+            uptime: parsed.uptime ?? prev.uptime ?? "0h 00m 0s"
           }));
           break;
         }
 
         case 'status': {
-          const newState = message.args[0];
-          setServerState(newState);
-          setIsInstalling(message.args[1]?.is_installing || false);
+          const newState = message.args?.[0];
+          if (newState) {
+            setServerState(newState);
+          }
+          setIsInstalling(Boolean(message.args?.[1]?.is_installing));
           break;
         }
 
@@ -527,7 +546,7 @@ export default function ConsolePage() {
         case 'install output':
           setInstallationProgress(prev => ({
             ...prev,
-            message: message.args[0]
+            message: String(message.args?.[0] ?? '')
           }));
           break;
 
@@ -546,11 +565,11 @@ export default function ConsolePage() {
           break;
 
         case 'daemon error':
-          toast({ title: "Daemon Error", description: message.args[0], variant: "destructive" });
+          toast({ title: "Daemon Error", description: String(message.args?.[0] ?? 'Daemon error'), variant: "destructive" });
           break;
 
         case 'jwt error':
-          toast({ title: "Authentication Error", description: message.args[0], variant: "destructive" });
+          toast({ title: "Authentication Error", description: String(message.args?.[0] ?? 'Authentication error'), variant: "destructive" });
           break;
       }
     } catch (error) {
@@ -625,6 +644,7 @@ export default function ConsolePage() {
   useEffect(() => {
     mounted.current = true;
     intentionalCloseRef.current = false;
+    prevNetRef.current = null;
     setIsConnecting(true);
 
     const clearReconnectTimeout = () => {
@@ -771,6 +791,7 @@ export default function ConsolePage() {
       mounted.current = false;
       intentionalCloseRef.current = true;
       connectionInFlightRef.current = false;
+      prevNetRef.current = null;
 
       clearReconnectTimeout();
 
@@ -1064,7 +1085,7 @@ export default function ConsolePage() {
                 <div className="min-w-0">
                   <p className="text-xs text-neutral-500">SFTP</p>
                   <p className="text-sm text-white font-medium truncate max-w-[180px] sm:max-w-[240px]">
-                    {userData?.user?.Username}.{server?.identifier}
+                    {userData?.user?.Email || userData?.user?.Username}.{server?.identifier || server?.id}
                   </p>
                 </div>
                 <ChevronDown className="h-4 w-4 text-neutral-500 group-hover:text-neutral-300 transition-colors shrink-0" />
@@ -1089,7 +1110,9 @@ export default function ConsolePage() {
                 <div className="flex justify-between">
                   <p className="text-xs text-neutral-500">Username</p>
                   <div className="flex items-center gap-1">
-                    <p className="text-xs text-black">{userData?.user?.Username}.{server?.identifier}</p>
+                    <p className="text-xs text-black truncate max-w-[160px]">
+                      {userData?.user?.Email || userData?.user?.Username}.{server?.identifier || server?.id}
+                    </p>
                     <TooltipProvider>
                       <Tooltip open={copySuccess}>
                         <TooltipTrigger asChild>
@@ -1097,7 +1120,7 @@ export default function ConsolePage() {
                             variant="ghost"
                             size="icon"
                             className="h-5 w-5 hover:bg-neutral-800/50"
-                            onClick={() => copyToClipboard(`${userData?.user?.Username}.${server?.identifier}`)}
+                            onClick={() => copyToClipboard(`${userData?.user?.Email || userData?.user?.Username}.${server?.identifier || server?.id}`)}
                           >
                             <Copy className="h-3 w-3" />
                           </Button>
@@ -1115,7 +1138,7 @@ export default function ConsolePage() {
                 <div className="flex gap-2">
                   <InfoIcon className="h-4 w-4 text-blue-800 shrink-0 mt-0.5" />
                   <p className="text-xs text-blue-800">
-                    Use your SFTP password from the Account Settings page when connecting.
+                    Use your Skyport SFTP password from the Account Settings page when connecting.
                   </p>
                 </div>
               </div>
@@ -1123,8 +1146,10 @@ export default function ConsolePage() {
               {(() => {
                 const sftpIp = server?.sftp_details?.ip;
                 const sftpPort = server?.sftp_details?.port;
-                const sftpUsername = userData?.user?.Username && server?.identifier 
-                  ? `${userData.user.Username}.${server.identifier}` 
+                const sftpIdentity = userData?.user?.Email || userData?.user?.Username;
+                const serverKey = server?.identifier || server?.id;
+                const sftpUsername = sftpIdentity && serverKey
+                  ? `${sftpIdentity}.${serverKey}`
                   : null;
                 const canConnect = sftpIp && sftpPort && sftpUsername;
 
@@ -1227,7 +1252,7 @@ export default function ConsolePage() {
         </Card>
       </div>
 
-      {showRenewalCard ? <Card className="overflow-hidden border-neutral-800 bg-gradient-to-br from-[#111111] via-[#111111] to-[#171717]">
+      {showRenewalCard ? <Card className="overflow-hidden border-neutral-800 bg-gradient-to-br from-th-card via-th-card to-[#171717]">
         <CardHeader className="pb-4">
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div className="space-y-1">

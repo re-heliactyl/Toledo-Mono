@@ -13,6 +13,8 @@ import axios from 'axios'
 import App from './App'
 import { Toaster } from './components/ui/toaster'
 import { SettingsProvider } from './hooks/useSettings'
+import { ThemeProvider } from './hooks/useTheme'
+import { SeasonalProvider } from './hooks/useSeasonal'
 import { isUserBannedError, redirectToBannedPage } from './lib/api'
 import './index.css'
 
@@ -48,8 +50,12 @@ ReactDOM.createRoot(document.getElementById('heliactyl')).render(
         }}
       >
         <SettingsProvider>
-          <App />
-          <Toaster />
+          <ThemeProvider>
+            <SeasonalProvider>
+              <App />
+              <Toaster />
+            </SeasonalProvider>
+          </ThemeProvider>
         </SettingsProvider>
       </BrowserRouter>
     </QueryClientProvider>

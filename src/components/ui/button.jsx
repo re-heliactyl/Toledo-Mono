@@ -38,6 +38,8 @@ const Button = React.forwardRef(({ className, variant, size, asChild = false, ..
   const Comp = asChild ? Slot : "button"
   return (
     (<Comp
+      data-slot="button"
+      data-variant={variant || "default"}
       className={cn(buttonVariants({ variant, size, className }))}
       ref={ref}
       {...props} />)

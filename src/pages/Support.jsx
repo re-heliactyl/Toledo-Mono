@@ -104,7 +104,7 @@ const CreateTicketDialog = ({ isOpen, onClose }) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-xl bg-[#1a1d21] border-[#2e3337]/50 text-white">
+      <DialogContent className="sm:max-w-xl bg-th-panel-2 border-th-line/50 text-white">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">Create New Support Ticket</DialogTitle>
         </DialogHeader>
@@ -118,62 +118,62 @@ const CreateTicketDialog = ({ isOpen, onClose }) => {
         
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-[#95a1ad]">Subject</label>
+            <label className="text-sm font-medium text-th-muted">Subject</label>
             <Input
               value={formData.subject}
               onChange={e => setFormData(prev => ({ ...prev, subject: e.target.value }))}
               placeholder="Brief description of your issue"
-              className="bg-[#202229] border-[#2e3337]/50 text-white placeholder:text-[#95a1ad]/50"
+              className="bg-th-raised border-th-line/50 text-white placeholder:text-th-muted/50"
               required
             />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-[#95a1ad]">Category</label>
+              <label className="text-sm font-medium text-th-muted">Category</label>
               <Select 
                 value={formData.category}
                 onValueChange={value => setFormData(prev => ({ ...prev, category: value }))}
               >
-                <SelectTrigger className="bg-[#202229] border-[#2e3337]/50 text-white">
+                <SelectTrigger className="bg-th-raised border-th-line/50 text-white">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-[#1a1d21] border-[#2e3337]/50">
-                  <SelectItem value="technical" className="text-white hover:bg-[#2e3337]/50 focus:bg-[#2e3337]/50 focus:text-white">Technical Support</SelectItem>
-                  <SelectItem value="billing" className="text-white hover:bg-[#2e3337]/50 focus:bg-[#2e3337]/50 focus:text-white">Billing</SelectItem>
-                  <SelectItem value="general" className="text-white hover:bg-[#2e3337]/50 focus:bg-[#2e3337]/50 focus:text-white">General Inquiry</SelectItem>
-                  <SelectItem value="abuse" className="text-white hover:bg-[#2e3337]/50 focus:bg-[#2e3337]/50 focus:text-white">Abuse Report</SelectItem>
+                <SelectContent className="bg-th-panel-2 border-th-line/50">
+                  <SelectItem value="technical" className="text-white hover:bg-th-line/50 focus:bg-th-line/50 focus:text-white">Technical Support</SelectItem>
+                  <SelectItem value="billing" className="text-white hover:bg-th-line/50 focus:bg-th-line/50 focus:text-white">Billing</SelectItem>
+                  <SelectItem value="general" className="text-white hover:bg-th-line/50 focus:bg-th-line/50 focus:text-white">General Inquiry</SelectItem>
+                  <SelectItem value="abuse" className="text-white hover:bg-th-line/50 focus:bg-th-line/50 focus:text-white">Abuse Report</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-[#95a1ad]">Priority</label>
+              <label className="text-sm font-medium text-th-muted">Priority</label>
               <Select 
                 value={formData.priority}
                 onValueChange={value => setFormData(prev => ({ ...prev, priority: value }))}
               >
-                <SelectTrigger className="bg-[#202229] border-[#2e3337]/50 text-white">
+                <SelectTrigger className="bg-th-raised border-th-line/50 text-white">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-[#1a1d21] border-[#2e3337]/50">
-                  <SelectItem value="low" className="text-white hover:bg-[#2e3337]/50 focus:bg-[#2e3337]/50 focus:text-white">Low</SelectItem>
-                  <SelectItem value="medium" className="text-white hover:bg-[#2e3337]/50 focus:bg-[#2e3337]/50 focus:text-white">Medium</SelectItem>
-                  <SelectItem value="high" className="text-white hover:bg-[#2e3337]/50 focus:bg-[#2e3337]/50 focus:text-white">High</SelectItem>
-                  <SelectItem value="urgent" className="text-white hover:bg-[#2e3337]/50 focus:bg-[#2e3337]/50 focus:text-white">Urgent</SelectItem>
+                <SelectContent className="bg-th-panel-2 border-th-line/50">
+                  <SelectItem value="low" className="text-white hover:bg-th-line/50 focus:bg-th-line/50 focus:text-white">Low</SelectItem>
+                  <SelectItem value="medium" className="text-white hover:bg-th-line/50 focus:bg-th-line/50 focus:text-white">Medium</SelectItem>
+                  <SelectItem value="high" className="text-white hover:bg-th-line/50 focus:bg-th-line/50 focus:text-white">High</SelectItem>
+                  <SelectItem value="urgent" className="text-white hover:bg-th-line/50 focus:bg-th-line/50 focus:text-white">Urgent</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-[#95a1ad]">Description</label>
+            <label className="text-sm font-medium text-th-muted">Description</label>
             <Textarea
               value={formData.description}
               onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
               placeholder="Describe your issue in detail..."
               rows={5}
-              className="bg-[#202229] border-[#2e3337]/50 text-white placeholder:text-[#95a1ad]/50 resize-none"
+              className="bg-th-raised border-th-line/50 text-white placeholder:text-th-muted/50 resize-none"
               required
             />
           </div>
@@ -182,7 +182,7 @@ const CreateTicketDialog = ({ isOpen, onClose }) => {
             <Button 
               variant="outline" 
               onClick={onClose}
-              className="border-[#2e3337]/50 text-[#95a1ad] hover:bg-[#2e3337] hover:text-white hover:border-[#3e4347] transition-colors"
+              className="border-th-line/50 text-th-muted hover:bg-th-line hover:text-white hover:border-th-line-soft transition-colors"
             >
               Cancel
             </Button>
@@ -300,9 +300,9 @@ const ViewTicketDialog = ({ isOpen, onClose, ticketId }) => {
   if (isLoading || !ticket) {
     return (
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="sm:max-w-2xl bg-[#1a1d21] border-[#2e3337]/50">
+        <DialogContent className="sm:max-w-2xl bg-th-panel-2 border-th-line/50">
           <div className="flex items-center justify-center py-12">
-            <RefreshCw className="w-8 h-8 animate-spin text-[#95a1ad]" />
+            <RefreshCw className="w-8 h-8 animate-spin text-th-muted" />
           </div>
         </DialogContent>
       </Dialog>
@@ -311,12 +311,12 @@ const ViewTicketDialog = ({ isOpen, onClose, ticketId }) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-2xl bg-[#1a1d21] border-[#2e3337]/50 text-white max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl bg-th-panel-2 border-th-line/50 text-white max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex justify-between items-start">
             <div>
               <DialogTitle className="text-xl font-semibold">{ticket.subject}</DialogTitle>
-              <p className="text-sm text-[#95a1ad] mt-1">Ticket #{ticket.id.slice(0, 8)}</p>
+              <p className="text-sm text-th-muted mt-1">Ticket #{ticket.id.slice(0, 8)}</p>
             </div>
             <div className="flex gap-2">
               <PriorityBadge priority={ticket.priority} />
@@ -334,7 +334,7 @@ const ViewTicketDialog = ({ isOpen, onClose, ticketId }) => {
             </div>
           )}
 
-          <div className="bg-[#202229] rounded-lg p-3 text-sm text-[#95a1ad]">
+          <div className="bg-th-raised rounded-lg p-3 text-sm text-th-muted">
             <span className="text-white font-medium">Category:</span> {ticket.category}
           </div>
 
@@ -346,10 +346,10 @@ const ViewTicketDialog = ({ isOpen, onClose, ticketId }) => {
                   msg.isSystem
                     ? 'bg-gray-500/10 border border-gray-500/20'
                     : msg.userId === ticket.userId
-                    ? 'bg-[#202229] border border-[#2e3337]/50 mr-4'
+                    ? 'bg-th-raised border border-th-line/50 mr-4'
                     : msg.isStaff 
                     ? 'bg-blue-500/10 border border-blue-500/20 ml-4' 
-                    : 'bg-[#202229] border border-[#2e3337]/50 mr-4'
+                    : 'bg-th-raised border border-th-line/50 mr-4'
                 }`}
               >
                 <div className="flex justify-between items-start mb-2">
@@ -358,15 +358,15 @@ const ViewTicketDialog = ({ isOpen, onClose, ticketId }) => {
                     className={msg.isSystem
                       ? 'bg-gray-500/20 text-gray-300 border-gray-500/30 font-medium'
                       : msg.userId === ticket.userId
-                      ? 'bg-[#3e4347] text-white border-[#4e5457] font-medium'
+                      ? 'bg-th-line-soft text-white border-th-line-faint font-medium'
                       : msg.isStaff
                       ? 'bg-blue-500/20 text-blue-300 border-blue-500/30 font-medium' 
-                      : 'bg-[#3e4347] text-white border-[#4e5457] font-medium'
+                      : 'bg-th-line-soft text-white border-th-line-faint font-medium'
                     }
                   >
                     {msg.isSystem ? 'System' : msg.userId === ticket.userId ? 'You' : msg.isStaff ? 'Support Team' : 'User'}
                   </Badge>
-                  <span className="text-xs text-[#95a1ad]">
+                  <span className="text-xs text-th-muted">
                     {new Date(msg.timestamp).toLocaleString()}
                   </span>
                 </div>
@@ -378,15 +378,15 @@ const ViewTicketDialog = ({ isOpen, onClose, ticketId }) => {
         </div>
 
         {ticket.status === 'open' && (
-          <form onSubmit={handleSubmitReply} className="space-y-4 border-t border-[#2e3337]/50 pt-4">
+          <form onSubmit={handleSubmitReply} className="space-y-4 border-t border-th-line/50 pt-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-[#95a1ad]">Add Reply</label>
+              <label className="text-sm font-medium text-th-muted">Add Reply</label>
               <Textarea
                 value={replyContent}
                 onChange={e => setReplyContent(e.target.value)}
                 placeholder="Type your message..."
                 rows={3}
-                className="bg-[#202229] border-[#2e3337]/50 text-white placeholder:text-[#95a1ad]/50 resize-none"
+                className="bg-th-raised border-th-line/50 text-white placeholder:text-th-muted/50 resize-none"
                 required
               />
             </div>
@@ -481,17 +481,17 @@ export default function Support() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-white">Support Center</h1>
-          <p className="text-[#95a1ad] mt-1">Get help from our support team</p>
+          <p className="text-th-muted mt-1">Get help from our support team</p>
         </div>
         <div className="flex flex-col items-center gap-4">
           <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="w-full sm:w-[180px] bg-[#1a1d21] border-[#2e3337]/50 text-white">
+            <SelectTrigger className="w-full sm:w-[180px] bg-th-panel-2 border-th-line/50 text-white">
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
-            <SelectContent className="bg-[#1a1d21] border-[#2e3337]/50">
-              <SelectItem value="updated" className="text-white hover:bg-[#2e3337]/50 focus:bg-[#2e3337]/50 focus:text-white">Last Updated</SelectItem>
-              <SelectItem value="created" className="text-white hover:bg-[#2e3337]/50 focus:bg-[#2e3337]/50 focus:text-white">Date Created</SelectItem>
-              <SelectItem value="priority" className="text-white hover:bg-[#2e3337]/50 focus:bg-[#2e3337]/50 focus:text-white">Priority</SelectItem>
+            <SelectContent className="bg-th-panel-2 border-th-line/50">
+              <SelectItem value="updated" className="text-white hover:bg-th-line/50 focus:bg-th-line/50 focus:text-white">Last Updated</SelectItem>
+              <SelectItem value="created" className="text-white hover:bg-th-line/50 focus:bg-th-line/50 focus:text-white">Date Created</SelectItem>
+              <SelectItem value="priority" className="text-white hover:bg-th-line/50 focus:bg-th-line/50 focus:text-white">Priority</SelectItem>
             </SelectContent>
           </Select>
           <Button 
@@ -506,25 +506,25 @@ export default function Support() {
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="bg-[#1a1d21] border-[#2e3337]/50">
+        <Card className="bg-th-panel-2 border-th-line/50">
           <CardContent className="pt-6">
-            <div className="text-sm text-[#95a1ad]">Total Tickets</div>
+            <div className="text-sm text-th-muted">Total Tickets</div>
             <div className="text-3xl font-light text-white mt-2">
               {counts?.total || 0}
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-[#1a1d21] border-[#2e3337]/50">
+        <Card className="bg-th-panel-2 border-th-line/50">
           <CardContent className="pt-6">
-            <div className="text-sm text-[#95a1ad]">Open Tickets</div>
+            <div className="text-sm text-th-muted">Open Tickets</div>
             <div className="text-3xl font-light text-emerald-400 mt-2">
               {counts?.open || activeTickets.length}
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-[#1a1d21] border-[#2e3337]/50">
+        <Card className="bg-th-panel-2 border-th-line/50">
           <CardContent className="pt-6">
-            <div className="text-sm text-[#95a1ad]">Closed Tickets</div>
+            <div className="text-sm text-th-muted">Closed Tickets</div>
             <div className="text-3xl font-light text-gray-400 mt-2">
               {counts?.closed || closedTickets.length}
             </div>
@@ -533,7 +533,7 @@ export default function Support() {
       </div>
 
       {/* Active Tickets */}
-      <Card className="bg-[#1a1d21] border-[#2e3337]/50">
+      <Card className="bg-th-panel-2 border-th-line/50">
         <CardHeader>
           <CardTitle className="text-white flex items-center gap-2">
             <MessageSquare className="w-5 h-5" />
@@ -543,44 +543,44 @@ export default function Support() {
         <CardContent>
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <RefreshCw className="w-8 h-8 animate-spin text-[#95a1ad]" />
+              <RefreshCw className="w-8 h-8 animate-spin text-th-muted" />
             </div>
           ) : tickets.length === 0 ? (
             <div className="text-center py-12">
-              <MessageSquare className="mx-auto h-12 w-12 text-[#95a1ad]" />
+              <MessageSquare className="mx-auto h-12 w-12 text-th-muted" />
               <h3 className="mt-4 text-sm font-medium text-white">No tickets yet</h3>
-              <p className="mt-2 text-sm text-[#95a1ad]">Create a new ticket to get support.</p>
+              <p className="mt-2 text-sm text-th-muted">Create a new ticket to get support.</p>
             </div>
           ) : (
             <>
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
-                    <tr className="border-b border-[#2e3337]/50">
-                      <th className="text-left py-3 px-4 text-sm font-medium text-[#95a1ad]">Subject</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-[#95a1ad]">Category</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-[#95a1ad]">Priority</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-[#95a1ad]">Last Update</th>
-                      <th className="text-center py-3 px-4 text-sm font-medium text-[#95a1ad]">Status</th>
-                      <th className="text-center py-3 px-4 text-sm font-medium text-[#95a1ad]">Actions</th>
+                    <tr className="border-b border-th-line/50">
+                      <th className="text-left py-3 px-4 text-sm font-medium text-th-muted">Subject</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-th-muted">Category</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-th-muted">Priority</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-th-muted">Last Update</th>
+                      <th className="text-center py-3 px-4 text-sm font-medium text-th-muted">Status</th>
+                      <th className="text-center py-3 px-4 text-sm font-medium text-th-muted">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {tickets.map(ticket => (
-                      <tr key={ticket.id} className="border-b border-[#2e3337]/30 hover:bg-[#202229]/50">
+                      <tr key={ticket.id} className="border-b border-th-line/30 hover:bg-th-raised/50">
                         <td className="py-3 px-4">
                           <div className="font-medium text-white">{ticket.subject}</div>
-                          <div className="text-xs text-[#95a1ad]">#{ticket.id.slice(0, 8)}</div>
+                          <div className="text-xs text-th-muted">#{ticket.id.slice(0, 8)}</div>
                         </td>
                         <td className="py-3 px-4">
-                          <Badge variant="outline" className="bg-[#202229] text-[#95a1ad] border-[#2e3337]/50">
+                          <Badge variant="outline" className="bg-th-raised text-th-muted border-th-line/50">
                             {ticket.category}
                           </Badge>
                         </td>
                         <td className="py-3 px-4">
                           <PriorityBadge priority={ticket.priority} />
                         </td>
-                        <td className="py-3 px-4 text-sm text-[#95a1ad]">
+                        <td className="py-3 px-4 text-sm text-th-muted">
                           {new Date(ticket.updated).toLocaleDateString()}
                         </td>
                         <td className="py-3 px-4 text-center">
@@ -591,7 +591,7 @@ export default function Support() {
                             variant="ghost"
                             size="sm"
                             onClick={() => setSelectedTicketId(ticket.id)}
-                            className="text-[#95a1ad] hover:text-white"
+                            className="text-th-muted hover:text-white"
                           >
                             <Eye className="w-4 h-4" />
                           </Button>

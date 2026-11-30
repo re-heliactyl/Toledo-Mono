@@ -4,14 +4,14 @@ import { useSettings } from '../hooks/useSettings';
 
 function FAQCard({ icon: Icon, title, description }) {
   return (
-    <div className="border border-[#2e3337]/50 rounded-lg p-5 bg-transparent transition duration-200">
+    <div className="border border-th-line/50 rounded-lg p-5 bg-transparent transition duration-200">
       <div className="flex items-center gap-3 mb-3">
-        <div className="flex items-center justify-center w-6 h-6 rounded-lg bg-[#202229]">
-          <Icon className="w-4 h-4 text-[#95a1ad]" />
+        <div className="flex items-center justify-center w-6 h-6 rounded-lg bg-th-raised">
+          <Icon className="w-4 h-4 text-th-muted" />
         </div>
         <h3 className="font-medium">{title}</h3>
       </div>
-      <p className="text-[#95a1ad] text-sm leading-relaxed">{description}</p>
+      <p className="text-th-muted text-sm leading-relaxed">{description}</p>
     </div>
   );
 }
@@ -88,14 +88,14 @@ export function FAQSection() {
 
         {/* Gradient overlay */}
         {!expanded && (
-          <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-[#101217] to-transparent pointer-events-none" />
+          <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-th-deep-5 to-transparent pointer-events-none" />
         )}
       </div>
 
       <div className="flex justify-center">
         <button
           onClick={() => setExpanded(!expanded)}
-          className="px-6 py-2.5 bg-[#202229] hover:bg-[#2e3337] border border-white/5 rounded-full font-medium text-sm transition-all duration-300 flex items-center gap-2 group"
+          className="px-6 py-2.5 bg-th-raised hover:bg-th-line border border-white/5 rounded-full font-medium text-sm transition-all duration-300 flex items-center gap-2 group"
         >
           {expanded ? 'Show less' : 'Show more'}
           <ChevronDownIcon

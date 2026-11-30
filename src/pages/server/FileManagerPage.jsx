@@ -139,6 +139,7 @@ const getFileIcon = (file, className = "h-4 w-4") => {
 };
 
 const MAX_FILE_MANAGER_UPLOAD_BYTES = 100 * 1024 * 1024;
+const MAX_UPLOAD_FILES = 20;
 const FOLDER_SIZE_CONCURRENCY = 2;
 
 const FileManagerPage = () => {
@@ -166,6 +167,9 @@ const FileManagerPage = () => {
   const [newItemName, setNewItemName] = useState('');
   const [showUploadDialog, setShowUploadDialog] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  // 'sending' while the browser streams to Toledo, 'transferring' once that is
+  // done and Toledo is still relaying the file through the panel to the node.
+  const [uploadPhase, setUploadPhase] = useState('sending');
   const [uploadingFiles, setUploadingFiles] = useState([]);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   const [renameData, setRenameData] = useState({ oldName: '', newName: '' });
@@ -181,6 +185,16 @@ const FileManagerPage = () => {
   const [loadingFolderSizes, setLoadingFolderSizes] = useState({});
   const folderSizeRequestRef = useRef(0);
   const forceFolderSizeRefreshRef = useRef(false);
+  const uploadXhrRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (uploadXhrRef.current) {
+        uploadXhrRef.current.abort();
+        uploadXhrRef.current = null;
+      }
+    };
+  }, []);
 
   // Path handling
   const normalizeDirectoryPath = useCallback((path = '/') => {
@@ -600,14 +614,32 @@ const FileManagerPage = () => {
   };
 
   const handleFileUpload = useCallback(async (filesToUpload) => {
+    if (uploadXhrRef.current) {
+      toast({
+        title: 'Upload in progress',
+        description: 'Please wait for the current upload to finish.',
+      });
+      return;
+    }
+
     const files = Array.isArray(filesToUpload) ? filesToUpload : Array.from(filesToUpload);
     if (files.length === 0) return;
 
     try {
       setUploadProgress(0);
+      setUploadPhase('sending');
       setShowUploadDialog(true); // Show dialog to show progress
       setUploadingFiles(files.map(f => ({ name: f.name, size: f.size })));
       const normalizedPath = normalizePath(currentPath);
+
+      if (files.length > MAX_UPLOAD_FILES) {
+        throw new Error(`Too many files selected (${files.length}). Maximum ${MAX_UPLOAD_FILES} files can be uploaded at once.`);
+      }
+
+      const oversizedFile = files.find((file) => (file.size || 0) > MAX_FILE_MANAGER_UPLOAD_BYTES);
+      if (oversizedFile) {
+        throw new Error(`"${oversizedFile.name}" (${formatBytes(oversizedFile.size)}) exceeds the 100 MB per-file web upload limit. Please use SFTP.`);
+      }
 
       const formData = new FormData();
       files.forEach((file) => {
@@ -616,31 +648,16 @@ const FileManagerPage = () => {
       const totalUploadSize = files.reduce((total, file) => total + (file.size || 0), 0);
 
       if (totalUploadSize > MAX_FILE_MANAGER_UPLOAD_BYTES) {
-        throw new Error(`This file is too large for the web file manager (${formatBytes(totalUploadSize)}). Please use SFTP for files larger than 100 MB.`);
+        throw new Error(`Total upload size is too large for the web file manager (${formatBytes(totalUploadSize)}). Please use SFTP for uploads larger than 100 MB.`);
       }
 
-      const uploadViaSignedUrl = async () => {
-        const uploadUrlResponse = await fetch(`/api/server/${id}/files/upload?directory=${encodeURIComponent(normalizedPath)}`, {
-          method: 'GET',
-          headers: { Accept: 'application/json' }
-        });
-
-        if (!uploadUrlResponse.ok) {
-          throw new Error(`Failed to get upload URL: ${uploadUrlResponse.statusText}`);
-        }
-
-        const uploadUrlData = await uploadUrlResponse.json();
-
-        if (uploadUrlData.object !== 'signed_url') {
-          throw new Error('Invalid upload URL response');
-        }
-
-        const uploadUrl = new URL(uploadUrlData.attributes.url);
-        uploadUrl.searchParams.set('directory', normalizedPath);
+      const uploadDirectToSkyportProxy = async () => {
+        const uploadUrl = `/api/server/${id}/files/upload?directory=${encodeURIComponent(normalizedPath)}`;
 
         await new Promise((resolve, reject) => {
           const xhr = new XMLHttpRequest();
-          xhr.open('POST', uploadUrl.toString());
+          uploadXhrRef.current = xhr;
+          xhr.open('POST', uploadUrl);
 
           xhr.upload.onprogress = (event) => {
             if (event.lengthComputable) {
@@ -649,27 +666,49 @@ const FileManagerPage = () => {
             }
           };
 
+          xhr.upload.onload = () => {
+            setUploadProgress(100);
+            setUploadPhase('transferring');
+          };
+
           xhr.onload = () => {
+            if (uploadXhrRef.current === xhr) uploadXhrRef.current = null;
             if (xhr.status >= 200 && xhr.status < 300) {
               resolve();
               return;
             }
 
+            let serverMessage = '';
+            try {
+              const parsed = JSON.parse(xhr.responseText || '{}');
+              serverMessage = parsed.error || parsed.message || '';
+            } catch {
+              // Ignore non-JSON response bodies
+            }
+
             const message = xhr.status === 413
-              ? `Upload rejected: ${formatBytes(totalUploadSize)} exceeds the remote file server upload limit.`
-              : `Upload failed with status: ${xhr.status}`;
+              ? `Upload rejected: ${formatBytes(totalUploadSize)} exceeds the 100 MB Skyport file upload limit.`
+              : serverMessage || `Upload failed with status: ${xhr.status}`;
             reject(new Error(message));
           };
 
           xhr.onerror = () => {
-            reject(new Error(`Direct upload failed for ${formatBytes(totalUploadSize)}. If your Wings node is behind CORS restrictions, set allowed-origins for the dashboard domain.`));
+            if (uploadXhrRef.current === xhr) uploadXhrRef.current = null;
+            reject(new Error(`Upload failed for ${formatBytes(totalUploadSize)}. Please check your network connection and try again.`));
+          };
+
+          xhr.onabort = () => {
+            if (uploadXhrRef.current === xhr) uploadXhrRef.current = null;
+            const cancelled = new Error('Upload cancelled');
+            cancelled.isCancel = true;
+            reject(cancelled);
           };
 
           xhr.send(formData);
         });
       };
 
-      await uploadViaSignedUrl();
+      await uploadDirectToSkyportProxy();
 
       handleSuccess(`${files.length} file(s) uploaded successfully`);
       forceFolderSizeRefreshRef.current = true;
@@ -678,7 +717,9 @@ const FileManagerPage = () => {
       setUploadProgress(0);
       setUploadingFiles([]);
     } catch (err) {
-      handleError(err);
+      if (!err?.isCancel) {
+        handleError(err);
+      }
       setUploadProgress(0);
       setShowUploadDialog(false);
       setUploadingFiles([]);
@@ -1367,7 +1408,16 @@ const FileManagerPage = () => {
           </DialogContent>
         </Dialog>
 
-        <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
+        <Dialog
+          open={showUploadDialog}
+          onOpenChange={(open) => {
+            if (!open && uploadXhrRef.current) {
+              uploadXhrRef.current.abort();
+              uploadXhrRef.current = null;
+            }
+            setShowUploadDialog(open);
+          }}
+        >
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
@@ -1408,11 +1458,15 @@ const FileManagerPage = () => {
                   onChange={(e) => handleFileUpload(e.target.files)}
                 />
               </button>
-              {uploadProgress > 0 && uploadingFiles.length > 0 && (
+              {uploadingFiles.length > 0 && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-neutral-400">Uploading...</span>
-                    <span className="text-neutral-400">{uploadProgress}%</span>
+                    <span className="text-neutral-400">
+                      {uploadPhase === 'transferring' ? 'Transferring to server...' : 'Uploading...'}
+                    </span>
+                    <span className="text-neutral-400">
+                      {uploadPhase === 'transferring' ? 'Almost done' : `${uploadProgress}%`}
+                    </span>
                   </div>
                   {uploadingFiles.length === 1 ? (
                     <div className="text-sm text-neutral-300 font-mono bg-neutral-800/50 rounded px-3 py-2 truncate">
@@ -1426,8 +1480,8 @@ const FileManagerPage = () => {
                       </div>
                       <ScrollArea className="h-24 rounded-md bg-neutral-800/30 border border-neutral-700/50">
                         <div className="p-2 space-y-1">
-                          {uploadingFiles.map((file) => (
-                            <div key={`${file.name}-${file.size}`} className="flex justify-between text-xs font-mono text-neutral-300 px-2">
+                          {uploadingFiles.map((file, index) => (
+                            <div key={`${file.name}-${file.size}-${index}`} className="flex justify-between text-xs font-mono text-neutral-300 px-2">
                               <span className="truncate max-w-[280px]" title={file.name}>{file.name}</span>
                               <span className="text-neutral-400 ml-2 shrink-0">{formatBytes(file.size)}</span>
                             </div>
@@ -1436,7 +1490,10 @@ const FileManagerPage = () => {
                       </ScrollArea>
                     </div>
                   )}
-                  <Progress value={uploadProgress} className="w-full h-2" />
+                  <Progress
+                    value={uploadProgress}
+                    className={`w-full h-2 ${uploadPhase === 'transferring' ? 'animate-pulse' : ''}`}
+                  />
                 </div>
               )}
             </div>

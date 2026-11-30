@@ -74,11 +74,11 @@ export default function BillingSuccess() {
   }, [status, navigate, isSubscription]);
 
   return (
-    <div className="min-h-screen bg-[#08090c] flex items-center justify-center p-4">
-      <Card className="w-full max-w-lg bg-[#1a1c1e] border-[#2e3337] text-white">
+    <div className="min-h-screen bg-th-canvas flex items-center justify-center p-4">
+      <Card className="w-full max-w-lg bg-th-panel border-th-line text-white">
         <CardHeader className="text-center pb-2">
-          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-[#202229] border border-white/5">
-            {status === 'verifying' && <RefreshCw className="h-10 w-10 animate-spin text-[#95a1ad]" />}
+          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-th-raised border border-white/5">
+            {status === 'verifying' && <RefreshCw className="h-10 w-10 animate-spin text-th-muted" />}
             {status === 'success' && (isSubscription ? <Package className="h-10 w-10 text-green-500" /> : <CheckCircle className="h-10 w-10 text-green-500" />)}
             {status === 'error' && <AlertCircle className="h-10 w-10 text-red-500" />}
           </div>
@@ -87,16 +87,16 @@ export default function BillingSuccess() {
             {status === 'success' && (isSubscription ? 'Subscription Active' : 'Payment Successful')}
             {status === 'error' && 'Payment Failed'}
           </CardTitle>
-          <CardDescription className="text-[#95a1ad] text-base mt-2">
+          <CardDescription className="text-th-muted text-base mt-2">
             {message}
           </CardDescription>
         </CardHeader>
         
         <CardContent className="space-y-6 pt-4">
           {status === 'success' && transaction && !isSubscription && (
-            <div className="bg-[#202229] border border-white/5 rounded-lg p-6 space-y-4">
+            <div className="bg-th-raised border border-white/5 rounded-lg p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-[#95a1ad] text-sm flex items-center gap-2">
+                <span className="text-th-muted text-sm flex items-center gap-2">
                   <CreditCard className="w-4 h-4" /> Amount Paid
                 </span>
                 <span className="text-xl font-bold text-white">{transaction.amount_eur?.toFixed(2)} €</span>
@@ -104,15 +104,15 @@ export default function BillingSuccess() {
               <Separator className="bg-white/5" />
               <div className="space-y-3">
                 <div className="flex justify-between text-sm">
-                  <span className="text-[#95a1ad] flex items-center gap-2"><Calendar className="w-4 h-4" /> Date</span>
+                  <span className="text-th-muted flex items-center gap-2"><Calendar className="w-4 h-4" /> Date</span>
                   <span>{new Date(transaction.date || Date.now()).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-[#95a1ad] flex items-center gap-2"><FileText className="w-4 h-4" /> Transaction ID</span>
+                  <span className="text-th-muted flex items-center gap-2"><FileText className="w-4 h-4" /> Transaction ID</span>
                   <span className="font-mono text-xs text-white/70 truncate max-w-[150px]" title={transaction.id}>{transaction.id}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-[#95a1ad] flex items-center gap-2"><CreditCard className="w-4 h-4" /> Method</span>
+                  <span className="text-th-muted flex items-center gap-2"><CreditCard className="w-4 h-4" /> Method</span>
                   <span>{transaction.method || 'Credit Card'}</span>
                 </div>
               </div>
@@ -120,13 +120,13 @@ export default function BillingSuccess() {
           )}
 
           {status === 'success' && isSubscription && bundleType && (
-            <div className="bg-[#202229] border border-emerald-500/10 rounded-lg p-6 space-y-3">
+            <div className="bg-th-raised border border-emerald-500/10 rounded-lg p-6 space-y-3">
               <div className="text-center">
-                <span className="text-sm text-[#95a1ad]">Active Bundle</span>
+                <span className="text-sm text-th-muted">Active Bundle</span>
                 <p className="text-xl font-bold mt-1 capitalize">
                   {bundleType === 'auto_renew' ? 'Auto Renew' : bundleType === 'upgraded_pack' ? 'Upgraded Pack' : 'God Pack'}
                 </p>
-                <p className="text-xs text-[#95a1ad] mt-2">Your subscription is now active. Enjoy your perks!</p>
+                <p className="text-xs text-th-muted mt-2">Your subscription is now active. Enjoy your perks!</p>
               </div>
             </div>
           )}
@@ -140,7 +140,7 @@ export default function BillingSuccess() {
             {isSubscription ? 'Return to Store' : 'Return to Wallet'} {status === 'success' && `(${countdown}s)`} <ArrowRight className="ml-2 w-4 h-4" />
           </Button>
           {status === 'success' && (
-            <p className="text-xs text-[#95a1ad] text-center">
+            <p className="text-xs text-th-muted text-center">
               You will be automatically redirected in {countdown} seconds.
             </p>
           )}

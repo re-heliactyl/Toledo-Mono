@@ -2,6 +2,7 @@ import { AlertCircle, AlertTriangle, Coins, Copy, Gift, HelpCircle, Key, Loader2
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { AppearanceSettings } from '@/components/AppearanceSettings';
 import TwoFactorAuth from './TwoFactorAuth';
 import { useToast } from '@/hooks/use-toast';
 
@@ -361,7 +362,7 @@ const AccountPage = () => {
   if (isLoading || !userData) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <RefreshCw className="w-8 h-8 animate-spin text-[#95a1ad]" />
+        <RefreshCw className="w-8 h-8 animate-spin text-th-muted" />
       </div>
     );
   }
@@ -369,10 +370,10 @@ const AccountPage = () => {
   return (
     <div className="space-y-6 p-6 max-w-screen-2xl mx-auto">
       {/* User Profile Card - Always visible */}
-      <div className="border border-[#2e3337] rounded-lg bg-transparent">
+      <div className="border border-th-line rounded-lg bg-transparent">
         <div className="p-4">
           <div className="flex flex-col md:flex-row items-center gap-4">
-            <div className="flex-shrink-0 h-20 w-20 rounded-full bg-[#202229] border border-white/5 flex items-center justify-center overflow-hidden">
+            <div className="flex-shrink-0 h-20 w-20 rounded-full bg-th-raised border border-white/5 flex items-center justify-center overflow-hidden">
               <img
                 src="https://i.imgur.com/YuP6YrU.png"
                 alt={userData.username}
@@ -383,24 +384,24 @@ const AccountPage = () => {
                 }}
               />
               <div className="h-full w-full items-center justify-center hidden">
-                <User className="h-10 w-10 text-[#95a1ad]" />
+                <User className="h-10 w-10 text-th-muted" />
               </div>
             </div>
             <div className="flex-1">
               <div className="flex items-center md:flex-row flex-col gap-3">
                 <h3 className="text-2xl truncate font-semibold">{userData.username}</h3>
-                <div className="py-1 px-2 rounded text-xs bg-[#202229] border border-[#2e3337] font-mono truncate">
+                <div className="py-1 px-2 rounded text-xs bg-th-raised border border-th-line font-mono truncate">
                   {userData.id}
                 </div>
               </div>
-              <p className="mt-1 text-[#95a1ad] truncate">
+              <p className="mt-1 text-th-muted truncate">
                 {userData.email}
               </p>
             </div>
-            <div className="flex items-center hidden gap-2 bg-[#202229] border border-[#2e3337] rounded-lg p-3">
+            <div className="flex items-center hidden gap-2 bg-th-raised border border-th-line rounded-lg p-3">
               <Coins className="h-5 w-5 text-yellow-500" />
               <div>
-                <p className="text-sm text-[#95a1ad]">Balance</p>
+                <p className="text-sm text-th-muted">Balance</p>
                 <p className="text-lg font-medium">{coinsBalance.toFixed(2)} coins</p>
               </div>
             </div>
@@ -410,14 +411,14 @@ const AccountPage = () => {
 
       {/* Tabs Container */}
       <div className="space-y-6">
-        <div className="border-b border-[#2e3337] overflow-x-auto">
+        <div className="border-b border-th-line overflow-x-auto">
           <div className="flex space-x-2 w-max pb-px">
             <button
               type="button"
               onClick={() => setActiveTab('account')}
               className={`flex items-center gap-2 px-4 py-2 border-b-2 font-medium transition whitespace-nowrap ${activeTab === 'account'
                   ? 'border-white text-white'
-                  : 'border-transparent text-[#95a1ad] hover:text-white hover:border-white/20'
+                  : 'border-transparent text-th-muted hover:text-white hover:border-white/20'
                 }`}
             >
               Account Settings
@@ -427,7 +428,7 @@ const AccountPage = () => {
               onClick={() => setActiveTab('security')}
               className={`flex items-center gap-2 px-4 py-2 border-b-2 font-medium transition whitespace-nowrap ${activeTab === 'security'
                   ? 'border-white text-white'
-                  : 'border-transparent text-[#95a1ad] hover:text-white hover:border-white/20'
+                  : 'border-transparent text-th-muted hover:text-white hover:border-white/20'
                 }`}
             >
               <ShieldCheck className="w-4 h-4" />
@@ -438,7 +439,7 @@ const AccountPage = () => {
               onClick={() => setActiveTab('sessions')}
               className={`flex items-center gap-2 px-4 py-2 border-b-2 font-medium transition whitespace-nowrap ${activeTab === 'sessions'
                   ? 'border-white text-white'
-                  : 'border-transparent text-[#95a1ad] hover:text-white hover:border-white/20'
+                  : 'border-transparent text-th-muted hover:text-white hover:border-white/20'
                 }`}
             >
               <Globe className="w-4 h-4" />
@@ -449,7 +450,7 @@ const AccountPage = () => {
               onClick={() => setActiveTab('referrals')}
               className={`flex items-center gap-2 px-4 py-2 border-b-2 font-medium transition whitespace-nowrap ${activeTab === 'referrals'
                   ? 'border-white text-white'
-                  : 'border-transparent text-[#95a1ad] hover:text-white hover:border-white/20'
+                  : 'border-transparent text-th-muted hover:text-white hover:border-white/20'
                 }`}
             >
               Referrals
@@ -460,55 +461,60 @@ const AccountPage = () => {
         {/* Account Settings Content */}
         {activeTab === 'account' && (
           <div className="space-y-6">
+            <AppearanceSettings />
+
             {/* SFTP Credentials */}
-            <div className="border border-[#2e3337] rounded-lg bg-transparent">
-              <div className="p-4 pb-3 border-b border-[#2e3337]">
+            <div className="border border-th-line rounded-lg bg-transparent">
+              <div className="p-4 pb-3 border-b border-th-line">
                 <div className="flex items-center gap-2">
                   <Key className="w-5 h-5" />
                   <h3 className="font-normal text-lg">SFTP Credentials</h3>
                 </div>
-                <p className="text-sm text-[#95a1ad] mt-1">
+                <p className="text-sm text-th-muted mt-1">
                   Your login details for SFTP access
                 </p>
               </div>
               <div className="p-4 space-y-6">
                 <div className="space-y-4">
                   <div>
-                    <p className="text-sm text-[#95a1ad] mb-1">Username/Email</p>
+                    <p className="text-sm text-th-muted mb-1">Skyport Account Email</p>
                     <div className="flex items-center gap-2">
                       <input
-                        value={userData.pterodactylEmail || 'Unavailable until panel sync completes.'}
+                        value={userData.skyportEmail || userData.pterodactylEmail || 'Unavailable until panel sync completes.'}
                         readOnly
-                        className="flex-1 px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-sm focus:outline-none"
+                        className="flex-1 px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none"
                       />
                        <button
                          type="button"
-                          onClick={() => userData.pterodactylEmail && copyToClipboard(userData.pterodactylEmail)}
-                        disabled={!userData.pterodactylEmail}
-                        className={`p-2 rounded-md border border-white/5 transition active:scale-95 ${userData.pterodactylEmail ? 'text-[#95a1ad] hover:text-white hover:bg-white/5' : 'text-white/20 cursor-not-allowed'}`}
+                          onClick={() => {
+                            const panelEmail = userData.skyportEmail || userData.pterodactylEmail;
+                            if (panelEmail) copyToClipboard(panelEmail);
+                          }}
+                        disabled={!(userData.skyportEmail || userData.pterodactylEmail)}
+                        className={`p-2 rounded-md border border-white/5 transition active:scale-95 ${(userData.skyportEmail || userData.pterodactylEmail) ? 'text-th-muted hover:text-white hover:bg-white/5' : 'text-white/20 cursor-not-allowed'}`}
                       >
                         <Copy className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
                   <div>
-                    <p className="text-sm text-[#95a1ad] mb-1">SFTP Username</p>
+                    <p className="text-sm text-th-muted mb-1">SFTP Username Format</p>
                     <div className="flex items-center gap-2">
                       <input
-                        value="This is available on each server's overview page."
+                        value="<your_email>.<server_id> (shown on each server's Overview page)"
                         readOnly
-                        className="flex-1 px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-sm focus:outline-none"
+                        className="flex-1 px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none"
                       />
                     </div>
                   </div>
                   <div>
-                    <p className="text-sm text-[#95a1ad] mb-1">SFTP Password</p>
+                    <p className="text-sm text-th-muted mb-1">SFTP Password</p>
                     <div className="flex items-center gap-2">
                       <input
                         type={"text"}
                         value={"Set a custom password from the Security tab!"}
                         readOnly
-                        className="flex-1 px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-sm focus:outline-none"
+                        className="flex-1 px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none"
                       />
                     </div>
                   </div>
@@ -522,11 +528,11 @@ const AccountPage = () => {
         {activeTab === 'security' && (
           <div className="space-y-6">
             {/* Password Change */}
-            <div className="border border-[#2e3337] rounded-lg bg-transparent">
-              <div className="p-4 pb-3 border-b border-[#2e3337]">
+            <div className="border border-th-line rounded-lg bg-transparent">
+              <div className="p-4 pb-3 border-b border-th-line">
                 <h3 className="font-normal text-lg">Change Password</h3>
-                <p className="text-sm text-[#95a1ad] mt-1">
-                  Set a custom password for SFTP access
+                <p className="text-sm text-th-muted mt-1">
+                  Set a custom Skyport &amp; SFTP password (minimum 12 characters with uppercase, lowercase, number, and symbol)
                 </p>
               </div>
               <div className="p-4 space-y-4">
@@ -535,14 +541,14 @@ const AccountPage = () => {
                   placeholder="New password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
+                  className="w-full px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
                 />
                 <input
                   type="password"
                   placeholder="Confirm new password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
+                  className="w-full px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
                 />
                 <button
                   type="button"
@@ -570,12 +576,12 @@ const AccountPage = () => {
                   <AlertTriangle className="w-5 h-5 text-red-500" />
                   <h3 className="font-normal text-lg text-red-400">Danger Zone</h3>
                 </div>
-                <p className="text-sm text-[#95a1ad] mt-1">
+                <p className="text-sm text-th-muted mt-1">
                   Permanently delete your account and all associated data
                 </p>
               </div>
               <div className="p-4">
-                <p className="text-sm text-[#95a1ad] mb-4">
+                <p className="text-sm text-th-muted mb-4">
                   Once you delete your account, there is no going back. All your servers, data, and coins will be permanently deleted.
                 </p>
                 <button
@@ -594,8 +600,8 @@ const AccountPage = () => {
         {/* Sessions Content */}
         {activeTab === 'sessions' && (
           <div className="space-y-6">
-            <div className="border border-[#2e3337] rounded-lg bg-transparent">
-              <div className="p-4 pb-3 border-b border-[#2e3337] flex items-center justify-between flex-wrap gap-3">
+            <div className="border border-th-line rounded-lg bg-transparent">
+              <div className="p-4 pb-3 border-b border-th-line flex items-center justify-between flex-wrap gap-3">
                 <div>
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-5 h-5 text-emerald-400" />
@@ -603,7 +609,7 @@ const AccountPage = () => {
                       {sessionsLoading ? 'Active Sessions' : `${sessions.length} active session${sessions.length !== 1 ? 's' : ''}`}
                     </h3>
                   </div>
-                  <p className="text-sm text-[#95a1ad] mt-1">
+                  <p className="text-sm text-th-muted mt-1">
                     Manage your active login sessions across devices
                   </p>
                 </div>
@@ -633,7 +639,7 @@ const AccountPage = () => {
               <div className="p-4">
                 {sessionsLoading ? (
                   <div className="flex items-center justify-center py-8">
-                    <RefreshCw className="w-6 h-6 animate-spin text-[#95a1ad]" />
+                    <RefreshCw className="w-6 h-6 animate-spin text-th-muted" />
                   </div>
                 ) : sessions.length > 0 ? (
                   <div className="space-y-3">
@@ -643,7 +649,7 @@ const AccountPage = () => {
                         className={`flex items-start justify-between p-3 rounded-md border ${
                           session.isCurrent
                             ? 'bg-[#1a2332] border-[#2a4a6a]'
-                            : 'bg-[#202229] border-[#2e3337]'
+                            : 'bg-th-raised border-th-line'
                         }`}
                       >
                         <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -652,7 +658,7 @@ const AccountPage = () => {
                               (session.userAgent.toLowerCase().includes('mobile') ||
                                session.userAgent.toLowerCase().includes('android') ||
                                session.userAgent.toLowerCase().includes('iphone'))
-                            ) ? <Smartphone className="w-4 h-4 text-[#95a1ad]" /> : <Monitor className="w-4 h-4 text-[#95a1ad]" />}
+                            ) ? <Smartphone className="w-4 h-4 text-th-muted" /> : <Monitor className="w-4 h-4 text-th-muted" />}
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
@@ -663,7 +669,7 @@ const AccountPage = () => {
                                 </span>
                               )}
                             </div>
-                            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-[#95a1ad]">
+                            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-th-muted">
                               {session.ip && (
                                 <span className="flex items-center gap-1">
                                   <Globe className="w-3 h-3" />
@@ -677,7 +683,7 @@ const AccountPage = () => {
                                 </span>
                               )}
                               <span className="flex items-center gap-1" title="Last Active">
-                                <Clock className="w-3 h-3 text-[#95a1ad]" />
+                                <Clock className="w-3 h-3 text-th-muted" />
                                 Last active: {formatDate(session.lastActivity || session.createdAt)}
                               </span>
                             </div>
@@ -712,8 +718,8 @@ const AccountPage = () => {
                   </div>
                 ) : (
                   <div className="py-6 flex flex-col items-center justify-center text-center">
-                    <ShieldCheck className="w-8 h-8 text-[#95a1ad] mb-2" />
-                    <p className="text-[#95a1ad]">No active sessions found</p>
+                    <ShieldCheck className="w-8 h-8 text-th-muted mb-2" />
+                    <p className="text-th-muted">No active sessions found</p>
                   </div>
                 )}
               </div>
@@ -725,17 +731,17 @@ const AccountPage = () => {
         {activeTab === 'referrals' && (
           <div className="space-y-6">
             {/* Referral Info */}
-            <div className="border border-[#2e3337] rounded-lg bg-transparent">
-              <div className="p-4 pb-3 border-b border-[#2e3337]">
+            <div className="border border-th-line rounded-lg bg-transparent">
+              <div className="p-4 pb-3 border-b border-th-line">
                 <div className="flex items-center gap-2">
                   <HelpCircle className="h-5 w-5" />
                   <h3 className="font-normal text-lg">How Referrals Work</h3>
                 </div>
               </div>
               <div className="p-4">
-                <div className="bg-[#202229] border border-[#2e3337] rounded-lg p-4">
+                <div className="bg-th-raised border border-th-line rounded-lg p-4">
                   <h3 className="font-medium mb-3">Rewards</h3>
-                  <ul className="space-y-2 text-sm text-[#95a1ad]">
+                  <ul className="space-y-2 text-sm text-th-muted">
                     <li className="flex items-center gap-2">
                       <Coins className="h-4 w-4 text-yellow-500" />
                       <p>When someone uses your code, you get <span className="text-yellow-500 font-medium">80 coins</span></p>
@@ -754,10 +760,10 @@ const AccountPage = () => {
             </div>
 
             {/* Generate Code */}
-            <div className="border border-[#2e3337] rounded-lg bg-transparent">
-              <div className="p-4 pb-3 border-b border-[#2e3337]">
+            <div className="border border-th-line rounded-lg bg-transparent">
+              <div className="p-4 pb-3 border-b border-th-line">
                 <h3 className="font-normal text-lg">Generate Referral Code</h3>
-                <p className="text-sm text-[#95a1ad] mt-1">
+                <p className="text-sm text-th-muted mt-1">
                   Create a unique code for others to use
                 </p>
               </div>
@@ -768,7 +774,7 @@ const AccountPage = () => {
                     value={newCode}
                     onChange={(e) => setNewCode(e.target.value)}
                     maxLength={15}
-                    className="flex-1 px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
+                    className="flex-1 px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
                   />
                   <button
                     type="button"
@@ -786,10 +792,10 @@ const AccountPage = () => {
             </div>
 
             {/* Claim Code */}
-            <div className="border border-[#2e3337] rounded-lg bg-transparent">
-              <div className="p-4 pb-3 border-b border-[#2e3337]">
+            <div className="border border-th-line rounded-lg bg-transparent">
+              <div className="p-4 pb-3 border-b border-th-line">
                 <h3 className="font-normal text-lg">Claim Referral Code</h3>
-                <p className="text-sm text-[#95a1ad] mt-1">
+                <p className="text-sm text-th-muted mt-1">
                   Enter a referral code to claim 250 coins. The code owner will receive 80 coins.
                 </p>
               </div>
@@ -800,7 +806,7 @@ const AccountPage = () => {
                     value={claimCode}
                     onChange={(e) => setClaimCode(e.target.value)}
                     maxLength={15}
-                    className="flex-1 px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
+                    className="flex-1 px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
                   />
                   <button
                     type="button"
@@ -839,7 +845,7 @@ const AccountPage = () => {
           aria-label="Close dialog"
           disabled={isDeleting}
         />
-        <div className="relative bg-[#1a1d21] border border-[#2e3337] rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
+        <div className="relative bg-th-panel-2 border border-th-line rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2 bg-red-500/10 rounded-full">
               <AlertTriangle className="w-5 h-5 text-red-500" />
@@ -848,13 +854,13 @@ const AccountPage = () => {
           </div>
           
           <div className="space-y-4">
-            <p className="text-sm text-[#95a1ad]">
+            <p className="text-sm text-th-muted">
               This action <span className="font-bold text-white">cannot be undone</span>. This will permanently delete your account and all associated data.
             </p>
             
             <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-md">
               <p className="text-sm text-red-400 font-medium">What happens when you delete your account:</p>
-              <ul className="list-disc list-inside mt-2 space-y-1 text-sm text-[#95a1ad]">
+              <ul className="list-disc list-inside mt-2 space-y-1 text-sm text-th-muted">
                 <li>All your servers will be permanently deleted</li>
                 <li>All your coins and data will be lost</li>
                 <li>You will be logged out immediately</li>
@@ -862,7 +868,7 @@ const AccountPage = () => {
             </div>
             
             <div>
-              <label htmlFor="delete-confirm" className="block text-sm text-[#95a1ad] mb-2">
+              <label htmlFor="delete-confirm" className="block text-sm text-th-muted mb-2">
                 Type <span className="font-bold text-white">{userData?.username}</span> to confirm:
               </label>
               <input
@@ -874,7 +880,7 @@ const AccountPage = () => {
                   setDeleteError(null);
                 }}
                 placeholder={userData?.username}
-                className="w-full px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors text-white"
+                className="w-full px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors text-white"
                 disabled={isDeleting}
               />
             </div>
@@ -892,7 +898,7 @@ const AccountPage = () => {
               type="button"
               onClick={() => handleDeleteDialogClose(false)}
               disabled={isDeleting}
-              className="px-4 py-2 border border-[#2e3337] text-white rounded-md font-medium text-sm hover:bg-white/5 transition disabled:opacity-50"
+              className="px-4 py-2 border border-th-line text-white rounded-md font-medium text-sm hover:bg-white/5 transition disabled:opacity-50"
             >
               Cancel
             </button>

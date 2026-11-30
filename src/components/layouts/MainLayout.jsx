@@ -15,6 +15,7 @@ import {
   BoltIcon,
   CircleStackIcon,
   CloudArrowDownIcon,
+  ReceiptPercentIcon,
   Cog6ToothIcon, CubeIcon,
   FingerPrintIcon,
   FolderIcon,
@@ -39,11 +40,14 @@ import { Menu, RefreshCw, Zap } from 'lucide-react';
 import { createContext, Suspense, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSettings } from '../../hooks/useSettings';
+import { useTheme } from '../../hooks/useTheme';
+import { SkyportShell } from './SkyportShell';
+import { BrandSnowflake, Garland, SeasonalToggle } from '@/components/seasonal/Decorations';
 
 // Content fallback for lazy route transitions inside MainLayout
 const ContentFallback = () => (
   <div className="flex items-center justify-center min-h-[300px] w-full">
-    <RefreshCw className="w-6 h-6 animate-spin text-[#95a1ad]" />
+    <RefreshCw className="w-6 h-6 animate-spin text-th-muted" />
   </div>
 );
 
@@ -128,46 +132,52 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const { id } = useParams();
   const showServerSection = location.pathname.includes('/server/');
   const queryClient = useQueryClient();
+  const { effectiveTheme, syncSession: syncThemeSession, resetSession: resetThemeSession } = useTheme();
+
+  // The authenticated shell re-resolves the theme for the signed-in user.
+  useEffect(() => {
+    syncThemeSession();
+  }, [syncThemeSession]);
 
   // Prefetch data for a sidebar destination on hover
   const handleNavPrefetch = useCallback((path) => {
     if (path === '/servers') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: queryKeys.servers.list(),
         queryFn: () => axios.get('/api/v5/servers').then(r => r.data),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/wallet') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: ['billingInfo'],
         queryFn: () => axios.get('/api/v5/billing/info').then(r => r.data),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/coins/store') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: ['storeConfig'],
         queryFn: () => axios.get('/api/store/config').then(r => r.data),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/coins/daily') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: ['daily-rewards-status'],
         queryFn: () => axios.get('/api/daily-rewards/status').then(r => r.data),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/boosts') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: queryKeys.economy.boostTypes,
         queryFn: () => axios.get('/api/boosts/types').then(r => r.data),
         staleTime: 30_000,
       }).catch(() => {});
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: queryKeys.economy.activeBoosts,
         queryFn: () => axios.get('/api/boosts/active').then(r => r.data),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/support') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: ['user-tickets', 1],
         queryFn: () => axios.get('/api/tickets?page=1&per_page=10').then(r => r.data),
         staleTime: 30_000,
@@ -177,7 +187,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
       const serverMatch = path.match(/\/server\/([^/]+)\/(settings|package)/);
       if (serverMatch) {
         const sId = serverMatch[1];
-        queryClient.query({
+        queryClient.prefetchQuery({
           queryKey: queryKeys.servers.detail(sId),
           queryFn: () => axios.get(`/api/v5/server/${sId}`).then(r => r.data),
           staleTime: 30_000,
@@ -300,6 +310,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
     { icon: ServerStackIcon, label: 'Locations & Nodes', path: '/admin/nodes' },
     { icon: CubeIcon, label: 'Eggs', path: '/admin/eggs' },
     { icon: TicketIcon, label: 'Tickets', path: '/admin/tickets' },
+    { icon: ReceiptPercentIcon, label: 'Billing', path: '/admin/billing' },
     { icon: SignalIcon, label: 'Radar', path: '/admin/radar' },
     { icon: CloudArrowDownIcon, label: 'Updater', path: '/admin/updater' }
   ];
@@ -331,7 +342,10 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   function handleLogout() {
     try {
       axios.post('/api/user/logout')
-        .then(() => navigate('/auth'))
+        .then(() => {
+          resetThemeSession();
+          navigate('/auth');
+        })
         .catch((error) => console.error('Logout error:', error));
     } catch (error) {
       console.error('Logout error:', error);
@@ -350,20 +364,87 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
       .substring(0, 2);
   };
 
+  if (effectiveTheme === 'skyport') {
+    const pathname = location.pathname;
+    const isRouteActive = (path) =>
+      pathname === path ||
+      (path === '/' && pathname === '/dashboard') ||
+      (path !== '/' && pathname.startsWith(`${path}/`));
+
+    const navSections = showServerSection
+      ? [{ id: 'server', label: 'Server', items: serverNavItems }]
+      : [
+          { id: 'platform', label: 'Platform', items: iconNavItems },
+          ...(isAdmin ? [{ id: 'admin', label: 'Admin', items: adminNavItems }] : []),
+        ];
+
+    const extraPageLabels = {
+      '/account': 'Account',
+      '/passkeys': 'Passkeys',
+      '/notifications': 'Notifications',
+    };
+    const findLabel = (items) => items.find((item) => isRouteActive(item.path))?.label;
+    const fallbackLabel = () => {
+      const segment = pathname.split('/').filter(Boolean).pop() || 'dashboard';
+      return segment.replace(/[-_]/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    };
+
+    let crumbs;
+    if (showServerSection) {
+      crumbs = [
+        { label: 'Servers', to: '/servers' },
+        { label: serverName || 'Server', to: `/server/${id}/overview` },
+        { label: findLabel(serverNavItems) || fallbackLabel() },
+      ];
+    } else if (pathname.startsWith('/admin')) {
+      crumbs = [
+        { label: 'Admin', to: '/admin/overview' },
+        { label: findLabel(adminNavItems) || fallbackLabel() },
+      ];
+    } else {
+      crumbs = [{ label: findLabel(iconNavItems) || extraPageLabels[pathname] || fallbackLabel() }];
+    }
+
+    return (
+      <SkyportShell
+        crumbs={crumbs}
+        data={{
+          settings,
+          navSections,
+          isActivePath: isRouteActive,
+          handleNavPrefetch,
+          showServerSection,
+          serverName,
+          balances,
+          userData,
+          getInitials,
+          handleLogout,
+          navigate,
+        }}
+      >
+        <Suspense fallback={<ContentFallback />}>
+          <Outlet />
+        </Suspense>
+      </SkyportShell>
+    );
+  }
+
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen bg-[#08090c] text-white">
+      <div className="flex min-h-screen bg-th-canvas text-white">
         {/* Main container - Full width with no artificial centering */}
         <div className="w-full flex relative z-10">
           {/* Sidebar */}
-          <aside className={`hidden lg:block sticky top-0 h-screen w-56 p-4 border-r border-white/5 bg-[#08090c] flex-shrink-0 relative transform transition-transform duration-300 ease-in-out ${useSidebar().sidebarVisible ? 'translate-x-0' : '-translate-x-full'
+          <aside className={`hidden lg:block sticky top-0 h-screen w-56 p-4 border-r border-white/5 bg-th-canvas flex-shrink-0 relative transform transition-transform duration-300 ease-in-out ${useSidebar().sidebarVisible ? 'translate-x-0' : '-translate-x-full'
             }`}>
+            <Garland />
             {/* Sidebar content */}
             <div className="flex flex-col h-full relative z-10">
               {/* Logo and Toggle Button */}
               <div className="flex items-center justify-between px-4 h-16">
-                <Link to="/dashboard" className="flex items-center gap-3 transition-transform duration-200 active:scale-95">
+                <Link to="/dashboard" className="flex items-center gap-2 transition-transform duration-200 active:scale-95">
                   <span className="text-white font-semibold">{settings?.name || "Heliactyl"}</span>
+                  <BrandSnowflake />
                 </Link>
               </div>
 
@@ -393,7 +474,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                 <nav className="py-1 px-3 space-y-0.5 relative">
                   {/* Animated background indicator */}
                   <div
-                    className="absolute transform transition-all duration-200 ease-spring bg-[#383c47] rounded-md z-0"
+                    className="absolute transform transition-all duration-200 ease-spring bg-th-active rounded-md z-0"
                     style={{
                       width: `${userIndicatorStyle.width}px`,
                       height: `${userIndicatorStyle.height}px`,
@@ -446,7 +527,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                     <nav className="py-1 px-3 space-y-0.5 relative">
                       {/* Animated background indicator for admin section */}
                       <div
-                        className="absolute transform transition-all duration-200 ease-spring bg-[#383c47] rounded-md z-0"
+                        className="absolute transform transition-all duration-200 ease-spring bg-th-active rounded-md z-0"
                         style={{
                           width: `${adminIndicatorStyle.width}px`,
                           height: `${adminIndicatorStyle.height}px`,
@@ -475,7 +556,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
               {/* Bottom Section with user profile moved here */}
               <div>
                 {/* Coins Balance Section */}
-                <div className="px-4 py-3 bg-[#191b20]/50 rounded-xl mb-4">
+                <div className="px-4 py-3 bg-th-panel-3/50 rounded-xl mb-4">
                   <div className={`flex items-center justify-between ${settings?.features?.coinTransfer !== false ? 'mb-2' : ''}`}>
                     <span className="text-xs text-white/40">Coins</span>
                     <span className="text-xs font-medium text-white">{balances.coins.toFixed(2)}</span>
@@ -484,14 +565,14 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                     <div className="flex items-center gap-2">
                       <Link
                         to="/wallet?action=send"
-                        className="flex-1 flex items-center justify-center gap-1 text-[0.65rem] rounded-l-lg rounded-r font-medium bg-[#202229]/70 hover:bg-[#202229] text-white py-1.5 px-2 transition-all duration-200 active:scale-95"
+                        className="flex-1 flex items-center justify-center gap-1 text-[0.65rem] rounded-l-lg rounded-r font-medium bg-th-raised/70 hover:bg-th-raised text-white py-1.5 px-2 transition-all duration-200 active:scale-95"
                       >
                         <PaperAirplaneIcon className="w-3 h-3 mr-0.5 text-white/70" />
                         Send
                       </Link>
                       <Link
                         to="/wallet?action=receive"
-                        className="flex-1 flex items-center justify-center gap-1 text-[0.65rem] rounded-r-lg rounded-l font-medium bg-[#202229]/70 hover:bg-[#202229] text-white py-1.5 px-2 transition-all duration-200 active:scale-95"
+                        className="flex-1 flex items-center justify-center gap-1 text-[0.65rem] rounded-r-lg rounded-l font-medium bg-th-raised/70 hover:bg-th-raised text-white py-1.5 px-2 transition-all duration-200 active:scale-95"
                       >
                         <ArrowDownLeftIcon className="w-3 h-3 mr-0.5 text-white/70" />
                         Receive
@@ -502,7 +583,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                 {/* User Profile Section & Notification Bell */}
                 <div className="flex items-center gap-2">
                   <div className="flex-1 min-w-0 flex items-center gap-2.5 border border-white/5 shadow-xs rounded-xl py-3 px-3">
-                    <div className="h-7 w-7 bg-[#191b20] rounded-lg flex items-center justify-center flex-shrink-0">
+                    <div className="h-7 w-7 bg-th-panel-3 rounded-lg flex items-center justify-center flex-shrink-0">
                     <span className="text-xs text-white/70 font-semibold">
                       {getInitials(userData.global_name)}
                     </span>
@@ -511,7 +592,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        className="flex flex-col items-start min-w-0 flex-1 cursor-pointer hover:text-white transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/20 focus-visible:ring-offset-1 focus-visible:ring-offset-[#08090c] rounded-md text-left"
+                        className="flex flex-col items-start min-w-0 flex-1 cursor-pointer hover:text-white transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/20 focus-visible:ring-offset-1 focus-visible:ring-offset-th-canvas rounded-md text-left"
                       >
                         <span className="truncate w-full max-w-[105px] text-sm font-medium">{userData.global_name}</span>
                         <span className="text-[0.55rem] uppercase w-full max-w-[105px] truncate tracking-widest text-white/30 leading-none mt-0.3">
@@ -519,10 +600,10 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                         </span>
                       </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-64 bg-[#202229] border border-white/5 rounded-xl shadow-lg text-white">
+                    <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-64 bg-th-raised border border-white/5 rounded-xl shadow-lg text-white">
                       <div className="p-3 border-b border-white/5">
                         <p className="text-sm font-medium">{userData.username}</p>
-                        <p className="text-xs text-[#95a1ad] mt-1">{userData.email}</p>
+                        <p className="text-xs text-th-muted mt-1">{userData.email}</p>
                       </div>
                       <DropdownMenuItem
                         className="flex items-center gap-2 px-3 py-2.5 text-sm cursor-pointer text-white hover:bg-white/5 transition-all duration-200 focus:bg-white/5"
@@ -553,20 +634,21 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                 </div>
 
                 {/* Powered by text - Bottom of sidebar */}
-                <div className="relative py-4 md:pt-6 px-4">
+                <div className="relative flex items-center justify-between py-4 md:pt-6 px-4">
                   <Link
                     to="https://github.com/re-heliactyl/"
                     className="text-[0.75rem] border-b font-mono border-white/10 pb-0.5 hover:border-white/15 text-white/40 transition hover:text-white/60"
                   >
                     v10.0.0 [toledo]
                   </Link>
+                  <SeasonalToggle className="-mr-2" />
                 </div>
               </div>
             </div>
           </aside>
 
           {/* Mobile Header */}
-          <header className="lg:hidden fixed top-0 left-0 right-0 h-12 bg-[#08090c] border-b border-white/5 flex items-center justify-between px-2 z-30">
+          <header className="lg:hidden fixed top-0 left-0 right-0 h-12 bg-th-canvas border-b border-white/5 flex items-center justify-between px-2 z-30">
             <button 
               type="button"
               onClick={() => setMobileMenuOpen(true)} 
@@ -574,13 +656,16 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
             >
               <Menu className="w-6 h-6" />
             </button>
-            <span className="font-semibold">{settings?.name || "Heliactyl"}</span>
-            <NotificationBell side="bottom" align="end" />
+            <span className="flex items-center gap-2 font-semibold">{settings?.name || "Heliactyl"}<BrandSnowflake /></span>
+            <div className="flex items-center gap-1">
+              <SeasonalToggle />
+              <NotificationBell side="bottom" align="end" />
+            </div>
           </header>
 
           {/* Mobile Navigation Drawer */}
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-            <SheetContent side="left" className="w-55 bg-[#08090c] p-0 border-r border-white/5">
+            <SheetContent side="left" className="w-55 bg-th-canvas p-0 border-r border-white/5">
               <div className="flex flex-col h-full">
                 {/* Logo */}
                 <div className="flex items-center justify-between px-2 h-12 border-b border-white/5">
@@ -630,7 +715,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                         onClick={() => setMobileMenuOpen(false)}
                         className={`flex items-center h-10 px-3 text-sm rounded-md transition-colors ${
                           isActivePath(item.path)
-                            ? 'text-white bg-[#383c47]'
+                            ? 'text-white bg-th-active'
                             : 'text-white/50 hover:text-white hover:bg-white/5'
                         }`}
                       >
@@ -646,7 +731,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                         onClick={() => setMobileMenuOpen(false)}
                         className={`flex items-center h-10 px-3 text-sm rounded-md transition-colors ${
                           isActivePath(item.path)
-                            ? 'text-white bg-[#383c47]'
+                            ? 'text-white bg-th-active'
                             : 'text-white/50 hover:text-white hover:bg-white/5'
                         }`}
                       >
@@ -670,7 +755,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                             onClick={() => setMobileMenuOpen(false)}
                             className={`flex items-center h-10 px-3 text-sm rounded-md transition-colors ${
                               isActivePath(item.path)
-                                ? 'text-white bg-[#383c47]'
+                                ? 'text-white bg-th-active'
                                 : 'text-white/50 hover:text-white hover:bg-white/5'
                             }`}
                           >
@@ -686,7 +771,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                 {/* Bottom Section */}
                 <div className="border-t border-white/5 p-4">
                   {/* Coins Balance *
-                  <div className="hidden md:block px-4 py-3 bg-[#191b20]/50 rounded-xl mb-4">
+                  <div className="hidden md:block px-4 py-3 bg-th-panel-3/50 rounded-xl mb-4">
                     <div className={`flex items-center justify-between ${settings?.features?.coinTransfer !== false ? 'mb-2' : ''}`}
                       <span className="text-xs text-white/40">Coins</span>
                       <span className="text-xs font-medium text-white">{balances.coins.toFixed(2)}</span>
@@ -696,7 +781,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                         <Link
                           to="/wallet?action=send"
                           onClick={() => setMobileMenuOpen(false)}
-                          className="flex-1 flex items-center justify-center gap-1 text-[0.65rem] rounded-l-lg rounded-r font-medium bg-[#202229]/70 hover:bg-[#202229] text-white py-1.5 px-2 transition-all duration-200"
+                          className="flex-1 flex items-center justify-center gap-1 text-[0.65rem] rounded-l-lg rounded-r font-medium bg-th-raised/70 hover:bg-th-raised text-white py-1.5 px-2 transition-all duration-200"
                         >
                           <PaperAirplaneIcon className="w-3 h-3 mr-0.5 text-white/70" />
                           Send
@@ -704,7 +789,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                         <Link
                           to="/wallet?action=receive"
                           onClick={() => setMobileMenuOpen(false)}
-                          className="flex-1 flex items-center justify-center gap-1 text-[0.65rem] rounded-r-lg rounded-l font-medium bg-[#202229]/70 hover:bg-[#202229] text-white py-1.5 px-2 transition-all duration-200"
+                          className="flex-1 flex items-center justify-center gap-1 text-[0.65rem] rounded-r-lg rounded-l font-medium bg-th-raised/70 hover:bg-th-raised text-white py-1.5 px-2 transition-all duration-200"
                         >
                           <ArrowDownLeftIcon className="w-3 h-3 mr-0.5 text-white/70" />
                           Receive
@@ -715,7 +800,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
                   {/* User Profile */}
                   <div className="flex items-center gap-3 border border-white/5 rounded-xl py-3 px-3 mb-2">
-                    <div className="h-8 w-8 bg-[#191b20] rounded-lg flex items-center justify-center">
+                    <div className="h-8 w-8 bg-th-panel-3 rounded-lg flex items-center justify-center">
                       <span className="text-xs text-white/70 font-semibold">
                         {getInitials(userData.global_name)}
                       </span>

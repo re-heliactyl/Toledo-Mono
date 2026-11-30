@@ -118,13 +118,13 @@ export default function BannedPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#101218] text-white flex items-center justify-center p-4">
-      <div className="w-full max-w-lg border border-[#2e3337] bg-[#171a21] rounded-lg overflow-hidden">
+    <div className="min-h-screen bg-th-deep text-white flex items-center justify-center p-4">
+      <div className="w-full max-w-lg border border-th-line bg-[#171a21] rounded-lg overflow-hidden">
         {/* Header */}
-        <div className="border-b border-[#2e3337] px-6 py-5">
+        <div className="border-b border-th-line px-6 py-5">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-sm text-[#95a1ad]">{settings?.name || 'Heliactyl'}</span>
-            <span className="text-xs text-[#95a1ad] px-2 py-1 bg-[#202229] rounded border border-[#2e3337]">
+            <span className="text-sm text-th-muted">{settings?.name || 'Heliactyl'}</span>
+            <span className="text-xs text-th-muted px-2 py-1 bg-th-raised rounded border border-th-line">
               Account suspended
             </span>
           </div>
@@ -135,7 +135,7 @@ export default function BannedPage() {
             </div>
             <div className="space-y-1">
               <h1 className="text-xl font-semibold text-white">Account access restricted</h1>
-              <p className="text-sm text-[#95a1ad] leading-relaxed">
+              <p className="text-sm text-th-muted leading-relaxed">
                 Your account has been suspended. You can still access authentication to log out, but the dashboard and protected services are unavailable.
               </p>
             </div>
@@ -145,7 +145,7 @@ export default function BannedPage() {
         {/* Content */}
         <div className="px-6 py-5 space-y-5">
           {isLoading ? (
-            <div className="flex items-center gap-3 text-[#95a1ad] py-4">
+            <div className="flex items-center gap-3 text-th-muted py-4">
               <RefreshCw className="h-4 w-4 animate-spin" />
               <span className="text-sm">Loading suspension details...</span>
             </div>
@@ -153,10 +153,10 @@ export default function BannedPage() {
             <>
               {/* Reason */}
               <div className="space-y-2">
-                <span className="text-xs font-medium text-[#95a1ad] uppercase tracking-wider">
+                <span className="text-xs font-medium text-th-muted uppercase tracking-wider">
                   Reason
                 </span>
-                <div className="border border-[#2e3337]/50 bg-[#11141a] rounded-lg p-4 space-y-3">
+                <div className="border border-th-line/50 bg-th-deep-4 rounded-lg p-4 space-y-3">
                   {/* Main reason sentence */}
                   {parsedReason.mainReason && (
                     <p className="text-sm text-white leading-relaxed">
@@ -166,10 +166,10 @@ export default function BannedPage() {
 
                   {/* Metadata as clean stacked list */}
                   {parsedReason.metadata.length > 0 && (
-                    <div className="pt-2 border-t border-[#2e3337]/50 space-y-1.5">
+                    <div className="pt-2 border-t border-th-line/50 space-y-1.5">
                       {parsedReason.metadata.map((item, index) => (
                         <div key={`${item.key}-${index}`} className="flex flex-wrap gap-x-2 text-xs">
-                          <span className="text-[#95a1ad]">{item.key}:</span>
+                          <span className="text-th-muted">{item.key}:</span>
                           <span className="text-white font-mono">{item.value}</span>
                         </div>
                       ))}
@@ -178,8 +178,8 @@ export default function BannedPage() {
 
                   {/* Support ticket sentence */}
                   {parsedReason.supportSentence && (
-                    <div className="pt-2 border-t border-[#2e3337]/50">
-                      <p className="text-sm text-[#95a1ad] leading-relaxed">
+                    <div className="pt-2 border-t border-th-line/50">
+                      <p className="text-sm text-th-muted leading-relaxed">
                         {parsedReason.supportSentence}
                       </p>
                     </div>
@@ -197,20 +197,20 @@ export default function BannedPage() {
               {/* Details grid */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <span className="text-xs font-medium text-[#95a1ad] uppercase tracking-wider">
+                  <span className="text-xs font-medium text-th-muted uppercase tracking-wider">
                     Staff member
                   </span>
-                  <div className="border border-[#2e3337]/50 bg-[#11141a] rounded-lg p-3">
+                  <div className="border border-th-line/50 bg-th-deep-4 rounded-lg p-3">
                     <p className="text-sm text-white">
                       {banState?.staff?.username || 'Unknown staff member'}
                     </p>
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <span className="text-xs font-medium text-[#95a1ad] uppercase tracking-wider">
+                  <span className="text-xs font-medium text-th-muted uppercase tracking-wider">
                     Suspension date
                   </span>
-                  <div className="border border-[#2e3337]/50 bg-[#11141a] rounded-lg p-3">
+                  <div className="border border-th-line/50 bg-th-deep-4 rounded-lg p-3">
                     <p className="text-sm text-white">{banDate}</p>
                   </div>
                 </div>
@@ -218,7 +218,7 @@ export default function BannedPage() {
 
               {/* Help message */}
               <div className="border border-amber-500/20 bg-amber-500/5 rounded-lg p-4">
-                <p className="text-sm text-[#95a1ad]">
+                <p className="text-sm text-th-muted">
                   If you believe this is an error, open a support ticket or create a Discord ticket for an unban review. Include your account username and explain why this suspension should be lifted.
                 </p>
               </div>
@@ -229,14 +229,14 @@ export default function BannedPage() {
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <Button
               variant="outline"
-              className="flex-1 border-[#2e3337] hover:bg-[#202229] hover:border-[#2e3337] text-white h-11"
+              className="flex-1 border-th-line hover:bg-th-raised hover:border-th-line text-white h-11"
               onClick={() => window.location.href = '/website'}
             >
               <Home className="mr-2 h-4 w-4" />
               Back to website
             </Button>
             <Button
-              className="flex-1 bg-[#394047] hover:bg-[#394047]/80 text-white border border-white/5 h-11"
+              className="flex-1 bg-th-line-strong hover:bg-th-line-strong/80 text-white border border-white/5 h-11"
               onClick={handleLogout}
               disabled={isLoggingOut}
             >

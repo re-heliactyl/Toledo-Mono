@@ -55,14 +55,15 @@ const AdminTickets = React.lazy(() => import('./pages/admin/Tickets'));
 const AdminRadar = React.lazy(() => import('./pages/admin/Radar'));
 const AdminEggs = React.lazy(() => import('./pages/admin/Eggs'));
 const AdminUpdater = React.lazy(() => import('./pages/admin/Updater'));
+const AdminBilling = React.lazy(() => import('./pages/admin/Billing'));
 
 const Support = React.lazy(() => import('./pages/Support'));
 const NotificationsPage = React.lazy(() => import('./pages/Notifications'));
 
 // Suspense fallback matching the app's dark theme
 const PageFallback = () => (
-  <div className="min-h-screen bg-[#101218] flex items-center justify-center p-4">
-    <RefreshCw className="w-8 h-8 animate-spin text-[#95a1ad]" />
+  <div className="min-h-screen bg-th-deep flex items-center justify-center p-4">
+    <RefreshCw className="w-8 h-8 animate-spin text-th-muted" />
   </div>
 );
 
@@ -306,8 +307,8 @@ const ProtectedRoute = ({ children }) => {
 
   if (isChecking) {
     return (
-      <div className="min-h-screen bg-[#101218] flex items-center justify-center p-4">
-        <RefreshCw className="w-8 h-8 animate-spin text-[#95a1ad]" />
+      <div className="min-h-screen bg-th-deep flex items-center justify-center p-4">
+        <RefreshCw className="w-8 h-8 animate-spin text-th-muted" />
       </div>
     );
   }
@@ -332,7 +333,7 @@ export default function App() {
   // Otherwise render the console application
   return (
     <ErrorBoundary siteName={siteName}>
-      <div className="dark text-white bg-[#151719] overflow-x-clip">
+      <div className="dark text-white bg-th-surface-4 overflow-x-clip">
         <Suspense fallback={<PageFallback />}>
         <Routes>
           {/* Root route with conditional redirect */}
@@ -391,6 +392,7 @@ export default function App() {
             <Route path="/admin/tickets" element={<AdminTickets />} />
             <Route path="/admin/radar" element={<AdminRadar />} />
             <Route path="/admin/eggs" element={<AdminEggs />} />
+            <Route path="/admin/billing" element={<AdminBilling />} />
             <Route path="/admin/updater" element={<AdminUpdater />} />
           </Route>
 

@@ -152,7 +152,7 @@ const SubdomainsPage = () => {
               New subdomain
             </Button>
           </DialogTrigger>
-          <DialogContent className="bg-[#202229] border-neutral-800 text-white">
+          <DialogContent className="bg-th-raised border-neutral-800 text-white">
             <DialogHeader>
               <DialogTitle>Create Subdomain</DialogTitle>
               <DialogDescription className="text-neutral-400">
@@ -166,7 +166,7 @@ const SubdomainsPage = () => {
                   value={newSubdomain}
                   onChange={(e) => setNewSubdomain(e.target.value.toLowerCase())}
                   placeholder="my-server"
-                  className="bg-[#151719] border-neutral-800 text-white"
+                  className="bg-th-surface-4 border-neutral-800 text-white"
                 />
                 {newSubdomain && !isValidSubdomain(newSubdomain) && (
                   <p className="text-xs text-red-400">Only lowercase letters, numbers, and hyphens allowed</p>
@@ -180,10 +180,10 @@ const SubdomainsPage = () => {
               <div className="space-y-2">
                 <label className="text-sm text-neutral-400">Domain</label>
                 <Select value={selectedDomain} onValueChange={setSelectedDomain}>
-                  <SelectTrigger className="bg-[#151719] border-neutral-800 text-white">
+                  <SelectTrigger className="bg-th-surface-4 border-neutral-800 text-white">
                     <SelectValue placeholder="Select domain" />
                   </SelectTrigger>
-                  <SelectContent className="bg-[#202229] border-neutral-800 text-white">
+                  <SelectContent className="bg-th-raised border-neutral-800 text-white">
                     {domains.map((domain) => (
                       <SelectItem 
                         key={domain.domain} 
