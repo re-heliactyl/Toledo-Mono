@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { ArrowDownLeft, ArrowLeft, ChevronRight, ChevronsUpDown, Fingerprint, LogOut, PanelLeftClose, PanelLeftOpen, Send, User } from 'lucide-react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BrandSnowflake, Garland, SeasonalToggle } from '@/components/seasonal/Decorations';
 
 // Layout shell reproducing the Skyport Panel v1 "inset" sidebar layout.
 // MainLayout owns all data; this component only renders it.
@@ -86,7 +87,8 @@ function SidebarBody({ data, onNavigate }) {
   const coinTransfer = settings?.features?.coinTransfer !== false;
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-sp-sidebar text-sp-sidebar-fg md:rounded-2xl">
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-sp-sidebar text-sp-sidebar-fg md:rounded-2xl">
+      <Garland />
       {/* Brand */}
       <div className="flex flex-col gap-2 p-2">
         <Link
@@ -95,6 +97,7 @@ function SidebarBody({ data, onNavigate }) {
           className="flex h-12 w-full items-center rounded-md p-2 transition-colors hover:bg-sp-sidebar-accent"
         >
           <span className="truncate text-lg font-semibold tracking-tight">{settings?.name || 'Heliactyl'}</span>
+          <span className="ml-2"><BrandSnowflake /></span>
         </Link>
         {showServerSection && (
           <Link
@@ -286,7 +289,8 @@ export function SkyportShell({ data, crumbs, children }) {
             <PanelLeftOpen className="size-4 md:hidden" />
           </button>
           <Breadcrumbs crumbs={crumbs} />
-          <div className="ml-auto flex items-center">
+          <div className="ml-auto flex items-center gap-1">
+            <SeasonalToggle />
             <NotificationBell side="bottom" align="end" />
           </div>
         </header>

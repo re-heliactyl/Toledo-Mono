@@ -12,11 +12,17 @@ export const SettingsProvider = ({ children }) => {
       localStorage.setItem('site_settings', JSON.stringify(data));
       return data;
     },
-    initialData: () => {
-      const cached = localStorage.getItem('site_settings');
-      return cached ? JSON.parse(cached) : undefined;
+    // Cached copy renders instantly but is always revalidated, so operator
+    // changes in config.toml (feature toggles) reach returning visitors.
+    placeholderData: () => {
+      try {
+        const cached = localStorage.getItem('site_settings');
+        return cached ? JSON.parse(cached) : undefined;
+      } catch {
+        return undefined;
+      }
     },
-    staleTime: Infinity,
+    staleTime: 5 * 60 * 1000,
   });
 
   return (

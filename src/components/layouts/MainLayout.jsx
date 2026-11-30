@@ -41,6 +41,7 @@ import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-
 import { useSettings } from '../../hooks/useSettings';
 import { useTheme } from '../../hooks/useTheme';
 import { SkyportShell } from './SkyportShell';
+import { BrandSnowflake, Garland, SeasonalToggle } from '@/components/seasonal/Decorations';
 
 // Content fallback for lazy route transitions inside MainLayout
 const ContentFallback = () => (
@@ -434,12 +435,14 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
           {/* Sidebar */}
           <aside className={`hidden lg:block sticky top-0 h-screen w-56 p-4 border-r border-white/5 bg-th-canvas flex-shrink-0 relative transform transition-transform duration-300 ease-in-out ${useSidebar().sidebarVisible ? 'translate-x-0' : '-translate-x-full'
             }`}>
+            <Garland />
             {/* Sidebar content */}
             <div className="flex flex-col h-full relative z-10">
               {/* Logo and Toggle Button */}
               <div className="flex items-center justify-between px-4 h-16">
-                <Link to="/dashboard" className="flex items-center gap-3 transition-transform duration-200 active:scale-95">
+                <Link to="/dashboard" className="flex items-center gap-2 transition-transform duration-200 active:scale-95">
                   <span className="text-white font-semibold">{settings?.name || "Heliactyl"}</span>
+                  <BrandSnowflake />
                 </Link>
               </div>
 
@@ -629,13 +632,14 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                 </div>
 
                 {/* Powered by text - Bottom of sidebar */}
-                <div className="relative py-4 md:pt-6 px-4">
+                <div className="relative flex items-center justify-between py-4 md:pt-6 px-4">
                   <Link
                     to="https://github.com/re-heliactyl/"
                     className="text-[0.75rem] border-b font-mono border-white/10 pb-0.5 hover:border-white/15 text-white/40 transition hover:text-white/60"
                   >
                     v10.0.0 [toledo]
                   </Link>
+                  <SeasonalToggle className="-mr-2" />
                 </div>
               </div>
             </div>
@@ -650,8 +654,11 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
             >
               <Menu className="w-6 h-6" />
             </button>
-            <span className="font-semibold">{settings?.name || "Heliactyl"}</span>
-            <NotificationBell side="bottom" align="end" />
+            <span className="flex items-center gap-2 font-semibold">{settings?.name || "Heliactyl"}<BrandSnowflake /></span>
+            <div className="flex items-center gap-1">
+              <SeasonalToggle />
+              <NotificationBell side="bottom" align="end" />
+            </div>
           </header>
 
           {/* Mobile Navigation Drawer */}

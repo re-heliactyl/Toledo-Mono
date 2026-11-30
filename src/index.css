@@ -120,3 +120,15 @@ html.dark body {
 }
 
 body { overflow-x: hidden; background-color: rgb(var(--th-canvas)); }
+
+/* Seasonal garland bulbs (src/components/seasonal/Decorations.jsx) */
+@keyframes seasonal-twinkle {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.35; }
+}
+.seasonal-bulb {
+  animation: seasonal-twinkle 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-bulb { animation: none; }
+}
