@@ -167,6 +167,9 @@ function CreateServerModal({ isOpen, onClose }) {
       if (targetNode?.goldOnly && !hasGodPack) {
         return setError({ message: 'This node is reserved for God Pack subscribers only. Please choose another node or acquire the God Pack.' });
       }
+      if (targetNode?.maxServers && Number(targetNode.serverCount || 0) >= Number(targetNode.maxServers)) {
+        return setError({ message: `This node has reached its maximum server limit (${targetNode.serverCount}/${targetNode.maxServers}). Please choose another node.` });
+      }
     }
     if (step === 3) {
       if (!ram || !disk || !cpu) return setError({ message: 'Resource values are required' });
@@ -393,32 +396,35 @@ function CreateServerModal({ isOpen, onClose }) {
                      <p className="text-sm font-medium text-white">Select a node in this location</p>
                     <div className="flex gap-3 flex-wrap">
                       {filteredNodes.length > 0 ? filteredNodes.map(node => {
-                        // Calculate load based on allocated memory when node capacity is configured
-                        const hasCapacity = Number(node.memory) > 0;
+                        const serverCount = Number(node.serverCount || 0);
+                        const maxServers = node.maxServers ? Number(node.maxServers) : null;
+                        const isFull = Boolean(maxServers && serverCount >= maxServers);
                         const memUsed = node.allocated_resources?.memory || 0;
-                        const loadPercent = hasCapacity ? (memUsed / node.memory) * 100 : 0;
+                        const diskUsed = node.allocated_resources?.disk || 0;
 
-                        let dotColor = node.online === false ? 'bg-red-500' : 'bg-emerald-500';
-                        let loadText = node.online === false ? 'Offline' : (hasCapacity ? 'Low load' : 'Online');
-                        if (node.online !== false && hasCapacity) {
-                          if (loadPercent >= 85) {
-                            dotColor = 'bg-red-500';
-                            loadText = 'High load';
-                          } else if (loadPercent >= 60) {
+                        let dotColor = node.online === false || isFull ? 'bg-red-500' : 'bg-emerald-500';
+                        let loadText = node.online === false ? 'Offline' : isFull ? 'Full' : 'Online';
+                        if (node.online !== false && maxServers && !isFull) {
+                          const usagePercent = (serverCount / maxServers) * 100;
+                          if (usagePercent >= 85) {
                             dotColor = 'bg-[#f59e0b]';
-                            loadText = 'Medium load';
+                            loadText = 'Almost full';
                           }
                         }
 
                         const isGold = Boolean(node.goldOnly);
-                        const isLockedForUser = isGold && !hasGodPack;
+                        const isLockedForUser = (isGold && !hasGodPack) || isFull;
 
                         return (
                           <div 
                             key={node.id} 
                             onClick={() => {
-                              if (isLockedForUser) {
+                              if (isGold && !hasGodPack) {
                                 setError({ message: `Node "${node.name}" is reserved for God Pack subscribers only.` });
+                                return;
+                              }
+                              if (isFull) {
+                                setError({ message: `Node "${node.name}" has reached its server limit (${serverCount}/${maxServers}).` });
                                 return;
                               }
                               setError(null);
@@ -436,7 +442,7 @@ function CreateServerModal({ isOpen, onClose }) {
                           >
                             {isGold && (
                               <div className="absolute -top-2 left-1/2 -translate-x-1/2 flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500 text-black text-[9px] font-bold shadow-md uppercase tracking-wider whitespace-nowrap z-10">
-                                {isLockedForUser ? <LockClosedIcon className="w-2.5 h-2.5 text-black" /> : <SparklesIcon className="w-2.5 h-2.5 text-black" />}
+                                {isGold && !hasGodPack ? <LockClosedIcon className="w-2.5 h-2.5 text-black" /> : <SparklesIcon className="w-2.5 h-2.5 text-black" />}
                                 Gold
                               </div>
                             )}
@@ -457,20 +463,24 @@ function CreateServerModal({ isOpen, onClose }) {
                               {node.fqdn && <p className="text-neutral-500 mb-2 truncate">{node.fqdn}</p>}
                               
                               <div className="border-t border-neutral-300 my-2"></div>
-                              
-                              <p className="text-neutral-500 mb-0.5">Memory</p>
+
+                              <p className="text-neutral-500 mb-0.5">Servers</p>
                               <p className="font-bold text-black">
-                                {memUsed ? formatBytes(memUsed * 1024 * 1024) : '0 B'} / {node.memory ? formatBytes(node.memory * 1024 * 1024) : 'Dynamic'}
+                                {serverCount} {maxServers ? `/ ${maxServers}` : '(Unlimited)'}
                               </p>
-                              <p className="text-neutral-500 text-[10px] mt-0.5">
-                                {hasCapacity ? `${loadPercent.toFixed(1)}% used` : 'Managed by Skyport'}
+
+                              <div className="border-t border-neutral-300 my-2"></div>
+                              
+                              <p className="text-neutral-500 mb-0.5">Allocated Memory</p>
+                              <p className="font-bold text-black">
+                                {memUsed ? formatBytes(memUsed * 1024 * 1024) : '0 B'}
                               </p>
 
                               <div className="border-t border-neutral-300 my-2"></div>
 
-                              <p className="text-neutral-500 mb-0.5">Disk</p>
+                              <p className="text-neutral-500 mb-0.5">Allocated Disk</p>
                               <p className="font-bold text-black">
-                                {node.allocated_resources?.disk ? formatBytes(node.allocated_resources.disk * 1024 * 1024) : '0 B'} / {node.disk ? formatBytes(node.disk * 1024 * 1024) : 'Dynamic'}
+                                {diskUsed ? formatBytes(diskUsed * 1024 * 1024) : '0 B'}
                               </p>
 
                               {isGold && (
@@ -481,7 +491,7 @@ function CreateServerModal({ isOpen, onClose }) {
                                     <span>Gold Only (God Pack)</span>
                                   </div>
                                   <p className="text-[10px] text-neutral-600 mt-0.5">
-                                    {isLockedForUser ? 'This node is reserved for God Pack subscribers only.' : 'Unlocked with your God Pack!'}
+                                    {!hasGodPack ? 'This node is reserved for God Pack subscribers only.' : 'Unlocked with your God Pack!'}
                                   </p>
                                 </>
                               )}
