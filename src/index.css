@@ -1,6 +1,7 @@
 
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap');
+@import './styles/themes.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -26,11 +27,11 @@
 }
 
 .font-mono {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--th-font-mono);
 }
 
 * {
-    font-family: 'Argon Sans', sans-serif;
+    font-family: var(--th-font-sans);
 }
 
 @layer base {
@@ -115,7 +116,7 @@
 }
 
 html.dark body {
-  background-color: #08090c !important;
+  background-color: rgb(var(--th-canvas)) !important;
 }
 
-body { overflow-x: hidden; background-color: #08090c; }
+body { overflow-x: hidden; background-color: rgb(var(--th-canvas)); }

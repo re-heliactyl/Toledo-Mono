@@ -209,7 +209,7 @@ const PasskeysPage = () => {
     return (
       <div className="p-6 max-w-screen-2xl mx-auto">
         <div className="flex items-center justify-center h-80">
-          <RefreshCw className="w-8 h-8 animate-spin text-[#95a1ad]" />
+          <RefreshCw className="w-8 h-8 animate-spin text-th-muted" />
         </div>
       </div>
     );
@@ -218,10 +218,10 @@ const PasskeysPage = () => {
   if (!supportsWebAuthn) {
     return (
       <div className="p-6 max-w-screen-2xl mx-auto">
-        <div className="border border-[#2e3337] rounded-lg bg-transparent mb-6">
+        <div className="border border-th-line rounded-lg bg-transparent mb-6">
           <div className="p-6">
             <h1 className="text-2xl font-semibold mb-1">Passkeys</h1>
-            <p className="text-[#95a1ad]">Use biometrics or security keys to sign in without passwords</p>
+            <p className="text-th-muted">Use biometrics or security keys to sign in without passwords</p>
           </div>
         </div>
         <div className="bg-amber-500/10 border border-amber-500/20 text-amber-500 p-4 rounded-md flex items-start">
@@ -242,7 +242,7 @@ const PasskeysPage = () => {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-semibold mb-1">Passkeys</h1>
-            <p className="text-[#95a1ad]">Use biometrics or security keys to sign in without passwords</p>
+            <p className="text-th-muted">Use biometrics or security keys to sign in without passwords</p>
           </div>
           <div className="rounded-lg flex items-center gap-2">
             {isPasskeyEnabled ?
@@ -256,8 +256,8 @@ const PasskeysPage = () => {
       {/* Main Content */}
       <div className="space-y-6">
         {/* Your Passkeys Section */}
-        <div className="border border-[#2e3337] rounded-lg bg-transparent">
-          <div className="p-4 pb-3 border-b border-[#2e3337]">
+        <div className="border border-th-line rounded-lg bg-transparent">
+          <div className="p-4 pb-3 border-b border-th-line">
             <div className="flex items-center gap-2">
               <KeyRound className="w-5 h-5" />
               <h3 className="font-normal text-lg">Your Passkeys</h3>
@@ -267,12 +267,12 @@ const PasskeysPage = () => {
             {passkeys.length > 0 ? (
               <div className="space-y-3">
                 {passkeys.map(passkey => (
-                  <div key={passkey.id} className="flex items-center justify-between p-3 bg-[#202229] border border-[#2e3337] rounded-md">
+                  <div key={passkey.id} className="flex items-center justify-between p-3 bg-th-raised border border-th-line rounded-md">
                     <div className="flex items-center gap-3">
-                      <KeyRound className="w-4 h-4 text-[#95a1ad]" />
+                      <KeyRound className="w-4 h-4 text-th-muted" />
                       <div>
                         <p className="text-sm font-medium">{passkey.name}</p>
-                        <p className="text-xs text-[#95a1ad]">
+                        <p className="text-xs text-th-muted">
                           Added {new Date(passkey.createdAt).toLocaleDateString()}
                         </p>
                       </div>
@@ -301,16 +301,16 @@ const PasskeysPage = () => {
               </div>
             ) : (
               <div className="py-6 flex flex-col items-center justify-center text-center">
-                <Shield className="w-8 h-8 text-[#95a1ad] mb-2" />
-                <p className="text-[#95a1ad]">No passkeys registered</p>
-                <p className="text-sm text-[#95a1ad]/80 mt-1">Add your first passkey using the form below</p>
+                <Shield className="w-8 h-8 text-th-muted mb-2" />
+                <p className="text-th-muted">No passkeys registered</p>
+                <p className="text-sm text-th-muted/80 mt-1">Add your first passkey using the form below</p>
               </div>
             )}
           </div>
         </div>
         {/* Register New Passkey Section */}
-        <div className="border border-[#2e3337] rounded-lg bg-transparent">
-          <div className="p-4 pb-3 border-b border-[#2e3337]">
+        <div className="border border-th-line rounded-lg bg-transparent">
+          <div className="p-4 pb-3 border-b border-th-line">
             <div className="flex items-center gap-2">
               <Fingerprint className="w-5 h-5" />
               <h3 className="font-normal text-lg">Register New Passkey</h3>
@@ -319,14 +319,14 @@ const PasskeysPage = () => {
           <div className="p-4">
             <form onSubmit={registerPasskey} className="space-y-4">
               <div>
-                <label htmlFor="passkey-name" className="block text-sm text-[#95a1ad] mb-1">Passkey Name</label>
+                <label htmlFor="passkey-name" className="block text-sm text-th-muted mb-1">Passkey Name</label>
                 <input
                   id="passkey-name"
                   type="text"
                   placeholder="e.g. MacBook Pro, iPhone 15, YubiKey"
                   value={newPasskeyName}
                   onChange={(e) => setNewPasskeyName(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
+                  className="w-full px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
                 />
               </div>
               <button

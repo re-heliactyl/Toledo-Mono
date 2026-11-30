@@ -125,7 +125,7 @@ export default function ServerPackagePage() {
   if (serverLoading || resourcesLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <ArrowPathIcon className="w-6 h-6 text-[#95a1ad] animate-spin" />
+        <ArrowPathIcon className="w-6 h-6 text-th-muted animate-spin" />
       </div>
     );
   }
@@ -145,7 +145,7 @@ export default function ServerPackagePage() {
             }}
             disabled={!hasChanges || isUpdating}
             variant="outline"
-            className="text-[#95a1ad] hover:text-white hover:bg-white/5 border-white/5"
+            className="text-th-muted hover:text-white hover:bg-white/5 border-white/5"
           >
             Reset
           </Button>
@@ -186,18 +186,18 @@ export default function ServerPackagePage() {
         {/* Memory Slider */}
         <div className="space-y-6">
           <div className="flex items-center gap-4">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[#202229] border border-white/5">
-              <MemoryStick className="w-5 h-5 text-[#95a1ad]" />
+            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-th-raised border border-white/5">
+              <MemoryStick className="w-5 h-5 text-th-muted" />
             </div>
             <div>
               <h3 className="text-base font-medium">Memory (RAM)</h3>
-              <p className="text-sm text-[#95a1ad]">Allocate memory for your server to use</p>
+              <p className="text-sm text-th-muted">Allocate memory for your server to use</p>
             </div>
           </div>
 
           <div className="space-y-5">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-[#95a1ad]">Min: {effectiveMinRAM}MB</span>
+              <span className="text-sm text-th-muted">Min: {effectiveMinRAM}MB</span>
               <div className="flex items-center gap-2">
                 <span className="text-lg font-semibold">{ram === 0 ? 'Unlimited' : `${ram}MB`}</span>
                   <span className="text-xs px-3 py-1 rounded-full ml-2 border-white/5 border text-white/70">
@@ -215,7 +215,7 @@ export default function ServerPackagePage() {
               className="py-2"
             />
             {!canIncreaseRAM && (
-              <p className="text-xs text-[#95a1ad]">Maximum package allocation reached for RAM — you can still reduce it, but not increase it further.</p>
+              <p className="text-xs text-th-muted">Maximum package allocation reached for RAM — you can still reduce it, but not increase it further.</p>
             )}
           </div>
         </div>
@@ -223,18 +223,18 @@ export default function ServerPackagePage() {
         {/* Disk Slider */}
         <div className="space-y-6">
           <div className="flex items-center gap-4">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[#202229] border border-white/5">
-              <HardDrive className="w-5 h-5 text-[#95a1ad]" />
+            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-th-raised border border-white/5">
+              <HardDrive className="w-5 h-5 text-th-muted" />
             </div>
             <div>
               <h3 className="text-base font-medium">Disk Space</h3>
-              <p className="text-sm text-[#95a1ad]">Storage space for your server files</p>
+              <p className="text-sm text-th-muted">Storage space for your server files</p>
             </div>
           </div>
 
           <div className="space-y-5">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-[#95a1ad]">Min: {effectiveMinDisk >= 1024 ? `${(effectiveMinDisk / 1024).toFixed(1)} GB` : `${effectiveMinDisk} MB`}</span>
+              <span className="text-sm text-th-muted">Min: {effectiveMinDisk >= 1024 ? `${(effectiveMinDisk / 1024).toFixed(1)} GB` : `${effectiveMinDisk} MB`}</span>
               <div className="flex items-center gap-2">
                 <span className="text-lg font-semibold">{disk === 0 ? 'Unlimited' : (disk >= 1024 ? `${(disk / 1024).toFixed(1)} GB` : `${disk} MB`)}</span>
                   <span className="text-xs px-3 py-1 rounded-full ml-2 border-white/5 border text-white/70">
@@ -252,7 +252,7 @@ export default function ServerPackagePage() {
               className="py-2"
             />
             {!canIncreaseDisk && (
-              <p className="text-xs text-[#95a1ad]">Maximum package allocation reached for storage — you can still reduce it, but not increase it further.</p>
+              <p className="text-xs text-th-muted">Maximum package allocation reached for storage — you can still reduce it, but not increase it further.</p>
             )}
           </div>
         </div>
@@ -260,18 +260,18 @@ export default function ServerPackagePage() {
         {/* CPU Slider */}
         <div className="space-y-6">
           <div className="flex items-center gap-4">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[#202229] border border-white/5">
-              <CpuChipIcon className="w-5 h-5 text-[#95a1ad]" />
+            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-th-raised border border-white/5">
+              <CpuChipIcon className="w-5 h-5 text-th-muted" />
             </div>
             <div>
               <h3 className="text-base font-medium">CPU Limit</h3>
-              <p className="text-sm text-[#95a1ad]">Processing power available to your server</p>
+              <p className="text-sm text-th-muted">Processing power available to your server</p>
             </div>
           </div>
 
           <div className="space-y-5">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-[#95a1ad]">Min: {effectiveMinCPU}%</span>
+              <span className="text-sm text-th-muted">Min: {effectiveMinCPU}%</span>
               <div className="flex items-center gap-2">
                 <span className="text-lg font-semibold">{cpu === 0 ? 'Unlimited' : `${cpu}%`}</span>
                   <span className="text-xs px-3 py-1 rounded-full ml-2 border-white/5 border text-white/70">
@@ -289,7 +289,7 @@ export default function ServerPackagePage() {
               className="py-2"
             />
             {!canIncreaseCPU && (
-              <p className="text-xs text-[#95a1ad]">Maximum package allocation reached for CPU — you can still reduce it, but not increase it further.</p>
+              <p className="text-xs text-th-muted">Maximum package allocation reached for CPU — you can still reduce it, but not increase it further.</p>
             )}
           </div>
         </div>

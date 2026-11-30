@@ -284,17 +284,17 @@ export default function StorePage() {
     const maxAmount = storeConfig?.limits?.[type] || 10;
 
     return (
-      <div className="border border-[#2e3337] rounded-lg bg-transparent">
-        <div className="p-4 pb-3 border-b border-[#2e3337]">
+      <div className="border border-th-line rounded-lg bg-transparent">
+        <div className="p-4 pb-3 border-b border-th-line">
           <div className="flex items-center gap-2">
-            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#202229] border border-white/5">
-              <Icon className="w-4 h-4 text-[#95a1ad]" />
+            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-raised border border-white/5">
+              <Icon className="w-4 h-4 text-th-muted" />
             </div>
             <h3 className="font-normal text-sm">{title}</h3>
           </div>
         </div>
         <div className="p-4 pb-3 space-y-4">
-          <p className="text-sm text-[#95a1ad]">{description}</p>
+          <p className="text-sm text-th-muted">{description}</p>
           <div className="flex items-center gap-2">
             <input
               type="number"
@@ -302,17 +302,17 @@ export default function StorePage() {
               max={maxAmount}
               value={amount}
               onChange={(e) => setAmount(Math.max(1, Math.min(maxAmount, parseInt(e.target.value) || 1)))}
-              className="flex-1 px-2 py-1 bg-[#394047] focus:bg-[#394047]/50 border border-white/5 focus:border-white/5 focus:ring-1 focus:ring-white/20 rounded-md text-sm focus:outline-none transition-colors"
+              className="flex-1 px-2 py-1 bg-th-line-strong focus:bg-th-line-strong/50 border border-white/5 focus:border-white/5 focus:ring-1 focus:ring-white/20 rounded-md text-sm focus:outline-none transition-colors"
             />
-            <span className="text-sm text-[#95a1ad]">units</span>
+            <span className="text-sm text-th-muted">units</span>
           </div>
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-[#95a1ad]">Amount:</span>
+              <span className="text-th-muted">Amount:</span>
               <span className="text-white">{resourceAmount} {resourceLabels[type]}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-[#95a1ad]">Price:</span>
+              <span className="text-th-muted">Price:</span>
               <span className="text-white">{totalPrice} coins</span>
             </div>
           </div>
@@ -349,7 +349,7 @@ export default function StorePage() {
         case 'memory-stick': return <MemoryStick className="w-4 h-4 text-purple-400" />;
         case 'hard-drive': return <HardDrive className="w-4 h-4 text-green-400" />;
         case 'rocket': return <Rocket className="w-4 h-4 text-red-400" />;
-        default: return <Zap className="w-4 h-4 text-[#95a1ad]" />;
+        default: return <Zap className="w-4 h-4 text-th-muted" />;
       }
     };
 
@@ -357,23 +357,23 @@ export default function StorePage() {
       <div
         className={`border rounded-lg p-4 cursor-pointer transition-all ${isSelected
             ? 'border-white/30 bg-white/5'
-            : 'border-[#2e3337] hover:bg-[#202229]/50'
+            : 'border-th-line hover:bg-th-raised/50'
           }`}
         onClick={onClick}
       >
         <h1 className="font-medium text-white text-sm">{boostType.name}</h1>
-        <p className="text-xs text-[#95a1ad] min-h-[40px]">{boostType.description}</p>
+        <p className="text-xs text-th-muted min-h-[40px]">{boostType.description}</p>
         <div className="mt-3 grid grid-cols-3 gap-1 text-xs">
-          <div className="flex flex-col items-center p-1 rounded bg-[#202229]/70">
-            <span className="text-[#95a1ad]">RAM</span>
+          <div className="flex flex-col items-center p-1 rounded bg-th-raised/70">
+            <span className="text-th-muted">RAM</span>
             <span className="text-white">{boostType.resourceMultiplier.ram}x</span>
           </div>
-          <div className="flex flex-col items-center p-1 rounded bg-[#202229]/70">
-            <span className="text-[#95a1ad]">CPU</span>
+          <div className="flex flex-col items-center p-1 rounded bg-th-raised/70">
+            <span className="text-th-muted">CPU</span>
             <span className="text-white">{boostType.resourceMultiplier.cpu}x</span>
           </div>
-          <div className="flex flex-col items-center p-1 rounded bg-[#202229]/70">
-            <span className="text-[#95a1ad]">Disk</span>
+          <div className="flex flex-col items-center p-1 rounded bg-th-raised/70">
+            <span className="text-th-muted">Disk</span>
             <span className="text-white">{boostType.resourceMultiplier.disk}x</span>
           </div>
         </div>
@@ -389,7 +389,7 @@ export default function StorePage() {
     return (
       <div className="p-6">
         <div className="flex items-center justify-center h-64">
-          <RefreshCw className="w-8 h-8 animate-spin text-[#95a1ad]" />
+          <RefreshCw className="w-8 h-8 animate-spin text-th-muted" />
         </div>
       </div>
     );
@@ -428,11 +428,11 @@ export default function StorePage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Store</h1>
-          <p className="text-[#95a1ad]">Purchase resources and boosts for your servers</p>
+          <p className="text-th-muted">Purchase resources and boosts for your servers</p>
         </div>
         <div className="hidden flex items-center gap-4">
-          <div className="py-2 px-4 border border-[#2e3337] rounded-md flex items-center">
-            <Coins className="w-4 h-4 mr-2 text-[#95a1ad]" />
+          <div className="py-2 px-4 border border-th-line rounded-md flex items-center">
+            <Coins className="w-4 h-4 mr-2 text-th-muted" />
             <span>{storeConfig?.userBalance || 0} coins</span>
           </div>
         </div>
@@ -454,13 +454,13 @@ export default function StorePage() {
       )}
 
       {/* Tab navigation */}
-      <div className="border-b border-[#2e3337] overflow-x-auto">
+      <div className="border-b border-th-line overflow-x-auto">
         <div className="flex space-x-2 w-max pb-px">
           <button
             onClick={() => setActiveTab('bundles')}
             className={`flex items-center gap-2 px-4 py-2 border-b-2 font-medium transition whitespace-nowrap ${activeTab === 'bundles'
                 ? 'border-white text-white'
-                : 'border-transparent text-[#95a1ad] hover:text-white hover:border-white/20'
+                : 'border-transparent text-th-muted hover:text-white hover:border-white/20'
               }`}
           >
             <Package className="w-4 h-4" />
@@ -470,7 +470,7 @@ export default function StorePage() {
             onClick={() => setActiveTab('resources')}
             className={`flex items-center gap-2 px-4 py-2 border-b-2 font-medium transition whitespace-nowrap ${activeTab === 'resources'
                 ? 'border-white text-white'
-                : 'border-transparent text-[#95a1ad] hover:text-white hover:border-white/20'
+                : 'border-transparent text-th-muted hover:text-white hover:border-white/20'
               }`}
           >
             <Server className="w-4 h-4" />
@@ -481,7 +481,7 @@ export default function StorePage() {
               onClick={() => setActiveTab('boosts')}
               className={`flex items-center gap-2 px-4 py-2 border-b-2 font-medium transition whitespace-nowrap ${activeTab === 'boosts'
                   ? 'border-white text-white'
-                  : 'border-transparent text-[#95a1ad] hover:text-white hover:border-white/20'
+                  : 'border-transparent text-th-muted hover:text-white hover:border-white/20'
                 }`}
             >
               <Rocket className="w-4 h-4" />
@@ -497,10 +497,10 @@ export default function StorePage() {
           {/* Bundle product cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Auto Renew Card */}
-            <div className="border border-[#2e3337] rounded-lg bg-transparent flex flex-col">
-              <div className="p-4 pb-3 border-b border-[#2e3337]">
+            <div className="border border-th-line rounded-lg bg-transparent flex flex-col">
+              <div className="p-4 pb-3 border-b border-th-line">
                 <div className="flex items-center gap-2">
-                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#202229] border border-white/5">
+                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-raised border border-white/5">
                     <Infinity className="w-4 h-4 text-blue-400" />
                   </div>
                   <h3 className="font-normal text-sm">Auto Renew</h3>
@@ -509,23 +509,23 @@ export default function StorePage() {
               <div className="p-4 pb-3 space-y-4 flex-1">
                 <div className="text-2xl font-semibold">
                   {bundleStatus?.prices?.auto_renew ? `${bundleStatus.prices.auto_renew.toFixed(2)} €` : '2.99 €'}
-                  <span className="text-sm text-[#95a1ad] font-normal"> / 30 days</span>
+                  <span className="text-sm text-th-muted font-normal"> / 30 days</span>
                 </div>
-                <p className="text-sm text-[#95a1ad]">
+                <p className="text-sm text-th-muted">
                   Never worry about renewing your servers again. Your servers will be automatically renewed for the entire subscription period.
                 </p>
                 <ul className="space-y-2 text-sm">
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                    <span className="text-[#95a1ad]">Automatic renewal for all your servers</span>
+                    <span className="text-th-muted">Automatic renewal for all your servers</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                    <span className="text-[#95a1ad]">30 days of hassle-free hosting</span>
+                    <span className="text-th-muted">30 days of hassle-free hosting</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                    <span className="text-[#95a1ad]">Servers stay online automatically</span>
+                    <span className="text-th-muted">Servers stay online automatically</span>
                   </li>
                 </ul>
               </div>
@@ -556,10 +556,10 @@ export default function StorePage() {
             </div>
 
             {/* Upgraded Pack Card */}
-            <div className="border border-[#2e3337] rounded-lg bg-transparent flex flex-col">
-              <div className="p-4 pb-3 border-b border-[#2e3337]">
+            <div className="border border-th-line rounded-lg bg-transparent flex flex-col">
+              <div className="p-4 pb-3 border-b border-th-line">
                 <div className="flex items-center gap-2">
-                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#202229] border border-white/5">
+                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-raised border border-white/5">
                     <Star className="w-4 h-4 text-purple-400" />
                   </div>
                   <h3 className="font-normal text-sm">Upgraded Pack</h3>
@@ -568,23 +568,23 @@ export default function StorePage() {
               <div className="p-4 pb-3 space-y-4 flex-1">
                 <div className="text-2xl font-semibold">
                   {bundleStatus?.prices?.upgraded_pack ? `${bundleStatus.prices.upgraded_pack.toFixed(2)} €` : '3.99 €'}
-                  <span className="text-sm text-[#95a1ad] font-normal"> / 30 days</span>
+                  <span className="text-sm text-th-muted font-normal"> / 30 days</span>
                 </div>
-                <p className="text-sm text-[#95a1ad]">
+                <p className="text-sm text-th-muted">
                   Boost your experience with 1.5x multipliers on AFK earnings and increased resource limits.
                 </p>
                 <ul className="space-y-2 text-sm">
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                    <span className="text-[#95a1ad]">1.5x coins on the AFK page</span>
+                    <span className="text-th-muted">1.5x coins on the AFK page</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                    <span className="text-[#95a1ad]">1.5x RAM & Disk purchase limits per server</span>
+                    <span className="text-th-muted">1.5x RAM & Disk purchase limits per server</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                    <span className="text-[#95a1ad]">Valid for 30 days</span>
+                    <span className="text-th-muted">Valid for 30 days</span>
                   </li>
                 </ul>
               </div>
@@ -615,10 +615,10 @@ export default function StorePage() {
             </div>
 
             {/* God Pack Card */}
-            <div className="border border-[#2e3337] rounded-lg bg-transparent flex flex-col">
-              <div className="p-4 pb-3 border-b border-[#2e3337]">
+            <div className="border border-th-line rounded-lg bg-transparent flex flex-col">
+              <div className="p-4 pb-3 border-b border-th-line">
                 <div className="flex items-center gap-2">
-                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#202229] border border-white/5">
+                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-raised border border-white/5">
                     <Shield className="w-4 h-4 text-amber-400" />
                   </div>
                   <h3 className="font-normal text-sm">God Pack</h3>
@@ -627,45 +627,45 @@ export default function StorePage() {
               <div className="p-4 pb-3 space-y-4 flex-1">
                 <div className="text-2xl font-semibold">
                   {bundleStatus?.prices?.god_pack ? `${bundleStatus.prices.god_pack.toFixed(2)} €` : '5.49 €'}
-                  <span className="text-sm text-[#95a1ad] font-normal"> / 30 days</span>
+                  <span className="text-sm text-th-muted font-normal"> / 30 days</span>
                 </div>
-                <p className="text-sm text-[#95a1ad]">
+                <p className="text-sm text-th-muted">
                   The ultimate package. Everything from Auto Renew and Upgraded Pack, plus exclusive custom games, dedicated high-performance nodes, and full app customization.
                 </p>
                 <ul className="space-y-2 text-sm">
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                    <span className="text-[#95a1ad]">Everything in Auto Renew</span>
+                    <span className="text-th-muted">Everything in Auto Renew</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                    <span className="text-[#95a1ad]">Everything in Upgraded Pack</span>
+                    <span className="text-th-muted">Everything in Upgraded Pack</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                    <span className="text-[#95a1ad]">
+                    <span className="text-th-muted">
                       <strong className="text-white font-medium">Exclusive custom games:</strong> Access to custom game eggs (FiveM, PocketMine-MP, GMod, etc.)
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                    <span className="text-[#95a1ad]">
+                    <span className="text-th-muted">
                       <strong className="text-white font-medium">Exclusive dedicated nodes:</strong> High-performance nodes & dedicated network
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                    <span className="text-[#95a1ad]">
+                    <span className="text-th-muted">
                       <strong className="text-white font-medium">Overnode App Customization:</strong> full custom themes, background & colors
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                    <span className="text-[#95a1ad]">Exclusive Discord role</span>
+                    <span className="text-th-muted">Exclusive Discord role</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                    <span className="text-[#95a1ad]">Priority support on Discord</span>
+                    <span className="text-th-muted">Priority support on Discord</span>
                   </li>
                 </ul>
               </div>
@@ -697,11 +697,11 @@ export default function StorePage() {
           </div>
 
           {/* Purchase rules info */}
-          <div className="border border-[#2e3337] rounded-lg bg-transparent">
-            <div className="p-4 pb-3 border-b border-[#2e3337]">
+          <div className="border border-th-line rounded-lg bg-transparent">
+            <div className="p-4 pb-3 border-b border-th-line">
               <h3 className="font-normal text-lg">Purchase rules</h3>
             </div>
-            <div className="p-4 space-y-2 text-sm text-[#95a1ad]">
+            <div className="p-4 space-y-2 text-sm text-th-muted">
               <p>
                 <span className="text-white font-medium">God Pack</span> includes everything from Auto Renew and Upgraded Pack.
                 If you already own God Pack, you cannot purchase Auto Renew or Upgraded Pack separately.
@@ -714,7 +714,7 @@ export default function StorePage() {
                 <span className="text-white font-medium">Upgraded Pack</span> — if you already have it, you can still purchase
                 Auto Renew to add its perks on top. However, you cannot purchase God Pack.
               </p>
-              <p className="text-xs text-[#95a1ad] pt-2 border-t border-[#2e3337]">
+              <p className="text-xs text-th-muted pt-2 border-t border-th-line">
                 Bundle subscriptions are 30-day passes. At the end of the period, the subscription expires and benefits are removed.
                 Stripe handles recurring billing automatically each month.
               </p>
@@ -723,10 +723,10 @@ export default function StorePage() {
 
           {/* Mantle promotion card */}
           {bundleStatus?.mantleBundleCard !== false && (
-          <div className="border border-[#2e3337] rounded-lg bg-transparent">
+          <div className="border border-th-line rounded-lg bg-transparent">
             <div className="p-4">
               <div className="flex items-center justify-between gap-4">
-                <p className="text-sm text-[#95a1ad]">
+                <p className="text-sm text-th-muted">
                   Looking for more performance? <strong className="text-white">Mantle</strong> offers
                   dedicated French infrastructure with native Intel Xeon performance and NVMe storage.
                 </p>
@@ -779,12 +779,12 @@ export default function StorePage() {
             />
           </div>
 
-          <div className="border border-[#2e3337] rounded-lg bg-transparent">
-            <div className="p-4 pb-3 border-b border-[#2e3337]">
+          <div className="border border-th-line rounded-lg bg-transparent">
+            <div className="p-4 pb-3 border-b border-th-line">
               <h3 className="font-normal text-lg">More information</h3>
             </div>
             <div className="p-4 space-y-2">
-              <p className="text-sm text-[#95a1ad]">
+              <p className="text-sm text-th-muted">
                 Purchase additional resources for your servers using coins. Maximum limits per resource type:
                 {storeConfig?.limits && Object.entries(storeConfig.limits).map(([type, limit]) => (
                   <span key={type} className="ml-1">
@@ -803,8 +803,8 @@ export default function StorePage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Boost selection section */}
             <div className="lg:col-span-2 space-y-6">
-              <div className="border border-[#2e3337] rounded-lg bg-transparent">
-                <div className="p-4 pb-3 border-b border-[#2e3337]">
+              <div className="border border-th-line rounded-lg bg-transparent">
+                <div className="p-4 pb-3 border-b border-th-line">
                   <h3 className="font-normal text-lg">Choose Boost Type</h3>
                 </div>
                 <div className="p-4">
@@ -821,18 +821,18 @@ export default function StorePage() {
                 </div>
               </div>
 
-              <div className="border border-[#2e3337] rounded-lg bg-transparent">
-                <div className="p-4 pb-3 border-b border-[#2e3337]">
+              <div className="border border-th-line rounded-lg bg-transparent">
+                <div className="p-4 pb-3 border-b border-th-line">
                   <h3 className="font-normal text-lg">Server & Duration</h3>
                 </div>
                 <div className="p-4 space-y-4">
                   <div className="space-y-2">
-                    <label className="text-sm text-[#95a1ad] block">Select Server</label>
+                    <label className="text-sm text-th-muted block">Select Server</label>
                     <div className="relative">
                       <select
                         value={selectedServer}
                         onChange={(e) => setSelectedServer(e.target.value)}
-                        className="w-full appearance-none bg-[#394047] focus:bg-[#394047]/50 border border-white/5 focus:border-white/5 focus:ring-1 focus:ring-white/20 rounded-md p-2 text-sm focus:outline-none transition-colors pr-10"
+                        className="w-full appearance-none bg-th-line-strong focus:bg-th-line-strong/50 border border-white/5 focus:border-white/5 focus:ring-1 focus:ring-white/20 rounded-md p-2 text-sm focus:outline-none transition-colors pr-10"
                       >
                         {Array.isArray(servers) && servers.map(server => (
                           <option key={server.attributes.id} value={server.attributes.id}>
@@ -841,20 +841,20 @@ export default function StorePage() {
                         ))}
                       </select>
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                        <ChevronDown className="w-4 h-4 text-[#95a1ad]" />
+                        <ChevronDown className="w-4 h-4 text-th-muted" />
                       </div>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-sm text-[#95a1ad] block">Duration</label>
+                    <label className="text-sm text-th-muted block">Duration</label>
                     <div className="grid grid-cols-1 md:grid-cols-3 sm:grid-cols-5 gap-2">
                       {selectedBoostType && boostTypes?.[selectedBoostType]?.prices && Object.keys(boostTypes[selectedBoostType].prices).map(duration => (
                         <button
                           key={duration}
                           className={`py-2 rounded-md font-medium text-sm transition active:scale-95 ${selectedDuration === duration
                               ? 'bg-white text-black'
-                              : 'border border-[#2e3337] text-[#95a1ad] hover:text-white hover:bg-white/5'
+                              : 'border border-th-line text-th-muted hover:text-white hover:bg-white/5'
                             }`}
                           onClick={() => setSelectedDuration(duration)}
                         >
@@ -870,19 +870,19 @@ export default function StorePage() {
                       id="schedule-boost"
                       checked={isScheduled}
                       onChange={(e) => setIsScheduled(e.target.checked)}
-                      className="rounded-sm bg-[#394047] border-white/5 focus:ring-white/20 focus:ring-offset-0 text-white"
+                      className="rounded-sm bg-th-line-strong border-white/5 focus:ring-white/20 focus:ring-offset-0 text-white"
                     />
                     <label htmlFor="schedule-boost" className="text-sm">Schedule for later</label>
                   </div>
 
                   {isScheduled && (
                     <div className="space-y-2">
-                      <label className="text-sm text-[#95a1ad] block">Scheduled Time</label>
+                      <label className="text-sm text-th-muted block">Scheduled Time</label>
                       <input
                         type="datetime-local"
                         value={scheduledTime}
                         onChange={(e) => setScheduledTime(e.target.value)}
-                        className="w-full bg-[#394047] focus:bg-[#394047]/50 border border-white/5 focus:border-white/5 focus:ring-1 focus:ring-white/20 rounded-md p-2 text-sm focus:outline-none transition-colors"
+                        className="w-full bg-th-line-strong focus:bg-th-line-strong/50 border border-white/5 focus:border-white/5 focus:ring-1 focus:ring-white/20 rounded-md p-2 text-sm focus:outline-none transition-colors"
                         min={new Date().toISOString().slice(0, 16)}
                       />
                     </div>
@@ -893,8 +893,8 @@ export default function StorePage() {
 
             {/* Boost summary and purchase section */}
             <div className="lg:col-span-1 space-y-6">
-              <div className="border border-[#2e3337] rounded-lg bg-transparent">
-                <div className="p-4 pb-3 border-b border-[#2e3337]">
+              <div className="border border-th-line rounded-lg bg-transparent">
+                <div className="p-4 pb-3 border-b border-th-line">
                   <h3 className="font-normal text-lg">Boost Summary</h3>
                 </div>
                 <div className="p-4 space-y-4">
@@ -903,13 +903,13 @@ export default function StorePage() {
                       <div className="flex items-center gap-3">
                         <div>
                           <p className="font-medium">{boostTypes[selectedBoostType].name}</p>
-                          <p className="text-xs text-[#95a1ad]">{boostTypes[selectedBoostType].description}</p>
+                          <p className="text-xs text-th-muted">{boostTypes[selectedBoostType].description}</p>
                         </div>
                       </div>
 
                       <div className="space-y-2">
                         <div className="flex justify-between text-sm">
-                          <span className="text-[#95a1ad]">Server:</span>
+                          <span className="text-th-muted">Server:</span>
                           <span>
                             {Array.isArray(servers) && selectedServer
                               ? servers.find(s => s.attributes.id === selectedServer)?.attributes?.name || 'Unknown'
@@ -917,12 +917,12 @@ export default function StorePage() {
                           </span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-[#95a1ad]">Duration:</span>
+                          <span className="text-th-muted">Duration:</span>
                           <span>{selectedDuration || 'Select duration'}</span>
                         </div>
                         {isScheduled && (
                           <div className="flex justify-between text-sm">
-                            <span className="text-[#95a1ad]">Scheduled for:</span>
+                            <span className="text-th-muted">Scheduled for:</span>
                             <span>
                               {scheduledTime
                                 ? new Date(scheduledTime).toLocaleString()
@@ -931,7 +931,7 @@ export default function StorePage() {
                           </div>
                         )}
                         <div className="flex justify-between text-sm">
-                          <span className="text-[#95a1ad]">Price:</span>
+                          <span className="text-th-muted">Price:</span>
                           <span>
                             {selectedBoostType && selectedDuration
                               ? `${boostTypes?.[selectedBoostType]?.prices?.[selectedDuration] || 0} coins`
@@ -940,23 +940,23 @@ export default function StorePage() {
                         </div>
                       </div>
 
-                      <div className="pt-3 border-t border-[#2e3337]">
+                      <div className="pt-3 border-t border-th-line">
                         <div className="space-y-3">
                           <p className="text-sm font-medium">Resource Multipliers:</p>
                           <div className="grid grid-cols-3 gap-3">
-                            <div className="flex flex-col items-center p-2 rounded bg-[#202229]">
-                              <MemoryStick className="w-4 h-4 text-[#95a1ad] mb-1" />
-                              <span className="text-xs text-[#95a1ad]">RAM</span>
+                            <div className="flex flex-col items-center p-2 rounded bg-th-raised">
+                              <MemoryStick className="w-4 h-4 text-th-muted mb-1" />
+                              <span className="text-xs text-th-muted">RAM</span>
                               <span className="text-sm font-medium">{boostTypes[selectedBoostType].resourceMultiplier.ram}x</span>
                             </div>
-                            <div className="flex flex-col items-center p-2 rounded bg-[#202229]">
-                              <Cpu className="w-4 h-4 text-[#95a1ad] mb-1" />
-                              <span className="text-xs text-[#95a1ad]">CPU</span>
+                            <div className="flex flex-col items-center p-2 rounded bg-th-raised">
+                              <Cpu className="w-4 h-4 text-th-muted mb-1" />
+                              <span className="text-xs text-th-muted">CPU</span>
                               <span className="text-sm font-medium">{boostTypes[selectedBoostType].resourceMultiplier.cpu}x</span>
                             </div>
-                            <div className="flex flex-col items-center p-2 rounded bg-[#202229]">
-                              <HardDrive className="w-4 h-4 text-[#95a1ad] mb-1" />
-                              <span className="text-xs text-[#95a1ad]">Disk</span>
+                            <div className="flex flex-col items-center p-2 rounded bg-th-raised">
+                              <HardDrive className="w-4 h-4 text-th-muted mb-1" />
+                              <span className="text-xs text-th-muted">Disk</span>
                               <span className="text-sm font-medium">{boostTypes[selectedBoostType].resourceMultiplier.disk}x</span>
                             </div>
                           </div>
@@ -964,7 +964,7 @@ export default function StorePage() {
                       </div>
                     </>
                   ) : (
-                    <p className="text-[#95a1ad] text-center py-4">Select a boost type to see details</p>
+                    <p className="text-th-muted text-center py-4">Select a boost type to see details</p>
                   )}
                 </div>
                 <div className="p-4 pt-2">
@@ -998,26 +998,26 @@ export default function StorePage() {
                 </div>
               </div>
 
-              <div className="border border-[#2e3337] rounded-lg bg-transparent">
-                <div className="p-4 pb-3 border-b border-[#2e3337]">
+              <div className="border border-th-line rounded-lg bg-transparent">
+                <div className="p-4 pb-3 border-b border-th-line">
                   <h3 className="font-normal text-lg">How boosts work</h3>
                 </div>
                 <div className="p-4 space-y-3">
                   <div className="flex items-start gap-2">
-                    <Zap className="w-4 h-4 text-[#95a1ad] mt-0.5 flex-shrink-0" />
-                    <p className="text-sm text-[#95a1ad]">Server boosts temporarily multiply your server's resources for the selected duration.</p>
+                    <Zap className="w-4 h-4 text-th-muted mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-th-muted">Server boosts temporarily multiply your server's resources for the selected duration.</p>
                   </div>
                   <div className="flex items-start gap-2">
-                    <Clock className="w-4 h-4 text-[#95a1ad] mt-0.5 flex-shrink-0" />
-                    <p className="text-sm text-[#95a1ad]">Boosts are active immediately or at your scheduled time and automatically expire after the duration.</p>
+                    <Clock className="w-4 h-4 text-th-muted mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-th-muted">Boosts are active immediately or at your scheduled time and automatically expire after the duration.</p>
                   </div>
                   <div className="flex items-start gap-2">
-                    <X className="w-4 h-4 text-[#95a1ad] mt-0.5 flex-shrink-0" />
-                    <p className="text-sm text-[#95a1ad]">You can cancel active boosts for a partial refund proportional to remaining time.</p>
+                    <X className="w-4 h-4 text-th-muted mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-th-muted">You can cancel active boosts for a partial refund proportional to remaining time.</p>
                   </div>
                   <div className="flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 text-[#95a1ad] mt-0.5 flex-shrink-0" />
-                    <p className="text-sm text-[#95a1ad]">Only one boost type can be active per server at a time.</p>
+                    <AlertCircle className="w-4 h-4 text-th-muted mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-th-muted">Only one boost type can be active per server at a time.</p>
                   </div>
                 </div>
               </div>
@@ -1035,13 +1035,13 @@ export default function StorePage() {
             onClick={() => setConfirmDialog(null)}
           ></div>
           <div
-            className={`relative bg-[#202229] border border-white/5 rounded-lg w-full max-w-xs md:max-w-md p-6 transition-all duration-300 ${dialogAnimation}`}
+            className={`relative bg-th-raised border border-white/5 rounded-lg w-full max-w-xs md:max-w-md p-6 transition-all duration-300 ${dialogAnimation}`}
           >
             <div className="mb-4">
               <h2 className="text-lg font-medium">
                 {confirmDialog?.type === 'resource' ? 'Confirm Purchase' : confirmDialog?.type === 'subscription' ? 'Confirm Subscription' : 'Confirm Boost'}
               </h2>
-              <p className="text-[#95a1ad] mt-1">
+              <p className="text-th-muted mt-1">
                 {confirmDialog?.type === 'resource'
                   ? 'Are you sure you want to purchase:'
                   : confirmDialog?.type === 'subscription'
@@ -1056,19 +1056,19 @@ export default function StorePage() {
               {confirmDialog?.type === 'resource' && (
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#95a1ad]">Resource:</span>
+                    <span className="text-th-muted">Resource:</span>
                     <span>{confirmDialog?.title}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#95a1ad]">Amount:</span>
+                    <span className="text-th-muted">Amount:</span>
                     <span>{confirmDialog?.resourceAmount} {confirmDialog?.unit}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#95a1ad]">Cost:</span>
+                    <span className="text-th-muted">Cost:</span>
                     <span>{confirmDialog?.totalPrice} coins</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#95a1ad]">Balance after purchase:</span>
+                    <span className="text-th-muted">Balance after purchase:</span>
                     <span>{(storeConfig?.userBalance || 0) - (confirmDialog?.totalPrice || 0)} coins</span>
                   </div>
                 </div>
@@ -1077,45 +1077,45 @@ export default function StorePage() {
               {confirmDialog?.type === 'boost' && (
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#95a1ad]">Boost Type:</span>
+                    <span className="text-th-muted">Boost Type:</span>
                     <span>{confirmDialog?.boostName}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#95a1ad]">Server:</span>
+                    <span className="text-th-muted">Server:</span>
                     <span>{confirmDialog?.server}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#95a1ad]">Duration:</span>
+                    <span className="text-th-muted">Duration:</span>
                     <span>{confirmDialog?.duration}</span>
                   </div>
                   {confirmDialog?.isScheduled && (
                     <div className="flex justify-between text-sm">
-                      <span className="text-[#95a1ad]">Scheduled Time:</span>
+                      <span className="text-th-muted">Scheduled Time:</span>
                       <span>{confirmDialog?.scheduledTime}</span>
                     </div>
                   )}
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#95a1ad]">Cost:</span>
+                    <span className="text-th-muted">Cost:</span>
                     <span>{confirmDialog?.price} coins</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#95a1ad]">Balance after purchase:</span>
+                    <span className="text-th-muted">Balance after purchase:</span>
                     <span>{(storeConfig?.userBalance || 0) - (confirmDialog?.price || 0)} coins</span>
                   </div>
 
-                  <div className="pt-3 border-t border-[#2e3337] mt-2">
+                  <div className="pt-3 border-t border-th-line mt-2">
                     <p className="text-sm font-medium mb-2">Resource Multipliers:</p>
                     <div className="grid grid-cols-3 gap-2">
-                      <div className="flex flex-col items-center p-2 rounded bg-[#1a1c1e] text-center">
-                        <span className="text-xs text-[#95a1ad]">RAM</span>
+                      <div className="flex flex-col items-center p-2 rounded bg-th-panel text-center">
+                        <span className="text-xs text-th-muted">RAM</span>
                         <span className="text-sm">{confirmDialog?.resourceMultipliers?.ram}x</span>
                       </div>
-                      <div className="flex flex-col items-center p-2 rounded bg-[#1a1c1e] text-center">
-                        <span className="text-xs text-[#95a1ad]">CPU</span>
+                      <div className="flex flex-col items-center p-2 rounded bg-th-panel text-center">
+                        <span className="text-xs text-th-muted">CPU</span>
                         <span className="text-sm">{confirmDialog?.resourceMultipliers?.cpu}x</span>
                       </div>
-                      <div className="flex flex-col items-center p-2 rounded bg-[#1a1c1e] text-center">
-                        <span className="text-xs text-[#95a1ad]">Disk</span>
+                      <div className="flex flex-col items-center p-2 rounded bg-th-panel text-center">
+                        <span className="text-xs text-th-muted">Disk</span>
                         <span className="text-sm">{confirmDialog?.resourceMultipliers?.disk}x</span>
                       </div>
                     </div>
@@ -1127,7 +1127,7 @@ export default function StorePage() {
             <div className="flex justify-end gap-3 mt-6">
               <button
                 onClick={() => setConfirmDialog(null)}
-                className="px-4 py-2 rounded-md border border-white/5 text-[#95a1ad] hover:text-white hover:bg-white/5 font-medium text-sm transition active:scale-95"
+                className="px-4 py-2 rounded-md border border-white/5 text-th-muted hover:text-white hover:bg-white/5 font-medium text-sm transition active:scale-95"
               >
                 Cancel
               </button>

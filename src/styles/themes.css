@@ -1,0 +1,294 @@
+/*
+ * Dashboard themes.
+ *
+ * Every theme is selected through `html[data-theme="<id>"]` (see src/lib/themes.js).
+ * Palette tokens are RGB triplets consumed by Tailwind as `*-th-<token>` utilities
+ * (tailwind.config.js), so opacity modifiers like `bg-th-raised/50` keep working.
+ *
+ * Adding a theme:
+ *  1. Add its id to THEME_IDS in src/lib/themes.js and to the backend registry
+ *     in Toledo/handlers/themes.js.
+ *  2. Add a `[data-theme="<id>"]` block below overriding the tokens it needs.
+ */
+
+/* Skyport mono font: only downloaded when a theme actually uses it. */
+@font-face {
+  font-family: 'Ioskeley Mono';
+  src: url('../assets/fonts/ioskeley-mono/IoskeleyMono-Regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Ioskeley Mono';
+  src: url('../assets/fonts/ioskeley-mono/IoskeleyMono-Medium.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Ioskeley Mono';
+  src: url('../assets/fonts/ioskeley-mono/IoskeleyMono-SemiBold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Ioskeley Mono';
+  src: url('../assets/fonts/ioskeley-mono/IoskeleyMono-Bold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* ───────────── Toledo (default) ───────────── */
+:root,
+[data-theme="toledo"] {
+  --th-font-sans: 'Argon Sans', sans-serif;
+  --th-font-mono: 'JetBrains Mono', monospace;
+
+  --th-canvas: 8 9 12;
+  --th-muted: 149 161 173;
+  --th-line: 46 51 55;
+  --th-raised: 32 34 41;
+  --th-line-strong: 57 64 71;
+  --th-panel: 26 28 30;
+  --th-panel-2: 26 29 33;
+  --th-panel-3: 25 27 32;
+  --th-deep: 16 18 24;
+  --th-surface: 21 22 26;
+  --th-surface-2: 28 30 36;
+  --th-active: 56 60 71;
+  --th-line-soft: 62 67 71;
+  --th-deep-2: 18 20 26;
+  --th-deep-3: 17 19 25;
+  --th-abyss: 12 13 15;
+  --th-card: 17 17 17;
+  --th-line-faint: 78 84 87;
+  --th-surface-3: 23 25 29;
+  --th-surface-4: 21 23 25;
+  --th-deep-4: 17 20 26;
+  --th-deep-5: 16 18 23;
+}
+
+/* ───────────── Skyport ───────────── */
+[data-theme="skyport"] {
+  --th-font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --th-font-mono: 'Ioskeley Mono', ui-monospace, 'SFMono-Regular', 'SF Mono', Consolas, monospace;
+
+  --th-canvas: 10 10 10;
+  --th-muted: 161 161 161;
+  --th-line: 42 42 42;
+  --th-raised: 38 38 38;
+  --th-line-strong: 61 61 61;
+  --th-panel: 26 26 26;
+  --th-panel-2: 28 28 28;
+  --th-panel-3: 26 26 26;
+  --th-deep: 17 17 17;
+  --th-surface: 23 23 23;
+  --th-surface-2: 31 31 31;
+  --th-active: 48 48 48;
+  --th-line-soft: 64 64 64;
+  --th-deep-2: 20 20 20;
+  --th-deep-3: 19 19 19;
+  --th-abyss: 13 13 13;
+  --th-card: 15 15 15;
+  --th-line-faint: 82 82 82;
+  --th-surface-3: 24 24 24;
+  --th-surface-4: 22 22 22;
+  --th-deep-4: 18 18 18;
+  --th-deep-5: 17 17 17;
+
+  --th-brand: 217 36 0;
+  --th-shell: 23 23 23;
+}
+
+/* shadcn/ui tokens (HSL). The app renders in `.dark`, which is also re-applied
+   on nested wrappers (sidebar provider), so override both levels. */
+[data-theme="skyport"].dark,
+[data-theme="skyport"] .dark {
+  --background: 0 0% 3.9%;
+  --foreground: 0 0% 98%;
+  --card: 0 0% 5.9%;
+  --card-foreground: 0 0% 98%;
+  --popover: 0 0% 7%;
+  --popover-foreground: 0 0% 98%;
+  --primary: 10 100% 42.5%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 14.9%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 0 0% 14.9%;
+  --muted-foreground: 0 0% 63.9%;
+  --accent: 0 0% 14.9%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 72% 42%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 0 0% 14.9%;
+  --input: 0 0% 14.9%;
+  --ring: 0 0% 27%;
+  --radius: 0.625rem;
+  --sidebar-background: 0 0% 9%;
+  --sidebar-foreground: 0 0% 98%;
+  --sidebar-primary: 0 0% 98%;
+  --sidebar-primary-foreground: 0 0% 9%;
+  --sidebar-accent: 0 0% 14.9%;
+  --sidebar-accent-foreground: 0 0% 98%;
+  --sidebar-border: 0 0% 14.9%;
+  --sidebar-ring: 0 0% 27%;
+}
+
+/* Exact Skyport Panel v1 palette (oklch neutrals converted to sRGB), used by
+   the dedicated shell (src/components/layouts/SkyportShell.jsx). */
+:root {
+  --sp-bg: 10 10 10;
+  --sp-fg: 250 250 250;
+  --sp-sidebar: 23 23 23;
+  --sp-sidebar-fg: 250 250 250;
+  --sp-sidebar-accent: 38 38 38;
+  --sp-sidebar-border: 38 38 38;
+  --sp-muted: 38 38 38;
+  --sp-muted-fg: 161 161 161;
+  --sp-accent: 38 38 38;
+  --sp-border: 38 38 38;
+  --sp-popover: 10 10 10;
+  --sp-ring: 87 87 87;
+  --sp-brand: 217 36 0;
+}
+
+[data-theme="skyport"] body {
+  letter-spacing: -0.15px;
+  background-color: rgb(var(--sp-sidebar));
+}
+
+[data-theme="skyport"] ::selection {
+  background: rgb(var(--sp-brand) / 0.35);
+}
+
+/* Skyport hatched pattern (mirrors its PlaceholderPattern overlay on buttons). */
+[data-theme="skyport"] .sp-hatch,
+[data-theme="skyport"] [data-slot="button"]:not([data-variant="link"]) {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, currentColor 15%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+}
+
+/* ─── Page content inside the Skyport shell ───
+   Toledo pages keep their markup; these rules translate their recurring
+   patterns into Skyport's components. */
+[data-theme="skyport"] [data-shell="content"] {
+  --tw-ring-offset-color: rgb(var(--sp-bg));
+}
+
+/* Page titles: Skyport Heading (text-xl, semibold, tracking-tight). */
+[data-theme="skyport"] [data-shell="content"] h1.text-2xl,
+[data-theme="skyport"] [data-shell="content"] h1.text-xl {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+/* Section titles in cards: Skyport card heading (text-base, medium). */
+[data-theme="skyport"] [data-shell="content"] h3.text-lg {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+}
+
+/* Cards: Skyport double frame — graphite outer ring, bordered inner surface. */
+[data-theme="skyport"] [data-shell="content"] .border.border-th-line.rounded-lg,
+[data-theme="skyport"] [data-shell="content"] [data-slot="card"] {
+  border-radius: 0.375rem;
+  border-color: rgb(var(--sp-sidebar-accent));
+  background-color: rgb(var(--sp-bg));
+  box-shadow: 0 0 0 4px rgb(var(--sp-sidebar));
+}
+
+/* Nested cards stay flat to avoid stacked frames. */
+[data-theme="skyport"] [data-shell="content"] :is(.border.border-th-line.rounded-lg, [data-slot="card"]) :is(.border.border-th-line.rounded-lg, [data-slot="card"]) {
+  box-shadow: none;
+  border-color: rgb(var(--sp-border) / 0.7);
+}
+
+/* Card header strips. */
+[data-theme="skyport"] [data-shell="content"] .border-b.border-th-line {
+  border-bottom-color: rgb(var(--sp-border) / 0.7);
+}
+
+/* Inputs: Skyport Input (transparent, 1px border, shadow-xs, ring on focus). */
+[data-theme="skyport"] [data-shell="content"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), textarea, select) {
+  background-color: transparent;
+  border: 1px solid rgb(var(--sp-border));
+  border-radius: 0.375rem;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  transition: color 150ms, box-shadow 150ms, border-color 150ms;
+}
+
+[data-theme="skyport"] [data-shell="content"] :is(input, textarea, select):focus-visible {
+  outline: none;
+  border-color: rgb(var(--sp-ring));
+  box-shadow: 0 0 0 3px rgb(var(--sp-ring) / 0.5);
+}
+
+[data-theme="skyport"] [data-shell="content"] :is(input, textarea)::placeholder {
+  color: rgb(var(--sp-muted-fg));
+}
+
+/* Primary call-to-action buttons: Skyport brand button. */
+[data-theme="skyport"] [data-shell="content"] :is(button, a).bg-white.text-black {
+  background-color: rgb(var(--sp-brand));
+  color: #fff;
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, currentColor 15%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+}
+
+[data-theme="skyport"] [data-shell="content"] :is(button, a).bg-white.text-black:hover {
+  background-color: rgb(var(--sp-brand) / 0.85);
+}
+
+/* Secondary surfaces. */
+[data-theme="skyport"] [data-shell="content"] .bg-th-raised {
+  background-color: rgb(var(--sp-muted) / 0.5);
+}
+
+/* Switches: Skyport uses squared switches with the brand color. */
+[data-theme="skyport"] button[role="switch"] {
+  border-radius: 0.375rem;
+}
+[data-theme="skyport"] button[role="switch"] > span {
+  border-radius: 0.125rem;
+}
+
+/* Underline tab bars → Skyport segmented "sliding tabs". */
+[data-theme="skyport"] [data-shell="content"] .border-b.border-th-line.overflow-x-auto {
+  border-bottom: 0;
+}
+[data-theme="skyport"] [data-shell="content"] .border-b.border-th-line.overflow-x-auto > div {
+  gap: 0;
+  padding: 0.125rem;
+  border-radius: 0.5rem;
+  background-color: rgb(var(--sp-muted) / 0.5);
+}
+[data-theme="skyport"] [data-shell="content"] button.border-b-2 {
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: rgb(var(--sp-muted-fg));
+}
+[data-theme="skyport"] [data-shell="content"] button.border-b-2:hover {
+  color: rgb(var(--sp-fg));
+}
+[data-theme="skyport"] [data-shell="content"] button.border-b-2.border-white {
+  color: rgb(var(--sp-fg));
+  border-color: rgb(var(--sp-border) / 0.7);
+  background-color: rgb(var(--sp-bg));
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}

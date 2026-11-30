@@ -74,14 +74,14 @@ const TwoFactorVerification = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#101218] p-4">
-      <div className="w-full max-w-md bg-transparent border border-[#2e3337] rounded-lg overflow-hidden">
-        <div className="p-6 pb-4 border-b border-[#2e3337] flex items-center justify-between">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-th-deep p-4">
+      <div className="w-full max-w-md bg-transparent border border-th-line rounded-lg overflow-hidden">
+        <div className="p-6 pb-4 border-b border-th-line flex items-center justify-between">
           <div>
             <h2 className="text-2xl text-white font-medium">
               Two-Factor Authentication
             </h2>
-            <p className="text-[#95a1ad] text-sm mt-1">
+            <p className="text-th-muted text-sm mt-1">
               Enter the verification code from your authenticator app
             </p>
           </div>
@@ -91,10 +91,10 @@ const TwoFactorVerification = () => {
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label htmlFor="code" className="text-sm text-[#95a1ad] font-medium">
+              <label htmlFor="code" className="text-sm text-th-muted font-medium">
                 Verification Code or Backup Code
               </label>
-              <div className="text-xs text-[#95a1ad]">
+              <div className="text-xs text-th-muted">
                 Refreshes in <span className="text-white font-mono">{countdown}s</span>
               </div>
             </div>
@@ -113,7 +113,7 @@ const TwoFactorVerification = () => {
                   setVerificationCode(e.target.value.toUpperCase());
                 }
               }}
-              className="w-full px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-lg tracking-widest font-mono focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
+              className="w-full px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-lg tracking-widest font-mono focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
               autoFocus
             />
           </div>
@@ -149,7 +149,7 @@ const TwoFactorVerification = () => {
             </button>
           </div>
 
-          <div className="text-center text-xs text-[#95a1ad]">
+          <div className="text-center text-xs text-th-muted">
             <p>Lost your device? Use one of your backup codes</p>
             <p className="mt-1">Need help? Join our Discord server for support</p>
           </div>

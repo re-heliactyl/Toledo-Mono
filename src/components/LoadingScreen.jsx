@@ -41,7 +41,7 @@ export default function LoadingScreen({ onComplete }) {
     <AnimatePresence>
       {phase !== 'complete' && (
         <motion.div
-          className="fixed inset-0 bg-[#101218] z-50 flex flex-col items-center justify-center"
+          className="fixed inset-0 bg-th-deep z-50 flex flex-col items-center justify-center"
           animate={{
             opacity: phase === 'transitioning' ? 0 : 1,
             y: phase === 'transitioning' ? -10 : 0

@@ -337,7 +337,7 @@ export default function AdminEggs() {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="p-3 bg-[#202229] rounded-lg">
+                <div className="p-3 bg-th-raised rounded-lg">
                   <Egg className="w-6 h-6 text-neutral-400" />
                 </div>
                 <div>
@@ -376,7 +376,7 @@ export default function AdminEggs() {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="p-3 bg-[#202229] rounded-lg">
+                <div className="p-3 bg-th-raised rounded-lg">
                   <Layers className="w-6 h-6 text-neutral-400" />
                 </div>
                 <div>
@@ -660,10 +660,10 @@ export default function AdminEggs() {
                         category: value
                       })}
                     >
-                      <SelectTrigger className="border-neutral-700 bg-[#111111] text-white [&>span]:text-white">
+                      <SelectTrigger className="border-neutral-700 bg-th-card text-white [&>span]:text-white">
                         <SelectValue placeholder="Select category" />
                       </SelectTrigger>
-                      <SelectContent className="border-neutral-800 bg-[#111111] text-white">
+                      <SelectContent className="border-neutral-800 bg-th-card text-white">
                         {eggsData?.categories?.map(cat => (
                           <SelectItem key={cat.id} value={cat.id} className="text-white focus:bg-neutral-800 focus:text-white">
                             {cat.name}
@@ -689,10 +689,10 @@ export default function AdminEggs() {
                         nodeId: value === "none" ? null : value
                       })}
                     >
-                      <SelectTrigger className="border-neutral-700 bg-[#111111] text-white [&>span]:text-white">
+                      <SelectTrigger className="border-neutral-700 bg-th-card text-white [&>span]:text-white">
                         <SelectValue placeholder="All Nodes (No restriction)" />
                       </SelectTrigger>
-                      <SelectContent className="border-neutral-800 bg-[#111111] text-white max-h-60">
+                      <SelectContent className="border-neutral-800 bg-th-card text-white max-h-60">
                         <SelectItem value="none" className="text-white focus:bg-neutral-800 focus:text-white">
                           All Nodes (No restriction)
                         </SelectItem>
@@ -973,7 +973,7 @@ export default function AdminEggs() {
 
             {/* Collapsible Create Category Form */}
             {isCreateCategoryOpen && (
-              <div className="rounded-lg border border-neutral-800 bg-[#111111] p-4 space-y-4 animate-in slide-in-from-top-2 duration-200">
+              <div className="rounded-lg border border-neutral-800 bg-th-card p-4 space-y-4 animate-in slide-in-from-top-2 duration-200">
                 <div>
                   <h3 className="font-medium text-white">New Category</h3>
                   <p className="text-sm text-neutral-400">Add a new category to organize your eggs.</p>
@@ -1034,7 +1034,7 @@ export default function AdminEggs() {
                 const isDeleting = deleteCategoryMutation.isPending && deleteCategoryMutation.variables?.id === category.id;
 
                 return (
-                  <div key={category.id} className="flex items-center justify-between rounded-lg border border-neutral-800 bg-[#111111] px-4 py-3">
+                  <div key={category.id} className="flex items-center justify-between rounded-lg border border-neutral-800 bg-th-card px-4 py-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="font-medium text-white truncate">{category.name}</p>

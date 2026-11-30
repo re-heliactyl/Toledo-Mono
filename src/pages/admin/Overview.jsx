@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -52,10 +52,14 @@ import {
   Trash,
   X,
   Globe,
-  Zap
+  Zap,
+  Palette
 } from 'lucide-react';
 import axios from 'axios';
 import { useSettings } from '../../hooks/useSettings';
+import { Switch } from '@/components/ui/switch';
+import { ThemePreview } from '@/components/ThemePreview';
+import { queryKeys } from '@/lib/queryKeys';
 
 const WELCOME_MODAL_STORAGE_KEY = 'heliactyl-next-welcome-hidden';
 
@@ -162,7 +166,7 @@ return (
         <Card key={stat.label}>
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-[#202229] rounded-lg">
+              <div className="p-3 bg-th-raised rounded-lg">
                 <stat.icon className="w-6 h-6 text-neutral-400" />
               </div>
               <div>
@@ -603,6 +607,105 @@ function AFKSettings() {
   );
 }
 
+function ThemeSettings() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data, isLoading } = useQuery({
+    queryKey: queryKeys.adminThemes(),
+    queryFn: async () => {
+      const response = await axios.get('/api/admin/themes');
+      return response.data;
+    }
+  });
+
+  const mutation = useMutation({
+    mutationFn: async (patch) => {
+      const response = await axios.patch('/api/admin/themes', patch);
+      return response.data;
+    },
+    onSuccess: (payload) => {
+      const { success: _success, ...settings } = payload;
+      queryClient.setQueryData(queryKeys.adminThemes(), settings);
+      queryClient.invalidateQueries({ queryKey: queryKeys.theme() });
+    }
+  });
+
+  const save = async (patch, successMessage) => {
+    if (mutation.isPending) return;
+    try {
+      await mutation.mutateAsync(patch);
+      toast({ title: 'Theme settings updated', description: successMessage });
+    } catch (err) {
+      toast({
+        variant: 'destructive',
+        title: 'Failed to update theme settings',
+        description: err.response?.data?.error || 'Unable to save theme settings right now.'
+      });
+    }
+  };
+
+  const themes = data?.themes || [];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Palette className="w-4 h-4" />
+          Dashboard Theme
+        </CardTitle>
+        <CardDescription>
+          Default theme for every user. God Pack members can override it from their account.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-2" role="radiogroup" aria-label="Default theme">
+          {isLoading && (
+            <div className="flex h-24 items-center justify-center">
+              <Loader2 className="w-4 h-4 animate-spin text-neutral-500" />
+            </div>
+          )}
+          {themes.map((theme) => {
+            const active = data?.defaultTheme === theme.id;
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                disabled={mutation.isPending}
+                onClick={() => !active && save({ defaultTheme: theme.id }, `${theme.name} is now the default theme.`)}
+                className={`w-full rounded-lg border p-2 text-left transition active:scale-[0.99] disabled:cursor-wait ${active ? 'border-white/40' : 'border-neutral-800 hover:border-neutral-700'}`}
+              >
+                <ThemePreview preview={theme.preview} />
+                <div className="mt-2 flex items-center justify-between px-1">
+                  <span className="text-sm font-medium">{theme.name}</span>
+                  {active ? <Check className="w-4 h-4" /> : null}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-md border border-neutral-800 p-3">
+          <div>
+            <p className="text-sm font-medium">God Pack theme selection</p>
+            <p className="text-xs text-neutral-500">Let God Pack members pick their own theme.</p>
+          </div>
+          <Switch
+            checked={data?.allowUserThemes ?? false}
+            disabled={isLoading || mutation.isPending}
+            onCheckedChange={(checked) => save(
+              { allowUserThemes: checked },
+              checked ? 'God Pack members can now choose their theme.' : 'Everyone now uses the default theme.'
+            )}
+          />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function AdminOverview() {
   const [showWelcome, setShowWelcome] = useState(false);
   const [configContent, setConfigContent] = useState('');
@@ -815,6 +918,7 @@ export default function AdminOverview() {
 
           {/* Quick Actions Section */}
           <div className="space-y-6">
+            <ThemeSettings />
             <SFTPModeSettings />
             <AFKSettings />
             <Card>

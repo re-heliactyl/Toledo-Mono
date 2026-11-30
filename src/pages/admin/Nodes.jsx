@@ -322,7 +322,7 @@ export default function AdminNodes() {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="p-3 bg-[#202229] rounded-lg">
+                <div className="p-3 bg-th-raised rounded-lg">
                   <MapPin className="w-6 h-6 text-neutral-400" />
                 </div>
                 <div>
@@ -335,7 +335,7 @@ export default function AdminNodes() {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="p-3 bg-[#202229] rounded-lg">
+                <div className="p-3 bg-th-raised rounded-lg">
                   <Server className="w-6 h-6 text-neutral-400" />
                 </div>
                 <div>
@@ -440,7 +440,7 @@ export default function AdminNodes() {
                   >
                     {/* Location Header */}
                     <div
-                      className={`flex items-center justify-between p-4 bg-[#111111] ${
+                      className={`flex items-center justify-between p-4 bg-th-card ${
                         expandedLocations[location.id] ? 'border-b border-neutral-800' : ''
                       }`}
                     >
@@ -765,7 +765,7 @@ export default function AdminNodes() {
               {/* Top section: Overview + Availability */}
               <div className="grid gap-4">
                 {/* Access Policy Card with Gold only switch */}
-                <Card className="bg-[#111111] border-neutral-800">
+                <Card className="bg-th-card border-neutral-800">
                   <CardHeader className="pb-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -806,7 +806,7 @@ export default function AdminNodes() {
                   </CardContent>
                 </Card>
 
-                <Card className="bg-[#111111] border-neutral-800">
+                <Card className="bg-th-card border-neutral-800">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm font-semibold">Overview</CardTitle>
                     <CardDescription className="text-xs">
@@ -837,7 +837,7 @@ export default function AdminNodes() {
                   </CardContent>
                 </Card>
 
-                <Card className="bg-[#111111] border-neutral-800">
+                <Card className="bg-th-card border-neutral-800">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm font-semibold">Allocated Resources</CardTitle>
                     <CardDescription className="text-xs">
@@ -889,7 +889,7 @@ export default function AdminNodes() {
               </div>
 
               {/* Server Limit Configuration */}
-              <Card className="bg-[#111111] border-neutral-800">
+              <Card className="bg-th-card border-neutral-800">
                 <CardHeader className="pb-2">
                   <div className="flex items-center justify-between gap-2">
                     <div>
@@ -967,7 +967,7 @@ export default function AdminNodes() {
               </Card>
 
               {/* Raw Metadata */}
-              <Card className="bg-[#111111] border-neutral-800">
+              <Card className="bg-th-card border-neutral-800">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-semibold">Raw Node Metadata</CardTitle>
                   <CardDescription className="text-xs">

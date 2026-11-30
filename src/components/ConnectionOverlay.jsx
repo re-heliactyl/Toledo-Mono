@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 
 const ConnectionOverlay = ({ message = "Connecting to WebSocket..." }) => {
   return (
-    <div className="fixed inset-0 bg-[#08090c] z-50 flex flex-col items-center justify-center">
+    <div className="fixed inset-0 bg-th-canvas z-50 flex flex-col items-center justify-center">
       <motion.div
         className="w-6 h-6 border-4 border-white/20 border-t-white rounded-full"
         animate={{

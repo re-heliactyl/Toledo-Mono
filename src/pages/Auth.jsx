@@ -27,16 +27,16 @@ const Toast = ({ toast, setToast }) => {
   if (!toast.visible) return null;
 
   return (
-    <div className="fixed top-4 right-4 z-50 bg-[#202229] border border-white/5 rounded-lg p-4 w-[90vw] sm:w-80 shadow-lg max-w-full">
+    <div className="fixed top-4 right-4 z-50 bg-th-raised border border-white/5 rounded-lg p-4 w-[90vw] sm:w-80 shadow-lg max-w-full">
       <div className="flex justify-between items-start">
         <div>
           <h3 className="font-medium text-white">{toast.title}</h3>
-          <p className="text-sm text-[#95a1ad] mt-1">{toast.description}</p>
+          <p className="text-sm text-th-muted mt-1">{toast.description}</p>
         </div>
         <button
           type="button"
           onClick={() => setToast({ ...toast, visible: false })}
-          className="text-[#95a1ad] hover:text-white"
+          className="text-th-muted hover:text-white"
         >
           ×
         </button>
@@ -269,26 +269,26 @@ const AuthPage = () => {
 
   if (isSettingsLoading && !settings) {
     return (
-      <div className="min-h-screen bg-[#101218] flex items-center justify-center">
+      <div className="min-h-screen bg-th-deep flex items-center justify-center">
         <div className="flex flex-col items-center justify-center p-4 w-full max-w-md">
           {/* Logo placeholder */}
           <div className="mb-10">
-            <div className="h-10 w-40 bg-[#202229] rounded animate-pulse" />
+            <div className="h-10 w-40 bg-th-raised rounded animate-pulse" />
           </div>
           {/* Card placeholder */}
-          <div className="w-full border border-[#2e3337] rounded-lg overflow-hidden">
-            <div className="p-6 pb-4 border-b border-[#2e3337] space-y-2">
-              <div className="h-7 w-56 mx-auto bg-[#202229] rounded animate-pulse" />
-              <div className="h-4 w-64 mx-auto bg-[#202229] rounded animate-pulse" />
+          <div className="w-full border border-th-line rounded-lg overflow-hidden">
+            <div className="p-6 pb-4 border-b border-th-line space-y-2">
+              <div className="h-7 w-56 mx-auto bg-th-raised rounded animate-pulse" />
+              <div className="h-4 w-64 mx-auto bg-th-raised rounded animate-pulse" />
             </div>
             <div className="p-6 space-y-4">
-              <div className="h-11 w-full bg-[#202229] rounded-md animate-pulse" />
+              <div className="h-11 w-full bg-th-raised rounded-md animate-pulse" />
               <div className="flex items-center gap-4">
-                <div className="flex-grow h-px bg-[#2e3337]" />
-                <div className="h-4 w-6 bg-[#202229] rounded animate-pulse" />
-                <div className="flex-grow h-px bg-[#2e3337]" />
+                <div className="flex-grow h-px bg-th-line" />
+                <div className="h-4 w-6 bg-th-raised rounded animate-pulse" />
+                <div className="flex-grow h-px bg-th-line" />
               </div>
-              <div className="h-11 w-full bg-[#202229] rounded-md animate-pulse" />
+              <div className="h-11 w-full bg-th-raised rounded-md animate-pulse" />
             </div>
           </div>
         </div>
@@ -297,7 +297,7 @@ const AuthPage = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#101218] p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-th-deep p-4">
       {/* Toast notification */}
       <Toast toast={toast} setToast={setToast} />
 
@@ -314,12 +314,12 @@ const AuthPage = () => {
       </div>
 
       {/* Main Content */}
-      <div className="w-full max-w-md bg-transparent border border-[#2e3337] rounded-lg overflow-hidden">
-        <div className="p-6 pb-4 border-b border-[#2e3337]">
+      <div className="w-full max-w-md bg-transparent border border-th-line rounded-lg overflow-hidden">
+        <div className="p-6 pb-4 border-b border-th-line">
           <h2 className="text-2xl text-white font-medium text-center">
             Welcome to {settings?.name || "Heliactyl"}
           </h2>
-          <p className="text-[#95a1ad] text-sm text-center mt-2">
+          <p className="text-th-muted text-sm text-center mt-2">
             Sign in to continue to your dashboard
           </p>
         </div>
@@ -328,7 +328,7 @@ const AuthPage = () => {
           {/* Discord OAuth Button */}
           <button
             type="button"
-            className="w-full relative flex items-center transition justify-center h-11 bg-[#394047] hover:bg-[#394047]/50 text-white rounded-md border border-white/5 active:scale-95"
+            className="w-full relative flex items-center transition justify-center h-11 bg-th-line-strong hover:bg-th-line-strong/50 text-white rounded-md border border-white/5 active:scale-95"
             onClick={handleDiscordLogin}
             disabled={isLoading}
           >
@@ -342,14 +342,14 @@ const AuthPage = () => {
           {passkeySupported && (
             <>
               <div className="relative flex items-center">
-                <div className="flex-grow border-t border-[#2e3337]"></div>
-                <span className="flex-shrink mx-4 text-[#95a1ad] text-sm">or</span>
-                <div className="flex-grow border-t border-[#2e3337]"></div>
+                <div className="flex-grow border-t border-th-line"></div>
+                <span className="flex-shrink mx-4 text-th-muted text-sm">or</span>
+                <div className="flex-grow border-t border-th-line"></div>
               </div>
 
               <button
                 type="button"
-                className="w-full relative flex items-center transition justify-center h-11 bg-[#202229] hover:bg-[#202229]/50 text-white rounded-md border border-white/5 active:scale-95"
+                className="w-full relative flex items-center transition justify-center h-11 bg-th-raised hover:bg-th-raised/50 text-white rounded-md border border-white/5 active:scale-95"
                 onClick={handlePasskeyLogin}
                 disabled={isPasskeyLoading}
               >
@@ -381,10 +381,10 @@ const AuthPage = () => {
       {/* Footer */}
       <footer className="w-full py-8 px-4 mt-10">
         <div className="max-w-md mx-auto text-center">
-          <p className="text-sm text-[#95a1ad]">
+          <p className="text-sm text-th-muted">
             © {new Date().getFullYear()} {settings?.name || "Heliactyl"}, Inc. All rights reserved.
           </p>
-          <p className="text-xs text-[#95a1ad]/70 mt-0.5">
+          <p className="text-xs text-th-muted/70 mt-0.5">
             Powered by Heliactyl Next 10.0.0 [toledo]<br />Designed, developed and built by Ether, edited and maintained by achul123
           </p>
         </div>

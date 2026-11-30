@@ -159,13 +159,13 @@ const SettingsPage = () => {
       : (minecraftData?.properties?.[propertyKey] || 'false');
 
     return (
-      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-[#111319]">
+      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-th-deep-3">
         <div className="bg-white text-neutral-900 p-3 flex items-center justify-between h-14">
           <span className="font-semibold text-sm">{label}</span>
           <button
             type="button"
             onClick={() => handleChange(!value)}
-            className="w-12 h-7 bg-[#1c1e24] border border-white/10 rounded flex items-center p-0.5 relative overflow-hidden focus:outline-none"
+            className="w-12 h-7 bg-th-surface-2 border border-white/10 rounded flex items-center p-0.5 relative overflow-hidden focus:outline-none"
           >
             <div
               className={`w-1/2 h-full rounded flex items-center justify-center transition-all duration-200 ${
@@ -186,7 +186,7 @@ const SettingsPage = () => {
             </div>
           </button>
         </div>
-        <div className="bg-[#12141a] px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
+        <div className="bg-th-deep-2 px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
           {configStringKey}={displayRawValue}
         </div>
       </div>
@@ -205,13 +205,13 @@ const SettingsPage = () => {
     };
 
     return (
-      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-[#111319]">
+      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-th-deep-3">
         <div className="bg-white text-neutral-900 p-3 flex items-center justify-between h-14">
           <span className="font-semibold text-sm">{label}</span>
           <button
             type="button"
             onClick={() => handleChange(!value)}
-            className="w-12 h-7 bg-[#1c1e24] border border-white/10 rounded flex items-center p-0.5 relative overflow-hidden focus:outline-none"
+            className="w-12 h-7 bg-th-surface-2 border border-white/10 rounded flex items-center p-0.5 relative overflow-hidden focus:outline-none"
           >
             <div
               className={`w-1/2 h-full rounded flex items-center justify-center transition-all duration-200 ${
@@ -232,7 +232,7 @@ const SettingsPage = () => {
             </div>
           </button>
         </div>
-        <div className="bg-[#12141a] px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
+        <div className="bg-th-deep-2 px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
           {configStringKey}={rawVal}
         </div>
       </div>
@@ -255,10 +255,10 @@ const SettingsPage = () => {
     };
 
     return (
-      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-[#111319]">
+      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-th-deep-3">
         <div className="bg-white text-neutral-900 p-3 flex items-center justify-between h-14">
           <span className="font-semibold text-sm">{label}</span>
-          <div className="flex items-center bg-[#1c1e24] rounded border border-white/10 overflow-hidden text-white">
+          <div className="flex items-center bg-th-surface-2 rounded border border-white/10 overflow-hidden text-white">
             <div className="p-1.5 text-neutral-400">
               <Icon className="w-4 h-4" />
             </div>
@@ -287,7 +287,7 @@ const SettingsPage = () => {
             </div>
           </div>
         </div>
-        <div className="bg-[#12141a] px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
+        <div className="bg-th-deep-2 px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
           {configStringKey}={value}
         </div>
       </div>
@@ -304,14 +304,14 @@ const SettingsPage = () => {
     };
 
     return (
-      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-[#111319]">
+      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-th-deep-3">
         <div className="bg-white text-neutral-900 p-3 flex items-center justify-between h-14 gap-2">
           <span className="font-semibold text-sm truncate">{label}</span>
           <Select value={value} onValueChange={handleChange}>
-            <SelectTrigger className="w-32 bg-[#1c1e24] text-white border-white/10 h-8 text-xs font-semibold focus:ring-0 focus:outline-none">
+            <SelectTrigger className="w-32 bg-th-surface-2 text-white border-white/10 h-8 text-xs font-semibold focus:ring-0 focus:outline-none">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="bg-[#1c1e24] text-white border-white/10">
+            <SelectContent className="bg-th-surface-2 text-white border-white/10">
               {options.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value} className="text-xs hover:bg-white/10 cursor-pointer">
                   {opt.label}
@@ -320,7 +320,7 @@ const SettingsPage = () => {
             </SelectContent>
           </Select>
         </div>
-        <div className="bg-[#12141a] px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
+        <div className="bg-th-deep-2 px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
           {configStringKey}={value}
         </div>
       </div>
@@ -337,10 +337,10 @@ const SettingsPage = () => {
     };
 
     return (
-      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-[#111319] w-full">
+      <div className="rounded-lg overflow-hidden border border-white/5 flex flex-col bg-th-deep-3 w-full">
         <div className="bg-white text-neutral-900 p-3 flex items-center justify-between h-14 gap-4">
           <span className="font-semibold text-sm truncate shrink-0">{label}</span>
-          <div className="flex items-center bg-[#1c1e24] rounded border border-white/10 overflow-hidden text-white flex-1 max-w-[500px]">
+          <div className="flex items-center bg-th-surface-2 rounded border border-white/10 overflow-hidden text-white flex-1 max-w-[500px]">
             {Icon && (
               <div className="pl-2 text-neutral-400">
                 <Icon className="w-3.5 h-3.5" />
@@ -355,7 +355,7 @@ const SettingsPage = () => {
             />
           </div>
         </div>
-        <div className="bg-[#12141a] px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
+        <div className="bg-th-deep-2 px-3 py-1.5 text-[10px] font-mono text-neutral-400 border-t border-white/5">
           {configStringKey}="{value}"
         </div>
       </div>

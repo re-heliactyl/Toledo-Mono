@@ -121,8 +121,8 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
     <div className="flex flex-col lg:flex-row gap-4 h-full">
       {/* Left Column: Customer Info */}
       <div className="w-full lg:w-72 flex-shrink-0">
-        <Card className="h-full bg-[#1a1d21] border-[#2e3337]/50">
-          <CardHeader className="pb-3 border-b border-[#2e3337]/50">
+        <Card className="h-full bg-th-panel-2 border-th-line/50">
+          <CardHeader className="pb-3 border-b border-th-line/50">
             <div className="flex items-center justify-between">
               <CardTitle className="text-white text-base">Customer</CardTitle>
               <Button variant="ghost" size="sm" onClick={onClose} className="h-7 w-7 p-0">
@@ -133,7 +133,7 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
           <CardContent className="pt-4 space-y-4">
             <div className="flex flex-col items-center text-center">
               <Avatar className="h-16 w-16 mb-3">
-                <AvatarFallback className="bg-[#2e3337] text-white text-lg">
+                <AvatarFallback className="bg-th-line text-white text-lg">
                   {(customer.username || customer.name || 'U').slice(0, 2).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
@@ -179,7 +179,7 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
               )}
             </div>
 
-            <div className="space-y-3 pt-3 border-t border-[#2e3337]/50">
+            <div className="space-y-3 pt-3 border-t border-th-line/50">
               <div>
                 <label className="text-xs font-medium text-gray-500 uppercase">Package</label>
                 <p className="mt-2 text-sm text-white">{customer.packageName || 'No package'}</p>
@@ -187,7 +187,7 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
 
               <div className="space-y-2">
                 {resourceRows.map(({ label, icon: Icon, packageValue, extraValue, totalValue, unit }) => (
-                  <div key={label} className="rounded-lg border border-[#2e3337]/50 bg-[#202229] p-3">
+                  <div key={label} className="rounded-lg border border-th-line/50 bg-th-raised p-3">
                     <div className="flex items-center justify-between gap-3 text-xs text-gray-400">
                       <div className="flex items-center gap-2 text-white">
                         <Icon className="h-3.5 w-3.5 text-gray-500" />
@@ -204,36 +204,36 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
               </div>
             </div>
 
-            <div className="space-y-2 pt-3 border-t border-[#2e3337]/50">
+            <div className="space-y-2 pt-3 border-t border-th-line/50">
               <label className="text-xs font-medium text-gray-500 uppercase">Ticket Details</label>
               <div className="grid grid-cols-2 gap-2 text-sm">
-                <div className="rounded-lg bg-[#202229] p-3">
+                <div className="rounded-lg bg-th-raised p-3">
                   <p className="text-[11px] uppercase tracking-wide text-gray-500">Category</p>
                   <p className="mt-1 text-white">{ticket.category}</p>
                 </div>
-                <div className="rounded-lg bg-[#202229] p-3">
+                <div className="rounded-lg bg-th-raised p-3">
                   <p className="text-[11px] uppercase tracking-wide text-gray-500">Messages</p>
                   <p className="mt-1 text-white">{ticket.messages?.length || 0}</p>
                 </div>
               </div>
             </div>
 
-            <div className="space-y-2 pt-3 border-t border-[#2e3337]/50">
+            <div className="space-y-2 pt-3 border-t border-th-line/50">
               <label className="text-xs font-medium text-gray-500 uppercase">Priority</label>
               <Select value={localPriority} onValueChange={handlePriorityChange}>
-                <SelectTrigger className="bg-[#202229] border-[#2e3337]/50 text-white">
+                <SelectTrigger className="bg-th-raised border-th-line/50 text-white">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-[#1a1d21] border-[#2e3337]/50">
-                  <SelectItem value="low" className="text-white hover:bg-[#2e3337]/50">Low</SelectItem>
-                  <SelectItem value="medium" className="text-white hover:bg-[#2e3337]/50">Medium</SelectItem>
-                  <SelectItem value="high" className="text-white hover:bg-[#2e3337]/50">High</SelectItem>
-                  <SelectItem value="urgent" className="text-white hover:bg-[#2e3337]/50">Urgent</SelectItem>
+                <SelectContent className="bg-th-panel-2 border-th-line/50">
+                  <SelectItem value="low" className="text-white hover:bg-th-line/50">Low</SelectItem>
+                  <SelectItem value="medium" className="text-white hover:bg-th-line/50">Medium</SelectItem>
+                  <SelectItem value="high" className="text-white hover:bg-th-line/50">High</SelectItem>
+                  <SelectItem value="urgent" className="text-white hover:bg-th-line/50">Urgent</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
-              <div className="space-y-2 pt-3 border-t border-[#2e3337]/50">
+              <div className="space-y-2 pt-3 border-t border-th-line/50">
               <label className="text-xs font-medium text-gray-500 uppercase">Status</label>
               <div className="flex gap-2">
                 <StatusBadge status={ticket.status} />
@@ -288,8 +288,8 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
 
       {/* Middle Column: Conversation */}
       <div className="flex-1 min-w-0">
-        <Card className="h-full bg-[#1a1d21] border-[#2e3337]/50 flex flex-col">
-          <CardHeader className="pb-3 border-b border-[#2e3337]/50 flex-shrink-0">
+        <Card className="h-full bg-th-panel-2 border-th-line/50 flex flex-col">
+          <CardHeader className="pb-3 border-b border-th-line/50 flex-shrink-0">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-white text-base">{ticket.subject}</CardTitle>
@@ -305,8 +305,8 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
           </CardHeader>
 
           {ticket.description && (
-            <div className="border-b border-[#2e3337]/50 px-4 py-3">
-              <div className="rounded-lg border border-[#2e3337]/50 bg-[#202229] p-4">
+            <div className="border-b border-th-line/50 px-4 py-3">
+              <div className="rounded-lg border border-th-line/50 bg-th-raised p-4">
                 <p className="text-[11px] uppercase tracking-wide text-gray-500">Initial Request</p>
                 <p className="mt-2 whitespace-pre-wrap text-sm text-gray-200">{ticket.description}</p>
               </div>
@@ -323,7 +323,7 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
                       ? 'bg-blue-600/20 border border-blue-500/30 ml-8' 
                       : msg.isSystem
                       ? 'bg-gray-600/20 border border-gray-500/30'
-                      : 'bg-[#25282e] border border-[#3e4347] mr-8'
+                      : 'bg-[#25282e] border border-th-line-soft mr-8'
                   }`}
                 >
                   <div className="flex justify-between items-start mb-2">
@@ -333,7 +333,7 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
                         ? 'bg-blue-500 text-white border-blue-400 font-medium' 
                         : msg.isSystem
                         ? 'bg-gray-500 text-white border-gray-400 font-medium'
-                        : 'bg-[#4e5457] text-white border-[#5e6467] font-medium'
+                        : 'bg-th-line-faint text-white border-[#5e6467] font-medium'
                       }
                     >
                       {msg.isStaff ? 'Staff' : msg.isSystem ? 'System' : 'User'}
@@ -350,13 +350,13 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
           </ScrollArea>
 
           {ticket.status === 'open' && (
-            <div className="p-4 border-t border-[#2e3337]/50 flex-shrink-0">
+            <div className="p-4 border-t border-th-line/50 flex-shrink-0">
               <form onSubmit={handleSubmitReply} className="space-y-3">
                 <Textarea
                   value={replyContent}
                   onChange={(e) => setReplyContent(e.target.value)}
                   placeholder="Type your reply..."
-                  className="min-h-[80px] bg-[#202229] border-[#2e3337]/50 text-white placeholder:text-gray-500 resize-none"
+                  className="min-h-[80px] bg-th-raised border-th-line/50 text-white placeholder:text-gray-500 resize-none"
                 />
                 <div className="flex justify-end">
                   <Button 
@@ -380,8 +380,8 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
 
       {/* Right Column: Owned Servers */}
       <div className="w-full lg:w-72 flex-shrink-0">
-        <Card className="h-full bg-[#1a1d21] border-[#2e3337]/50">
-          <CardHeader className="pb-3 border-b border-[#2e3337]/50">
+        <Card className="h-full bg-th-panel-2 border-th-line/50">
+          <CardHeader className="pb-3 border-b border-th-line/50">
             <CardTitle className="text-white text-base flex items-center gap-2">
               <Server className="h-4 w-4" />
               Owned Servers
@@ -393,7 +393,7 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
                 {ownedServers.map((server) => (
                   <div
                     key={server.id || server.attributes?.id}
-                    className="p-3 rounded-lg bg-[#202229] border border-[#2e3337]/50 hover:border-[#3e4347] transition-colors"
+                    className="p-3 rounded-lg bg-th-raised border border-th-line/50 hover:border-th-line-soft transition-colors"
                   >
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="flex-1 min-w-0">
@@ -439,15 +439,15 @@ function TicketWorkspace({ ticket, onClose, onStatusChange, onPriorityUpdate, on
                       </span>
                     </div>
                     <div className="mt-3 grid grid-cols-3 gap-2 text-[11px] text-gray-500">
-                      <div className="rounded bg-[#17191d] px-2 py-1.5">
+                      <div className="rounded bg-th-surface-3 px-2 py-1.5">
                         <span className="block text-[10px] uppercase tracking-wide">RAM</span>
                         <span className="text-gray-300">{server.limits?.memory || 0}MB</span>
                       </div>
-                      <div className="rounded bg-[#17191d] px-2 py-1.5">
+                      <div className="rounded bg-th-surface-3 px-2 py-1.5">
                         <span className="block text-[10px] uppercase tracking-wide">Disk</span>
                         <span className="text-gray-300">{server.limits?.disk || 0}MB</span>
                       </div>
-                      <div className="rounded bg-[#17191d] px-2 py-1.5">
+                      <div className="rounded bg-th-surface-3 px-2 py-1.5">
                         <span className="block text-[10px] uppercase tracking-wide">CPU</span>
                         <span className="text-gray-300">{server.limits?.cpu || 0}%</span>
                       </div>
@@ -801,7 +801,7 @@ export default function AdminSupportDashboard() {
       {selectedTicketId && (
         <div className="mb-6">
           {loadingSelectedTicket ? (
-            <Card className="bg-[#1a1d21] border-[#2e3337]/50">
+            <Card className="bg-th-panel-2 border-th-line/50">
               <CardContent className="p-12 flex items-center justify-center">
                 <RefreshCw className="w-8 h-8 animate-spin text-gray-400" />
               </CardContent>
@@ -849,7 +849,7 @@ export default function AdminSupportDashboard() {
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-[#2e3337]">
+              <tr className="border-b border-th-line">
                 <th className="text-left p-4 text-gray-300">Ticket</th>
                 <th className="text-left p-4 text-gray-300">User</th>
                 <th className="text-left p-4 text-gray-300">Category</th>
@@ -862,10 +862,10 @@ export default function AdminSupportDashboard() {
               {filteredTickets.map(ticket => (
                 <tr 
                   key={ticket.id} 
-                  className={`border-b border-[#2e3337] cursor-pointer transition-colors ${
+                  className={`border-b border-th-line cursor-pointer transition-colors ${
                     selectedTicketId === ticket.id 
                       ? 'bg-blue-500/10' 
-                      : 'hover:bg-[#202229]/50'
+                      : 'hover:bg-th-raised/50'
                   }`}
                   onClick={() => setSelectedTicketId(ticket.id)}
                 >
@@ -880,7 +880,7 @@ export default function AdminSupportDashboard() {
                     <div className="text-xs text-gray-400">{ticket.user.email}</div>
                   </td>
                   <td className="p-4">
-                    <Badge variant="outline" className="bg-[#202229] text-[#95a1ad] border-[#2e3337]/50">
+                    <Badge variant="outline" className="bg-th-raised text-th-muted border-th-line/50">
                       {ticket.category}
                     </Badge>
                   </td>

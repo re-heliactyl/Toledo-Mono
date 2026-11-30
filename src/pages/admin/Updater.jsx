@@ -168,7 +168,7 @@ export default function AdminUpdater() {
         </div>
 
         <Tabs defaultValue="status" className="space-y-6">
-          <TabsList className="bg-[#111111] border border-neutral-800">
+          <TabsList className="bg-th-card border border-neutral-800">
             <TabsTrigger value="status" className="data-[state=active]:bg-neutral-800">
               <RefreshCw className="w-4 h-4 mr-2" />
               Status

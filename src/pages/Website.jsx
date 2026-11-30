@@ -22,11 +22,11 @@ const LandingPage = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#101218] text-white transition-colors duration-200">
+    <div className="min-h-screen bg-th-deep text-white transition-colors duration-200">
       {/* Fixed Status bar */}
-      <div className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-t from-[#101218] to-[#111215] border-b border-white/5 shadow py-2 px-6">
+      <div className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-t from-th-deep to-[#111215] border-b border-white/5 shadow py-2 px-6">
         <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <div className="text-xs text-[#95a1ad]">
+          <div className="text-xs text-th-muted">
             <a href="mailto:support@heliactyl.toledo" className="hover:text-white transition">help@{settings?.name.toLowerCase() || 'heliactyl'}.toledo</a>
             <span className="mx-2">|</span>
             <a href="tel:+15615710232" className="hover:text-white transition">+1 (561) 571-0232</a>
@@ -35,7 +35,7 @@ const LandingPage = () => {
             href={`https://status.${settings?.name.toLowerCase() || 'heliactyl'}.toledo`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center text-xs text-[#95a1ad] hover:text-white transition"
+            className="flex items-center text-xs text-th-muted hover:text-white transition"
           >
             <CircleCheck className="h-3 w-3 mr-1 text-green-500" />
             Systems operational
@@ -46,8 +46,8 @@ const LandingPage = () => {
 
       {/* Floating Navbar - positioned below status bar */}
       <header className={`fixed top-8 left-0 right-0 z-40 px-6 py-4 transition-all duration-300 ${scrolled
-        ? 'bg-[#101218]/50 border-b border-white/5 backdrop-blur shadow-md'
-        : 'bg-gradient-to-b from-[#101218]/15 to-transparent'
+        ? 'bg-th-deep/50 border-b border-white/5 backdrop-blur shadow-md'
+        : 'bg-gradient-to-b from-th-deep/15 to-transparent'
         }`}>
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           <div className="flex items-center gap-2">
@@ -58,7 +58,7 @@ const LandingPage = () => {
           <nav className="hidden md:flex items-center gap-8">
             {settings?.features?.desktopApp !== false && (
               <a href="#desktop-app" className="text-sm text-white hover:text-white/80 transition flex items-center gap-1.5">
-                <Download className="w-3.5 h-3.5 text-[#95a1ad]" />
+                <Download className="w-3.5 h-3.5 text-th-muted" />
                 <span>Desktop App</span>
               </a>
             )}
@@ -94,7 +94,7 @@ const LandingPage = () => {
 
         {/* Mobile menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-[#15161a] border-t border-[#2e3337] mt-4 py-4">
+          <div className="md:hidden bg-th-surface border-t border-th-line mt-4 py-4">
             <nav className="flex flex-col gap-4 px-6">
               {settings?.features?.desktopApp !== false && (
                 <a
@@ -102,14 +102,14 @@ const LandingPage = () => {
                   onClick={() => setMobileMenuOpen(false)}
                   className="text-sm text-white hover:text-white/80 py-2 transition flex items-center gap-1.5"
                 >
-                  <Download className="w-4 h-4 text-[#95a1ad]" />
+                  <Download className="w-4 h-4 text-th-muted" />
                   <span>Desktop App</span>
                 </a>
               )}
               <a href="#pricing" className="text-sm text-white hover:text-white/80 py-2 transition">Pricing</a>
               <a href="https://discord.gg/freehosting" className="text-sm text-white hover:text-white/80 py-2 transition">Community</a>
               <a href={consoleUrl} className="text-sm text-white hover:text-white/80 py-2 transition">Dashboard</a>
-              <div className="flex flex-col gap-3 mt-2 pt-4 border-t border-[#2e3337]">
+              <div className="flex flex-col gap-3 mt-2 pt-4 border-t border-th-line">
                 <a onClick={() => window.location.href = consoleUrl} className="text-sm text-white hover:text-white/80 transition cursor-pointer">Login</a>
                 <a
                   onClick={() => window.location.href = consoleUrl}
@@ -140,13 +140,13 @@ const LandingPage = () => {
         <div className="relative z-10 max-w-7xl mx-auto px-6 py-32 text-center">
           <div className="hidden sm:mb-8 mb-8 sm:flex sm:justify-center">
             {settings?.features?.desktopApp !== false ? (
-              <a href="#desktop-app" className="relative rounded-full bg-[#15161a] px-4 py-1.5 text-sm/6 text-white/80 border border-[#2e3337] hover:border-white/20 transition flex items-center gap-2 group">
+              <a href="#desktop-app" className="relative rounded-full bg-th-surface px-4 py-1.5 text-sm/6 text-white/80 border border-th-line hover:border-white/20 transition flex items-center gap-2 group">
                 <span className="h-1.5 w-1.5 rounded-full bg-white/70"></span>
                 <span>Get the official <strong>Overnode Desktop</strong> app (macOS & Windows)</span>
-                <span className="text-[#95a1ad] group-hover:translate-x-0.5 transition-transform">&rarr;</span>
+                <span className="text-th-muted group-hover:translate-x-0.5 transition-transform">&rarr;</span>
               </a>
             ) : (
-              <div className="relative rounded-full bg-gradient-to-b from-[#0c0d0f]/20 to-[#0c0d0f]/40 backdrop-blur px-4 py-1.5 text-sm/6 text-white/70 ring-1 ring-white/5 hover:ring-white/10">
+              <div className="relative rounded-full bg-gradient-to-b from-th-abyss/20 to-th-abyss/40 backdrop-blur px-4 py-1.5 text-sm/6 text-white/70 ring-1 ring-white/5 hover:ring-white/10">
                 Global, high-performance free servers.&nbsp; <a href="#" className="font-semibold text-white"><span className="absolute inset-0" aria-hidden="true"></span>Learn more <span aria-hidden="true">&rarr;</span></a>
               </div>
             )}
@@ -168,7 +168,7 @@ const LandingPage = () => {
             </a>
             <a
               href="#features"
-              className="px-8 py-4 rounded-lg text-base font-medium border border-[#2e3337]/30 hover:bg-[#2e3337]/50 backdrop-blur transition active:scale-95"
+              className="px-8 py-4 rounded-lg text-base font-medium border border-th-line/30 hover:bg-th-line/50 backdrop-blur transition active:scale-95"
             >
               Learn more
             </a>
@@ -177,11 +177,11 @@ const LandingPage = () => {
       </section>
 
       {/* Features Section */}
-      <section id="features" className="py-20 bg-[#0c0d0f]">
+      <section id="features" className="py-20 bg-th-abyss">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-16">
             <h2 className="text-3xl font-semibold mb-4">Ok, but why {siteName}?</h2>
-            <p className="max-w-2xl mx-auto text-[#95a1ad]">
+            <p className="max-w-2xl mx-auto text-th-muted">
               We provide a seamless experience for hosting your game servers with powerful features and an intuitive interface.
             </p>
           </div>
@@ -223,11 +223,11 @@ const LandingPage = () => {
 
       {/* Overnode Desktop App Section */}
       {settings?.features?.desktopApp !== false && (
-        <section id="desktop-app" className="py-20 bg-[#0c0d0f] border-t border-[#2e3337] scroll-mt-28">
+        <section id="desktop-app" className="py-20 bg-th-abyss border-t border-th-line scroll-mt-28">
           <div className="max-w-7xl mx-auto px-6">
             <div className="text-center mb-10">
               <h2 className="text-3xl font-semibold mb-3">Overnode Desktop</h2>
-              <p className="max-w-2xl mx-auto text-[#95a1ad] text-sm md:text-base">
+              <p className="max-w-2xl mx-auto text-th-muted text-sm md:text-base">
                 Download the official desktop application for macOS and Windows.
               </p>
             </div>
@@ -238,11 +238,11 @@ const LandingPage = () => {
       )}
 
       {/* FAQ Section */}
-      <section id="faq" className="py-20 bg-[#0c0d0f]">
+      <section id="faq" className="py-20 bg-th-abyss">
         <div className="max-w-3xl mx-auto px-6">
           <div className="text-center mb-16">
             <h2 className="text-3xl font-bold mb-4">Frequently Asked Questions</h2>
-            <p className="text-[#95a1ad]">
+            <p className="text-th-muted">
               Find answers to common questions about {siteName}.
             </p>
           </div>
@@ -276,7 +276,7 @@ const LandingPage = () => {
       <section className="py-20">
         <div className="max-w-4xl mx-auto px-6 text-center">
           <h2 className="text-3xl md:text-4xl font-bold mb-6">Ready to start your server?</h2>
-          <p className="text-lg mb-8 text-[#95a1ad]">
+          <p className="text-lg mb-8 text-th-muted">
             Join thousands of users who trust {siteName} for reliable, high-performance server hosting.
           </p>
           <a
@@ -289,18 +289,18 @@ const LandingPage = () => {
       </section>
 
       {/* Footer */}
-      <footer className="py-12 border-t border-[#2e3337]">
+      <footer className="py-12 border-t border-th-line">
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
             <div>
               <div className="flex items-center gap-2 mb-4">
                 <img src={settings?.logo || "https://i.imgur.com/gUUze6A.png"} alt={`${siteName} Logo`} width="128" height="32" loading="lazy" className="h-8 w-auto" />
               </div>
-              <p className="text-[#95a1ad] mb-4">
+              <p className="text-th-muted mb-4">
                 Game hosting. For everyone.
               </p>
               <div className="flex gap-4">
-                <a href="https://discord.gg/freehosting" className="text-[#95a1ad] hover:text-white">
+                <a href="https://discord.gg/freehosting" className="text-th-muted hover:text-white">
                   Discord
                 </a>
               </div>
@@ -308,38 +308,38 @@ const LandingPage = () => {
             <div>
               <h3 className="font-semibold mb-4">Platform</h3>
               <ul className="space-y-2">
-                <li><a href="#features" className="text-sm text-[#95a1ad] hover:text-white">Features</a></li>
-                <li><a href="#pricing" className="text-sm text-[#95a1ad] hover:text-white">Pricing</a></li>
-                <li><a href={`https://status.${settings?.name.toLowerCase() || 'heliactyl'}.toledo`} className="text-sm text-[#95a1ad] hover:text-white">Status</a></li>
+                <li><a href="#features" className="text-sm text-th-muted hover:text-white">Features</a></li>
+                <li><a href="#pricing" className="text-sm text-th-muted hover:text-white">Pricing</a></li>
+                <li><a href={`https://status.${settings?.name.toLowerCase() || 'heliactyl'}.toledo`} className="text-sm text-th-muted hover:text-white">Status</a></li>
               </ul>
             </div>
             <div>
               <h3 className="font-semibold mb-4">Support</h3>
               <ul className="space-y-2">
-                <li><a href="#" className="text-sm text-[#95a1ad] hover:text-white">Help Center</a></li>
-                <li><a href="#" className="text-sm text-[#95a1ad] hover:text-white">Documentation</a></li>
-                <li><a href="#" className="text-sm text-[#95a1ad] hover:text-white">Community</a></li>
-                <li><a href="#" className="text-sm text-[#95a1ad] hover:text-white">Contact Us</a></li>
+                <li><a href="#" className="text-sm text-th-muted hover:text-white">Help Center</a></li>
+                <li><a href="#" className="text-sm text-th-muted hover:text-white">Documentation</a></li>
+                <li><a href="#" className="text-sm text-th-muted hover:text-white">Community</a></li>
+                <li><a href="#" className="text-sm text-th-muted hover:text-white">Contact Us</a></li>
               </ul>
             </div>
             <div>
               <h3 className="font-semibold mb-4">Company</h3>
               <ul className="space-y-2">
-                <li><a href="#" className="text-sm text-[#95a1ad] hover:text-white">About</a></li>
-                <li><a href="#" className="text-sm text-[#95a1ad] hover:text-white">Blog</a></li>
-                <li><a href="#" className="text-sm text-[#95a1ad] hover:text-white">Careers</a></li>
-                <li><a href="#" className="text-sm text-[#95a1ad] hover:text-white">Legal</a></li>
+                <li><a href="#" className="text-sm text-th-muted hover:text-white">About</a></li>
+                <li><a href="#" className="text-sm text-th-muted hover:text-white">Blog</a></li>
+                <li><a href="#" className="text-sm text-th-muted hover:text-white">Careers</a></li>
+                <li><a href="#" className="text-sm text-th-muted hover:text-white">Legal</a></li>
               </ul>
             </div>
           </div>
-          <div className="pt-8 border-t border-[#2e3337] flex flex-col md:flex-row justify-between items-center">
-            <p className="text-sm text-[#95a1ad] mb-4 md:mb-0">
+          <div className="pt-8 border-t border-th-line flex flex-col md:flex-row justify-between items-center">
+            <p className="text-sm text-th-muted mb-4 md:mb-0">
               © {new Date().getFullYear()} {siteName}. All rights reserved.
             </p>
             <div className="flex gap-6">
-              <a href="#unavailable" className="text-sm text-[#95a1ad] hover:text-white">Terms</a>
-              <a href="#unavailable" className="text-sm text-[#95a1ad] hover:text-white">Privacy</a>
-              <a href="#unavailable" className="text-sm text-[#95a1ad] hover:text-white">Cookies</a>
+              <a href="#unavailable" className="text-sm text-th-muted hover:text-white">Terms</a>
+              <a href="#unavailable" className="text-sm text-th-muted hover:text-white">Privacy</a>
+              <a href="#unavailable" className="text-sm text-th-muted hover:text-white">Cookies</a>
             </div>
           </div>
         </div>
@@ -364,12 +364,12 @@ const NavDropdown = ({ title, items }) => {
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 mt-2 w-48 bg-[#15161a] border border-[#2e3337] rounded-md shadow-lg py-2 z-50">
+        <div className="absolute left-0 mt-2 w-48 bg-th-surface border border-th-line rounded-md shadow-lg py-2 z-50">
           {items.map((item, index) => (
             <a
               key={index}
               href={item.href}
-              className="block px-4 py-2 text-sm text-[#95a1ad] hover:bg-[#2e3337]/20 hover:text-white transition"
+              className="block px-4 py-2 text-sm text-th-muted hover:bg-th-line/20 hover:text-white transition"
             >
               {item.label}
             </a>
@@ -395,12 +395,12 @@ const MobileNavAccordion = ({ title, items }) => {
       </button>
 
       {isOpen && (
-        <div className="pl-4 border-l border-[#2e3337] mt-2 space-y-2">
+        <div className="pl-4 border-l border-th-line mt-2 space-y-2">
           {items.map((item, index) => (
             <a
               key={index}
               href={item.href}
-              className="block py-2 text-sm text-[#95a1ad] hover:text-white transition"
+              className="block py-2 text-sm text-th-muted hover:text-white transition"
             >
               {item.label}
             </a>
@@ -413,12 +413,12 @@ const MobileNavAccordion = ({ title, items }) => {
 
 // Feature Card Component
 const FeatureCard = ({ icon, title, description }) => (
-  <div className="p-6 rounded-lg border border-[#2e3337] transition-all hover:shadow-md">
-    <div className="p-3 rounded-full inline-block mb-4 bg-[#202229] border-white/5">
+  <div className="p-6 rounded-lg border border-th-line transition-all hover:shadow-md">
+    <div className="p-3 rounded-full inline-block mb-4 bg-th-raised border-white/5">
       {React.cloneElement(icon, { className: 'h-4 w-4' })}
     </div>
     <h3 className="text-xl font-semibold mb-2">{title}</h3>
-    <p className="text-[#95a1ad]">
+    <p className="text-th-muted">
       {description}
     </p>
   </div>
@@ -426,7 +426,7 @@ const FeatureCard = ({ icon, title, description }) => (
 
 // Pricing Card Component
 const PricingCard = ({ title, price, description, features, buttonText, popular }) => (
-  <div className={`p-6 rounded-lg relative ${popular ? 'border-2 border-white' : 'border border-[#2e3337]'} bg-[#15161a]`}>
+  <div className={`p-6 rounded-lg relative ${popular ? 'border-2 border-white' : 'border border-th-line'} bg-th-surface`}>
     {popular && (
       <div className="absolute top-0 right-0 transform translate-x-2 -translate-y-3 px-3 py-1 text-xs font-medium rounded-full bg-white text-black">
         Most Popular
@@ -436,9 +436,9 @@ const PricingCard = ({ title, price, description, features, buttonText, popular 
       <h3 className="text-xl font-semibold mb-2">{title}</h3>
       <div className="flex items-center justify-center">
         <span className="text-4xl font-bold">{price}</span>
-        <span className="text-[#95a1ad] ml-1">&nbsp;one-time</span>
+        <span className="text-th-muted ml-1">&nbsp;one-time</span>
       </div>
-      <p className="text-[#95a1ad] mt-2">
+      <p className="text-th-muted mt-2">
         {description}
       </p>
     </div>
@@ -452,7 +452,7 @@ const PricingCard = ({ title, price, description, features, buttonText, popular 
         </li>
       ))}
     </ul>
-    <button onClick={() => window.location.href = consoleUrl} className={`w-full py-3 rounded-lg transition active:scale-95 text-sm font-medium ${popular ? 'bg-white text-black hover:bg-white/90' : 'border border-[#2e3337] hover:bg-[#2e3337]/50'}`}>
+    <button onClick={() => window.location.href = consoleUrl} className={`w-full py-3 rounded-lg transition active:scale-95 text-sm font-medium ${popular ? 'bg-white text-black hover:bg-white/90' : 'border border-th-line hover:bg-th-line/50'}`}>
       {buttonText}
     </button>
   </div>
@@ -463,17 +463,17 @@ const FaqItem = ({ question, answer }) => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <div className="border border-[#2e3337] rounded-lg overflow-hidden">
+    <div className="border border-th-line rounded-lg overflow-hidden">
       <button
-        className={`w-full text-left p-4 flex justify-between items-center focus:outline-none ${isOpen ? 'bg-[#15161a]' : ''}`}
+        className={`w-full text-left p-4 flex justify-between items-center focus:outline-none ${isOpen ? 'bg-th-surface' : ''}`}
         onClick={() => setIsOpen(!isOpen)}
       >
         <span className="font-medium">{question}</span>
         <ChevronRight className={`h-5 w-5 transition-transform ${isOpen ? 'transform rotate-90' : ''}`} />
       </button>
       {isOpen && (
-        <div className="p-4 bg-[#101218] border-t border-[#2e3337]">
-          <p className="text-[#95a1ad]">{answer}</p>
+        <div className="p-4 bg-th-deep border-t border-th-line">
+          <p className="text-th-muted">{answer}</p>
         </div>
       )}
     </div>

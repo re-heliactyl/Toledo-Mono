@@ -145,7 +145,7 @@ export default function DailyRewardsPage() {
     return (
       <div className="p-6">
         <div className="flex items-center justify-center h-64">
-          <RefreshCw className="w-8 h-8 animate-spin text-[#95a1ad]" />
+          <RefreshCw className="w-8 h-8 animate-spin text-th-muted" />
         </div>
       </div>
     );
@@ -161,7 +161,7 @@ export default function DailyRewardsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Daily Rewards</h1>
-          <p className="text-[#95a1ad]">Claim rewards every day and build your streak for bigger bonuses</p>
+          <p className="text-th-muted">Claim rewards every day and build your streak for bigger bonuses</p>
         </div>
       </div>
 
@@ -181,13 +181,13 @@ export default function DailyRewardsPage() {
       )}
 
       {/* Tab navigation */}
-      <div className="border-b border-[#2e3337] overflow-x-auto">
+      <div className="border-b border-th-line overflow-x-auto">
         <div className="flex space-x-2 w-max pb-px">
           <button
             onClick={() => setActiveTab('claim')}
             className={`flex items-center gap-2 px-4 py-2 border-b-2 font-medium transition whitespace-nowrap ${activeTab === 'claim'
                 ? 'border-white text-white'
-                : 'border-transparent text-[#95a1ad] hover:text-white hover:border-white/20'
+                : 'border-transparent text-th-muted hover:text-white hover:border-white/20'
               }`}
           >
             <Gift className="w-4 h-4" />
@@ -197,7 +197,7 @@ export default function DailyRewardsPage() {
             onClick={() => setActiveTab('history')}
             className={`flex items-center gap-2 px-4 py-2 border-b-2 font-medium transition whitespace-nowrap ${activeTab === 'history'
                 ? 'border-white text-white'
-                : 'border-transparent text-[#95a1ad] hover:text-white hover:border-white/20'
+                : 'border-transparent text-th-muted hover:text-white hover:border-white/20'
               }`}
           >
             <History className="w-4 h-4" />
@@ -207,7 +207,7 @@ export default function DailyRewardsPage() {
             onClick={() => setActiveTab('leaderboard')}
             className={`flex items-center gap-2 px-4 py-2 border-b-2 font-medium transition whitespace-nowrap ${activeTab === 'leaderboard'
                 ? 'border-white text-white'
-                : 'border-transparent text-[#95a1ad] hover:text-white hover:border-white/20'
+                : 'border-transparent text-th-muted hover:text-white hover:border-white/20'
               }`}
           >
             <Trophy className="w-4 h-4" />
@@ -221,44 +221,44 @@ export default function DailyRewardsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Daily claim card */}
           <div className="lg:col-span-2 space-y-6">
-            <div className="border border-[#2e3337] rounded-lg bg-transparent">
-              <div className="p-4 pb-3 border-b border-[#2e3337]">
+            <div className="border border-th-line rounded-lg bg-transparent">
+              <div className="p-4 pb-3 border-b border-th-line">
                 <h3 className="font-normal text-lg">Daily Rewards</h3>
               </div>
               <div className="p-6">
                 {claimResult ? (
                   <div className="flex flex-col items-center justify-center text-center py-4 space-y-6">
-                    <div className="w-24 h-24 rounded-full bg-[#202229] border border-white/10 flex items-center justify-center">
+                    <div className="w-24 h-24 rounded-full bg-th-raised border border-white/10 flex items-center justify-center">
                       <Gift className="w-12 h-12 text-green-500" />
                     </div>
                     <div className="space-y-2">
                       <h3 className="text-xl font-medium">Reward Claimed!</h3>
                       <p className="text-2xl font-bold text-green-500">+{claimResult.reward} coins</p>
-                      <p className="text-sm text-[#95a1ad]">Current streak: {claimResult.streak} day{claimResult.streak !== 1 ? 's' : ''}</p>
+                      <p className="text-sm text-th-muted">Current streak: {claimResult.streak} day{claimResult.streak !== 1 ? 's' : ''}</p>
                     </div>
 
                     {claimResult.milestoneMessage && (
-                      <div className="bg-[#202229] p-4 rounded-lg border border-white/10 max-w-md">
+                      <div className="bg-th-raised p-4 rounded-lg border border-white/10 max-w-md">
                         <p className="text-yellow-400 font-medium">{claimResult.milestoneMessage}</p>
                       </div>
                     )}
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-md">
-                      <div className="bg-[#202229] p-3 rounded-lg border border-white/5 flex flex-col items-center">
-                        <p className="text-xs text-[#95a1ad]">Base</p>
+                      <div className="bg-th-raised p-3 rounded-lg border border-white/5 flex flex-col items-center">
+                        <p className="text-xs text-th-muted">Base</p>
                         <p className="font-medium">{claimResult.baseAmount}</p>
                       </div>
-                      <div className="bg-[#202229] p-3 rounded-lg border border-white/5 flex flex-col items-center">
-                        <p className="text-xs text-[#95a1ad]">Streak Bonus</p>
+                      <div className="bg-th-raised p-3 rounded-lg border border-white/5 flex flex-col items-center">
+                        <p className="text-xs text-th-muted">Streak Bonus</p>
                         <p className="font-medium">x{claimResult.multiplier.toFixed(1)}</p>
                       </div>
-                      <div className="bg-[#202229] p-3 rounded-lg border border-white/5 flex flex-col items-center">
-                        <p className="text-xs text-[#95a1ad]">Milestone</p>
+                      <div className="bg-th-raised p-3 rounded-lg border border-white/5 flex flex-col items-center">
+                        <p className="text-xs text-th-muted">Milestone</p>
                         <p className="font-medium">+{claimResult.milestoneBonus}</p>
                       </div>
                     </div>
 
-                    <div className="mt-4 text-sm text-[#95a1ad]">
+                    <div className="mt-4 text-sm text-th-muted">
                       <p>Come back tomorrow to continue your streak!</p>
                       {claimResult.streakProtectionRemaining > 0 && (
                         <p className="text-yellow-400 mt-1">
@@ -269,35 +269,35 @@ export default function DailyRewardsPage() {
                   </div>
                 ) : claimStatus?.canClaim ? (
                   <div className="flex flex-col items-center justify-center text-center py-4 space-y-6">
-                    <div className="w-24 h-24 rounded-full bg-[#202229] border border-white/10 flex items-center justify-center">
-                      <Gift className="w-12 h-12 text-[#95a1ad]" />
+                    <div className="w-24 h-24 rounded-full bg-th-raised border border-white/10 flex items-center justify-center">
+                      <Gift className="w-12 h-12 text-th-muted" />
                     </div>
                     <div className="space-y-2">
                       <h3 className="text-xl font-medium">Claim Your Daily Reward</h3>
-                      <p className="text-sm text-[#95a1ad]">
+                      <p className="text-sm text-th-muted">
                         {(claimStatus?.currentStreak ?? 0) > 0
                           ? `Current streak: ${claimStatus?.currentStreak ?? 0} day${(claimStatus?.currentStreak ?? 0) !== 1 ? 's' : ''}`
                           : 'Start your streak today!'}
                       </p>
                     </div>
 
-                    <div className="bg-[#202229] p-4 rounded-lg border border-white/10 max-w-md">
+                    <div className="bg-th-raised p-4 rounded-lg border border-white/10 max-w-md">
                       <div className="flex justify-between mb-2 gap-3">
-                        <span className="text-[#95a1ad]">Today's reward:</span>
+                        <span className="text-th-muted">Today's reward:</span>
                         <span className="font-medium">{claimStatus?.nextReward?.amount ?? 0} coins</span>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs mt-3">
-                        <div className="p-2 rounded bg-[#1a1c1e] flex flex-col items-center">
-                          <span className="text-[#95a1ad]">Base</span>
+                        <div className="p-2 rounded bg-th-panel flex flex-col items-center">
+                          <span className="text-th-muted">Base</span>
                           <span>{claimStatus?.nextReward?.baseAmount ?? 0}</span>
                         </div>
-                        <div className="p-2 rounded bg-[#1a1c1e] flex flex-col items-center">
-                          <span className="text-[#95a1ad]">Multiplier</span>
+                        <div className="p-2 rounded bg-th-panel flex flex-col items-center">
+                          <span className="text-th-muted">Multiplier</span>
                           <span>{claimStatus?.nextReward?.multiplier?.toFixed(1) ?? "1.0"}x</span>
                         </div>
-                        <div className="p-2 rounded bg-[#1a1c1e] flex flex-col items-center">
-                          <span className="text-[#95a1ad]">Milestone</span>
+                        <div className="p-2 rounded bg-th-panel flex flex-col items-center">
+                          <span className="text-th-muted">Milestone</span>
                           <span>+{claimStatus?.nextReward?.milestoneBonus ?? 0}</span>
                         </div>
                       </div>
@@ -340,22 +340,22 @@ export default function DailyRewardsPage() {
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center text-center py-4 space-y-6">
-                    <div className="w-24 h-24 rounded-full bg-[#202229] border border-white/10 flex items-center justify-center">
-                      <Clock className="w-12 h-12 text-[#95a1ad]" />
+                    <div className="w-24 h-24 rounded-full bg-th-raised border border-white/10 flex items-center justify-center">
+                      <Clock className="w-12 h-12 text-th-muted" />
                     </div>
                     <div className="space-y-2">
                       <h3 className="text-xl font-medium">Already Claimed Today</h3>
-                      <p className="text-sm text-[#95a1ad]">
+                      <p className="text-sm text-th-muted">
                         Current streak: {claimStatus?.currentStreak ?? 0} day{(claimStatus?.currentStreak ?? 0) !== 1 ? 's' : ''}
                       </p>
                     </div>
 
-                    <div className="bg-[#202229] p-4 rounded-lg border border-white/10 max-w-md">
-                      <p className="text-[#95a1ad] mb-2">Come back tomorrow to continue your streak</p>
+                    <div className="bg-th-raised p-4 rounded-lg border border-white/10 max-w-md">
+                      <p className="text-th-muted mb-2">Come back tomorrow to continue your streak</p>
                       <p className="font-medium">Next reward: {claimStatus?.nextReward?.amount ?? 0} coins</p>
                     </div>
 
-                    <div className="text-sm text-[#95a1ad]">
+                    <div className="text-sm text-th-muted">
                       <p>Last claimed: {formatDate(claimStatus.lastClaimTimestamp)}</p>
                     </div>
 
@@ -372,8 +372,8 @@ export default function DailyRewardsPage() {
             </div>
 
             {/* Upcoming rewards preview */}
-            <div className="border border-[#2e3337] rounded-lg bg-transparent">
-              <div className="p-4 pb-3 border-b border-[#2e3337]">
+            <div className="border border-th-line rounded-lg bg-transparent">
+              <div className="p-4 pb-3 border-b border-th-line">
                 <h3 className="font-normal text-lg">Upcoming Rewards</h3>
               </div>
               <div className="p-4">
@@ -407,12 +407,12 @@ export default function DailyRewardsPage() {
                         key={offset}
                         className={`border rounded-lg p-3 ${isMilestone
                             ? 'border-yellow-500/30 bg-yellow-500/5'
-                            : 'border-[#2e3337] bg-[#202229]'
+                            : 'border-th-line bg-th-raised'
                           }`}
                       >
                         <div className="flex justify-between items-center mb-2">
-                          <span className="text-xs text-[#95a1ad]">Day {futureStreak}</span>
-                          <span className="text-xs text-[#95a1ad]">{getDaysUntil(offset)}</span>
+                          <span className="text-xs text-th-muted">Day {futureStreak}</span>
+                          <span className="text-xs text-th-muted">{getDaysUntil(offset)}</span>
                         </div>
                         <div className="flex items-center justify-between">
                           <span className={isMilestone ? 'text-yellow-400 font-medium' : ''}>{amount} coins</span>
@@ -431,36 +431,36 @@ export default function DailyRewardsPage() {
 
           {/* Streak info sidebar */}
           <div className="lg:col-span-1 space-y-6">
-            <div className="border border-[#2e3337] rounded-lg bg-transparent">
-              <div className="p-4 pb-3 border-b border-[#2e3337]">
+            <div className="border border-th-line rounded-lg bg-transparent">
+              <div className="p-4 pb-3 border-b border-th-line">
                 <h3 className="font-normal text-lg">Your Streak Info</h3>
               </div>
               <div className="p-4 space-y-4">
-                <div className="flex flex-col items-center justify-center space-y-3 p-4 border border-[#2e3337] rounded-lg bg-[#202229]">
+                <div className="flex flex-col items-center justify-center space-y-3 p-4 border border-th-line rounded-lg bg-th-raised">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8 w-full">
                     <div className="flex flex-col items-center">
-                      <p className="text-[#95a1ad] text-xs">Current Streak</p>
+                      <p className="text-th-muted text-xs">Current Streak</p>
                       <p className="text-2xl font-bold">{claimStatus?.currentStreak || 0}</p>
-                      <p className="text-xs text-[#95a1ad]">days</p>
+                      <p className="text-xs text-th-muted">days</p>
                     </div>
                     <div className="flex flex-col items-center">
-                      <p className="text-[#95a1ad] text-xs">Longest Streak</p>
+                      <p className="text-th-muted text-xs">Longest Streak</p>
                       <p className="text-2xl font-bold">{claimStatus?.longestStreak || 0}</p>
-                      <p className="text-xs text-[#95a1ad]">days</p>
+                      <p className="text-xs text-th-muted">days</p>
                     </div>
                   </div>
 
-                  <div className="w-full border-t border-[#2e3337] pt-3 mt-2">
+                  <div className="w-full border-t border-th-line pt-3 mt-2">
                     <div className="flex justify-between text-sm">
-                      <span className="text-[#95a1ad]">Total Claims:</span>
+                      <span className="text-th-muted">Total Claims:</span>
                       <span>{claimStatus?.totalClaimed || 0}</span>
                     </div>
                     <div className="flex justify-between text-sm mt-1">
-                      <span className="text-[#95a1ad]">Total Earned:</span>
+                      <span className="text-th-muted">Total Earned:</span>
                       <span>{claimStatus?.totalCoinsEarned || 0} coins</span>
                     </div>
                     <div className="flex justify-between text-sm mt-1">
-                      <span className="text-[#95a1ad]">Last Claim:</span>
+                      <span className="text-th-muted">Last Claim:</span>
                       <span>{claimStatus?.lastClaimTimestamp ? new Date(claimStatus.lastClaimTimestamp).toLocaleDateString() : 'Never'}</span>
                     </div>
                   </div>
@@ -470,7 +470,7 @@ export default function DailyRewardsPage() {
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <h4 className="font-medium text-sm">Streak Protection</h4>
-                    <div className="px-2 py-1 rounded bg-[#202229] text-xs">
+                    <div className="px-2 py-1 rounded bg-th-raised text-xs">
                       {claimStatus?.streakProtection > 0
                         ? `${claimStatus.streakProtection} day${claimStatus.streakProtection !== 1 ? 's' : ''} active`
                         : 'None active'}
@@ -480,8 +480,8 @@ export default function DailyRewardsPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <button
                       className={`p-2 rounded text-xs flex flex-col items-center justify-center space-y-1 transition ${claimStatus?.streakProtection >= 1
-                          ? 'bg-[#202229] text-[#95a1ad] cursor-not-allowed'
-                          : 'border border-[#2e3337] hover:bg-[#202229]'
+                          ? 'bg-th-raised text-th-muted cursor-not-allowed'
+                          : 'border border-th-line hover:bg-th-raised'
                         }`}
                       onClick={() => setConfirmDialog({
                         type: 'protection',
@@ -493,14 +493,14 @@ export default function DailyRewardsPage() {
                     >
                       <Shield className="w-4 h-4 text-amber-700" />
                       <span>Bronze</span>
-                      <span className="text-[#95a1ad]">1 day</span>
+                      <span className="text-th-muted">1 day</span>
                       <span className="font-medium">100 coins</span>
                     </button>
 
                     <button
                       className={`p-2 rounded text-xs flex flex-col items-center justify-center space-y-1 transition ${claimStatus?.streakProtection >= 3
-                          ? 'bg-[#202229] text-[#95a1ad] cursor-not-allowed'
-                          : 'border border-[#2e3337] hover:bg-[#202229]'
+                          ? 'bg-th-raised text-th-muted cursor-not-allowed'
+                          : 'border border-th-line hover:bg-th-raised'
                         }`}
                       onClick={() => setConfirmDialog({
                         type: 'protection',
@@ -512,14 +512,14 @@ export default function DailyRewardsPage() {
                     >
                       <Shield className="w-4 h-4 text-gray-400" />
                       <span>Silver</span>
-                      <span className="text-[#95a1ad]">3 days</span>
+                      <span className="text-th-muted">3 days</span>
                       <span className="font-medium">250 coins</span>
                     </button>
 
                     <button
                       className={`p-2 rounded text-xs flex flex-col items-center justify-center space-y-1 transition ${claimStatus?.streakProtection >= 7
-                          ? 'bg-[#202229] text-[#95a1ad] cursor-not-allowed'
-                          : 'border border-[#2e3337] hover:bg-[#202229]'
+                          ? 'bg-th-raised text-th-muted cursor-not-allowed'
+                          : 'border border-th-line hover:bg-th-raised'
                         }`}
                       onClick={() => setConfirmDialog({
                         type: 'protection',
@@ -531,38 +531,38 @@ export default function DailyRewardsPage() {
                     >
                       <Shield className="w-4 h-4 text-yellow-400" />
                       <span>Gold</span>
-                      <span className="text-[#95a1ad]">7 days</span>
+                      <span className="text-th-muted">7 days</span>
                       <span className="font-medium">500 coins</span>
                     </button>
                   </div>
 
-                  <div className="text-xs text-[#95a1ad] mt-2">
+                  <div className="text-xs text-th-muted mt-2">
                     <p>Streak protection prevents your streak from resetting if you miss a day.</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="border border-[#2e3337] rounded-lg bg-transparent">
-              <div className="p-4 pb-3 border-b border-[#2e3337]">
+            <div className="border border-th-line rounded-lg bg-transparent">
+              <div className="p-4 pb-3 border-b border-th-line">
                 <h3 className="font-normal text-lg">How It Works</h3>
               </div>
               <div className="p-4 space-y-3">
                 <div className="flex items-start gap-2">
-                  <Gift className="w-4 h-4 text-[#95a1ad] mt-0.5 flex-shrink-0" />
-                  <p className="text-sm text-[#95a1ad]">Claim rewards every day to build your streak</p>
+                  <Gift className="w-4 h-4 text-th-muted mt-0.5 flex-shrink-0" />
+                  <p className="text-sm text-th-muted">Claim rewards every day to build your streak</p>
                 </div>
                 <div className="flex items-start gap-2">
-                  <Calendar className="w-4 h-4 text-[#95a1ad] mt-0.5 flex-shrink-0" />
-                  <p className="text-sm text-[#95a1ad]">Each consecutive day increases your streak multiplier</p>
+                  <Calendar className="w-4 h-4 text-th-muted mt-0.5 flex-shrink-0" />
+                  <p className="text-sm text-th-muted">Each consecutive day increases your streak multiplier</p>
                 </div>
                 <div className="flex items-start gap-2">
-                  <Trophy className="w-4 h-4 text-[#95a1ad] mt-0.5 flex-shrink-0" />
-                  <p className="text-sm text-[#95a1ad]">Reach milestone days (7, 14, 21, 28, 30) for bonus rewards</p>
+                  <Trophy className="w-4 h-4 text-th-muted mt-0.5 flex-shrink-0" />
+                  <p className="text-sm text-th-muted">Reach milestone days (7, 14, 21, 28, 30) for bonus rewards</p>
                 </div>
                 <div className="flex items-start gap-2">
-                  <Shield className="w-4 h-4 text-[#95a1ad] mt-0.5 flex-shrink-0" />
-                  <p className="text-sm text-[#95a1ad]">Purchase streak protection to prevent losing your streak if you miss a day</p>
+                  <Shield className="w-4 h-4 text-th-muted mt-0.5 flex-shrink-0" />
+                  <p className="text-sm text-th-muted">Purchase streak protection to prevent losing your streak if you miss a day</p>
                 </div>
               </div>
             </div>
@@ -572,21 +572,21 @@ export default function DailyRewardsPage() {
 
       {/* History Tab Content */}
       {activeTab === 'history' && (
-        <div className="border border-[#2e3337] rounded-lg bg-transparent">
-          <div className="p-4 pb-3 border-b border-[#2e3337]">
+        <div className="border border-th-line rounded-lg bg-transparent">
+          <div className="p-4 pb-3 border-b border-th-line">
             <h3 className="font-normal text-lg">Claim History</h3>
           </div>
           <div className="p-4">
             {loadingHistory ? (
               <div className="flex justify-center py-8">
-                <RefreshCw className="w-6 h-6 animate-spin text-[#95a1ad]" />
+                <RefreshCw className="w-6 h-6 animate-spin text-th-muted" />
               </div>
             ) : claimHistory && claimHistory.length > 0 ? (
               <div className="space-y-3">
                 {claimHistory.map((claim, index) => (
-                  <div key={index} className="flex items-center justify-between p-4 bg-[#202229] border border-[#2e3337] rounded-lg">
+                  <div key={index} className="flex items-center justify-between p-4 bg-th-raised border border-th-line rounded-lg">
                     <div className="flex items-center gap-4">
-                      <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[#1a1c1e] border border-white/5">
+                      <div className="flex items-center justify-center w-10 h-10 rounded-full bg-th-panel border border-white/5">
                         {claim.streakMaintained ? (
                           <Check className="w-5 h-5 text-green-500" />
                         ) : (
@@ -602,7 +602,7 @@ export default function DailyRewardsPage() {
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-[#95a1ad]">
+                        <p className="text-xs text-th-muted">
                           {new Date(claim.timestamp).toLocaleDateString()} at {new Date(claim.timestamp).toLocaleTimeString()}
                         </p>
                       </div>
@@ -610,7 +610,7 @@ export default function DailyRewardsPage() {
                     <div className="flex items-center gap-4">
                       <div className="text-right">
                         <p className="text-green-500 font-medium">+{claim.reward} coins</p>
-                        <p className="text-xs text-[#95a1ad]">
+                        <p className="text-xs text-th-muted">
                           x{claim.multiplier.toFixed(1)} multiplier
                         </p>
                       </div>
@@ -623,9 +623,9 @@ export default function DailyRewardsPage() {
               </div>
             ) : (
               <div className="text-center py-8">
-                <History className="w-8 h-8 text-[#95a1ad] mx-auto mb-2" />
-                <p className="text-[#95a1ad]">No claim history yet</p>
-                <p className="text-sm text-[#95a1ad] mt-1">Claim your first daily reward to start building history</p>
+                <History className="w-8 h-8 text-th-muted mx-auto mb-2" />
+                <p className="text-th-muted">No claim history yet</p>
+                <p className="text-sm text-th-muted mt-1">Claim your first daily reward to start building history</p>
               </div>
             )}
           </div>
@@ -634,18 +634,18 @@ export default function DailyRewardsPage() {
 
       {/* Leaderboard Tab Content */}
       {activeTab === 'leaderboard' && (
-        <div className="border border-[#2e3337] rounded-lg bg-transparent">
-          <div className="p-4 pb-3 border-b border-[#2e3337]">
+        <div className="border border-th-line rounded-lg bg-transparent">
+          <div className="p-4 pb-3 border-b border-th-line">
             <h3 className="font-normal text-lg">Streak Leaderboard</h3>
           </div>
           <div className="p-4">
             {loadingLeaderboard ? (
               <div className="flex justify-center py-8">
-                <RefreshCw className="w-6 h-6 animate-spin text-[#95a1ad]" />
+                <RefreshCw className="w-6 h-6 animate-spin text-th-muted" />
               </div>
             ) : leaderboard && leaderboard.length > 0 ? (
               <div className="space-y-1">
-                <div className="grid grid-cols-12 text-xs text-[#95a1ad] px-4 py-2">
+                <div className="grid grid-cols-12 text-xs text-th-muted px-4 py-2">
                   <div className="col-span-1">#</div>
                   <div className="col-span-5">User</div>
                   <div className="col-span-3 text-center">Current Streak</div>
@@ -655,7 +655,7 @@ export default function DailyRewardsPage() {
                 {leaderboard.map((entry, index) => (
                   <div
                     key={index}
-                    className={`grid grid-cols-12 p-4 rounded-lg items-center ${index < 3 ? 'bg-yellow-500/5 border border-yellow-500/20' : 'bg-[#202229] border border-[#2e3337]'
+                    className={`grid grid-cols-12 p-4 rounded-lg items-center ${index < 3 ? 'bg-yellow-500/5 border border-yellow-500/20' : 'bg-th-raised border border-th-line'
                       }`}
                   >
                     <div className="col-span-1 font-bold">
@@ -672,20 +672,20 @@ export default function DailyRewardsPage() {
                     <div className="col-span-5 font-medium">{entry.username}</div>
                     <div className="col-span-3 text-center">
                       <span className="font-medium">{entry.currentStreak}</span>
-                      <span className="text-xs text-[#95a1ad]"> days</span>
+                      <span className="text-xs text-th-muted"> days</span>
                     </div>
                     <div className="col-span-3 text-center">
                       <span className="font-medium">{entry.longestStreak}</span>
-                      <span className="text-xs text-[#95a1ad]"> days</span>
+                      <span className="text-xs text-th-muted"> days</span>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
               <div className="text-center py-8">
-                <Users className="w-8 h-8 text-[#95a1ad] mx-auto mb-2" />
-                <p className="text-[#95a1ad]">No leaderboard data yet</p>
-                <p className="text-sm text-[#95a1ad] mt-1">Be the first to start a streak!</p>
+                <Users className="w-8 h-8 text-th-muted mx-auto mb-2" />
+                <p className="text-th-muted">No leaderboard data yet</p>
+                <p className="text-sm text-th-muted mt-1">Be the first to start a streak!</p>
               </div>
             )}
           </div>
@@ -701,13 +701,13 @@ export default function DailyRewardsPage() {
             onClick={() => setConfirmDialog(null)}
           ></div>
           <div
-            className={`relative bg-[#202229] border border-white/5 rounded-lg w-full max-w-md p-6 transition-all duration-300 ${dialogAnimation}`}
+            className={`relative bg-th-raised border border-white/5 rounded-lg w-full max-w-md p-6 transition-all duration-300 ${dialogAnimation}`}
           >
             <div className="mb-4">
               <h2 className="text-lg font-medium">
                 {confirmDialog?.type === 'protection' ? 'Purchase Streak Protection' : 'Confirm Action'}
               </h2>
-              <p className="text-[#95a1ad] mt-1">
+              <p className="text-th-muted mt-1">
                 {confirmDialog?.type === 'protection'
                   ? `Are you sure you want to purchase ${confirmDialog.level} streak protection?`
                   : 'Are you sure you want to perform this action?'}
@@ -717,7 +717,7 @@ export default function DailyRewardsPage() {
             {confirmDialog?.type === 'protection' && (
               <div className="space-y-4 py-4">
                 <div className="flex items-center justify-center mb-4">
-                  <div className="w-16 h-16 rounded-full bg-[#1a1c1e] border border-white/5 flex items-center justify-center">
+                  <div className="w-16 h-16 rounded-full bg-th-panel border border-white/5 flex items-center justify-center">
                     <Shield className={`w-8 h-8 ${confirmDialog.level === 'bronze' ? 'text-amber-700' :
                         confirmDialog.level === 'silver' ? 'text-gray-400' :
                           'text-yellow-400'
@@ -727,21 +727,21 @@ export default function DailyRewardsPage() {
 
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#95a1ad]">Protection Level:</span>
+                    <span className="text-th-muted">Protection Level:</span>
                     <span className="capitalize">{confirmDialog.level}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#95a1ad]">Duration:</span>
+                    <span className="text-th-muted">Duration:</span>
                     <span>{confirmDialog.days} day{confirmDialog.days !== 1 ? 's' : ''}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#95a1ad]">Cost:</span>
+                    <span className="text-th-muted">Cost:</span>
                     <span>{confirmDialog.price} coins</span>
                   </div>
                 </div>
 
-                <div className="border-t border-[#2e3337] pt-4 mt-2">
-                  <p className="text-sm text-[#95a1ad]">
+                <div className="border-t border-th-line pt-4 mt-2">
+                  <p className="text-sm text-th-muted">
                     Streak protection allows you to miss days without losing your streak. It will be automatically used if you miss a day.
                   </p>
                 </div>
@@ -751,7 +751,7 @@ export default function DailyRewardsPage() {
             <div className="flex justify-end gap-3 mt-6">
               <button
                 onClick={() => setConfirmDialog(null)}
-                className="px-4 py-2 rounded-md border border-white/5 text-[#95a1ad] hover:text-white hover:bg-white/5 font-medium text-sm transition active:scale-95"
+                className="px-4 py-2 rounded-md border border-white/5 text-th-muted hover:text-white hover:bg-white/5 font-medium text-sm transition active:scale-95"
               >
                 Cancel
               </button>

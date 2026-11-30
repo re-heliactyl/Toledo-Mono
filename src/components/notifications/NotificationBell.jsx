@@ -76,11 +76,11 @@ export function NotificationBell({ side = "top", align = "end", className = "" }
         <button
           type="button"
           aria-label="Open notifications"
-          className={`relative inline-flex items-center justify-center h-10 w-10 rounded-xl border border-white/5 bg-[#191b20]/40 hover:bg-white/5 text-[#95a1ad] hover:text-white transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/20 ${className}`}
+          className={`relative inline-flex items-center justify-center h-10 w-10 rounded-xl border border-white/5 bg-th-panel-3/40 hover:bg-white/5 text-th-muted hover:text-white transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/20 ${className}`}
         >
           <Bell className="w-4 h-4" />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-[#08090c] animate-in fade-in zoom-in-75 duration-200">
+            <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-th-canvas animate-in fade-in zoom-in-75 duration-200">
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
@@ -91,7 +91,7 @@ export function NotificationBell({ side = "top", align = "end", className = "" }
         side={side}
         align={align}
         sideOffset={8}
-        className="w-80 sm:w-96 p-0 bg-[#202229] border border-white/5 shadow-2xl rounded-xl text-white overflow-hidden z-50"
+        className="w-80 sm:w-96 p-0 bg-th-raised border border-white/5 shadow-2xl rounded-xl text-white overflow-hidden z-50"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-white/5 bg-white/[0.02]">
@@ -122,7 +122,7 @@ export function NotificationBell({ side = "top", align = "end", className = "" }
         {/* Notification List */}
         <ScrollArea className="max-h-[360px]">
           {isLoading ? (
-            <div className="flex items-center justify-center py-10 text-xs text-[#95a1ad] gap-2">
+            <div className="flex items-center justify-center py-10 text-xs text-th-muted gap-2">
               <Loader2 className="w-4 h-4 animate-spin text-white/40" />
               <span>Loading notifications...</span>
             </div>
@@ -132,7 +132,7 @@ export function NotificationBell({ side = "top", align = "end", className = "" }
                 <Bell className="w-4 h-4 text-white/30" />
               </div>
               <p className="text-sm font-medium text-white/70">No notifications yet</p>
-              <p className="text-xs text-[#95a1ad] mt-0.5">We'll alert you when something happens.</p>
+              <p className="text-xs text-th-muted mt-0.5">We'll alert you when something happens.</p>
             </div>
           ) : (
             <div className="divide-y divide-white/5">
@@ -152,7 +152,7 @@ export function NotificationBell({ side = "top", align = "end", className = "" }
                       <p
                         className={`text-xs leading-snug break-words ${
                           item.read
-                            ? "text-[#95a1ad] font-normal"
+                            ? "text-th-muted font-normal"
                             : "text-white font-medium"
                         }`}
                       >

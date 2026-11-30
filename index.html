@@ -5,6 +5,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{{SITE_NAME}}</title>
+  <script>
+    // Apply the last resolved theme before first paint (ids mirror src/lib/themes.js).
+    (function () {
+      try {
+        var t = localStorage.getItem('toledo_theme');
+        if (t === 'toledo' || t === 'skyport') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
   <!--
     + ================================================================ +
 

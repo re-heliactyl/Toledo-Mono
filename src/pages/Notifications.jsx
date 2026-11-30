@@ -152,7 +152,7 @@ export default function Notifications() {
             <Bell className="w-6 h-6 text-white/80" />
             <span>Notifications History</span>
           </h1>
-          <p className="text-sm text-[#95a1ad] mt-1">
+          <p className="text-sm text-th-muted mt-1">
             Review security alerts, support updates, and account activity.
           </p>
         </div>
@@ -163,7 +163,7 @@ export default function Notifications() {
             type="button"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-white/5 bg-[#191b20]/60 hover:bg-white/5 text-[#95a1ad] hover:text-white transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-white/5 bg-th-panel-3/60 hover:bg-white/5 text-th-muted hover:text-white transition-all disabled:opacity-50"
             title="Refresh notifications"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-white" : ""}`} />
@@ -183,7 +183,7 @@ export default function Notifications() {
       </div>
 
       {/* Filter and stats toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[#191b20]/40 border border-white/5">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-th-panel-3/40 border border-white/5">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -194,7 +194,7 @@ export default function Notifications() {
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
               !unreadOnly
                 ? "bg-white/10 text-white shadow-xs"
-                : "text-[#95a1ad] hover:text-white hover:bg-white/5"
+                : "text-th-muted hover:text-white hover:bg-white/5"
             }`}
           >
             All notifications
@@ -208,7 +208,7 @@ export default function Notifications() {
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
               unreadOnly
                 ? "bg-white/10 text-white shadow-xs"
-                : "text-[#95a1ad] hover:text-white hover:bg-white/5"
+                : "text-th-muted hover:text-white hover:bg-white/5"
             }`}
           >
             <span>Unread only</span>
@@ -220,7 +220,7 @@ export default function Notifications() {
           </button>
         </div>
 
-        <div className="text-xs text-[#95a1ad]">
+        <div className="text-xs text-th-muted">
           Total: <span className="text-white font-medium">{pagination.total}</span>
         </div>
       </div>
@@ -228,19 +228,19 @@ export default function Notifications() {
       {/* Main List */}
       <div className="space-y-2">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 bg-[#191b20]/20 rounded-xl border border-white/5 text-[#95a1ad]">
+          <div className="flex flex-col items-center justify-center py-20 bg-th-panel-3/20 rounded-xl border border-white/5 text-th-muted">
             <RefreshCw className="w-6 h-6 animate-spin mb-3 text-white/40" />
             <p className="text-sm">Loading notification history...</p>
           </div>
         ) : notifications.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 px-4 text-center bg-[#191b20]/20 rounded-xl border border-white/5">
+          <div className="flex flex-col items-center justify-center py-20 px-4 text-center bg-th-panel-3/20 rounded-xl border border-white/5">
             <div className="h-12 w-12 rounded-full bg-white/[0.03] border border-white/5 flex items-center justify-center mb-3">
               <Inbox className="w-6 h-6 text-white/30" />
             </div>
             <h3 className="text-base font-semibold text-white">
               {unreadOnly ? "No unread notifications" : "No notifications yet"}
             </h3>
-            <p className="text-xs text-[#95a1ad] mt-1 max-w-sm">
+            <p className="text-xs text-th-muted mt-1 max-w-sm">
               {unreadOnly
                 ? "You are all caught up! Switch to all notifications to browse your past alerts."
                 : "When your servers, account security, or tickets require attention, you'll see them here."}
@@ -257,8 +257,8 @@ export default function Notifications() {
                 onClick={() => handleItemClick(item)}
                 className={`group relative flex items-start gap-4 p-4 rounded-xl border transition-all duration-200 cursor-pointer ${
                   item.read
-                    ? "bg-[#191b20]/20 border-white/5 hover:border-white/10 hover:bg-[#191b20]/40"
-                    : "bg-[#191b20]/50 border-white/10 hover:border-white/20 hover:bg-[#191b20]/70 shadow-xs"
+                    ? "bg-th-panel-3/20 border-white/5 hover:border-white/10 hover:bg-th-panel-3/40"
+                    : "bg-th-panel-3/50 border-white/10 hover:border-white/20 hover:bg-th-panel-3/70 shadow-xs"
                 }`}
               >
                 {/* Icon indicator */}
@@ -277,7 +277,7 @@ export default function Notifications() {
                   <div className="flex flex-wrap items-center gap-2">
                     <p
                       className={`text-sm leading-snug ${
-                        item.read ? "text-[#95a1ad] font-normal" : "text-white font-medium"
+                        item.read ? "text-th-muted font-normal" : "text-white font-medium"
                       }`}
                     >
                       {item.name}
@@ -355,7 +355,7 @@ export default function Notifications() {
       {/* Pagination */}
       {pagination.totalPages > 1 && (
         <div className="flex items-center justify-between pt-4 border-t border-white/5">
-          <p className="text-xs text-[#95a1ad]">
+          <p className="text-xs text-th-muted">
             Page <span className="text-white font-medium">{pagination.page}</span> of{" "}
             <span className="text-white font-medium">{pagination.totalPages}</span>
           </p>
@@ -365,7 +365,7 @@ export default function Notifications() {
               type="button"
               onClick={() => setPage((prev) => Math.max(1, prev - 1))}
               disabled={pagination.page <= 1 || isFetching}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium border border-white/5 bg-[#191b20]/60 hover:bg-white/5 text-[#95a1ad] hover:text-white transition-all disabled:opacity-40 disabled:pointer-events-none"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium border border-white/5 bg-th-panel-3/60 hover:bg-white/5 text-th-muted hover:text-white transition-all disabled:opacity-40 disabled:pointer-events-none"
             >
               Previous
             </button>
@@ -373,7 +373,7 @@ export default function Notifications() {
               type="button"
               onClick={() => setPage((prev) => Math.min(pagination.totalPages, prev + 1))}
               disabled={pagination.page >= pagination.totalPages || isFetching}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium border border-white/5 bg-[#191b20]/60 hover:bg-white/5 text-[#95a1ad] hover:text-white transition-all disabled:opacity-40 disabled:pointer-events-none"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium border border-white/5 bg-th-panel-3/60 hover:bg-white/5 text-th-muted hover:text-white transition-all disabled:opacity-40 disabled:pointer-events-none"
             >
               Next
             </button>

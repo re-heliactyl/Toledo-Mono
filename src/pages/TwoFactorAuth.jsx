@@ -127,19 +127,19 @@ const TwoFactorAuth = () => {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-6">
-        <RefreshCw className="w-6 h-6 animate-spin text-[#95a1ad]" />
+        <RefreshCw className="w-6 h-6 animate-spin text-th-muted" />
       </div>
     );
   }
 
   return (
-    <div className="border border-[#2e3337] rounded-lg bg-transparent">
-      <div className="p-4 pb-3 border-b border-[#2e3337]">
+    <div className="border border-th-line rounded-lg bg-transparent">
+      <div className="p-4 pb-3 border-b border-th-line">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-5 h-5" />
           <h3 className="font-normal text-lg">Two-Factor Authentication</h3>
         </div>
-        <p className="text-sm text-[#95a1ad] mt-1">
+        <p className="text-sm text-th-muted mt-1">
           Add an extra layer of security to your account by enabling 2FA
         </p>
       </div>
@@ -147,7 +147,7 @@ const TwoFactorAuth = () => {
       <div className="p-4 space-y-4">
         {!isEnabled && !isSettingUp && (
           <div className="flex flex-col space-y-4">
-            <p className="text-[#95a1ad]">
+            <p className="text-th-muted">
               Two-factor authentication adds an additional layer of security to your account by requiring a code from your phone in addition to your password.
             </p>
             <button
@@ -174,7 +174,7 @@ const TwoFactorAuth = () => {
               <div className="space-y-4 flex-1">
                 <div>
                   <h4 className="font-medium text-sm mb-1">Setup Instructions:</h4>
-                  <ol className="text-sm text-[#95a1ad] space-y-2 list-decimal pl-5">
+                  <ol className="text-sm text-th-muted space-y-2 list-decimal pl-5">
                     <li>Install an authenticator app (Google Authenticator, Authy, etc.)</li>
                     <li>Scan the QR code or enter the setup key manually</li>
                     <li>Enter the 6-digit code from your app below</li>
@@ -182,17 +182,17 @@ const TwoFactorAuth = () => {
                 </div>
 
                 <div>
-                  <p className="text-sm text-[#95a1ad] mb-1">Manual setup key:</p>
+                  <p className="text-sm text-th-muted mb-1">Manual setup key:</p>
                   <div className="flex items-center gap-2">
                     <input
                       value={setupData.secret}
                       readOnly
-                      className="flex-1 px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-sm font-mono focus:outline-none"
+                      className="flex-1 px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm font-mono focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => copyToClipboard(setupData.secret)}
-                      className="p-2 rounded-md border border-white/5 text-[#95a1ad] hover:text-white hover:bg-white/5 transition active:scale-95"
+                      className="p-2 rounded-md border border-white/5 text-th-muted hover:text-white hover:bg-white/5 transition active:scale-95"
                     >
                       <Copy className="h-4 w-4" />
                     </button>
@@ -200,14 +200,14 @@ const TwoFactorAuth = () => {
                 </div>
 
                 <div>
-                  <p className="text-sm text-[#95a1ad] mb-1">Verification code:</p>
+                  <p className="text-sm text-th-muted mb-1">Verification code:</p>
                   <input
                     type="text"
                     placeholder="Enter 6-digit code"
                     value={verificationCode}
                     onChange={(e) => setVerificationCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
                     maxLength={6}
-                    className="w-full px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-sm focus:outline-none"
+                    className="w-full px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none"
                   />
                 </div>
 
@@ -240,12 +240,12 @@ const TwoFactorAuth = () => {
           <div className="space-y-4">
             <div>
               <h4 className="font-medium mb-2">Backup Codes</h4>
-              <p className="text-sm text-[#95a1ad] mb-3">
+              <p className="text-sm text-th-muted mb-3">
                 Store these recovery codes in a safe place. If you lose your 2FA device, you can use one of these codes to regain access to your account.
                 <strong className="block mt-1 text-white">Each code can only be used once.</strong>
               </p>
 
-              <div className="bg-[#202229] border border-[#2e3337] rounded-lg p-4 mb-3">
+              <div className="bg-th-raised border border-th-line rounded-lg p-4 mb-3">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   {backupCodes.map((code, index) => (
                     <div key={code || `backup-code-${index + 1}`} className="font-mono text-sm">
@@ -258,14 +258,14 @@ const TwoFactorAuth = () => {
               <button
                 type="button"
                 onClick={copyBackupCodes}
-                className="px-4 py-2 bg-[#394047] text-white hover:bg-[#394047]/70 rounded-md font-medium text-sm transition active:scale-95 flex items-center gap-2"
+                className="px-4 py-2 bg-th-line-strong text-white hover:bg-th-line-strong/70 rounded-md font-medium text-sm transition active:scale-95 flex items-center gap-2"
               >
                 <Copy className="h-4 w-4" />
                 <span>Copy All Codes</span>
               </button>
             </div>
 
-            <div className="border-t border-[#2e3337] pt-4 mt-4">
+            <div className="border-t border-th-line pt-4 mt-4">
               <button
                 type="button"
                 onClick={() => {
@@ -289,13 +289,13 @@ const TwoFactorAuth = () => {
 
             <div className="pt-2">
               <div className="mb-3 max-w-md">
-                <p className="text-sm text-[#95a1ad] mb-1">Current password</p>
+                <p className="text-sm text-th-muted mb-1">Current password</p>
                 <input
                   type="password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="Enter your current password"
-                  className="w-full px-3 py-2 bg-[#394047] border border-white/5 rounded-md text-sm focus:outline-none"
+                  className="w-full px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none"
                 />
               </div>
               <button

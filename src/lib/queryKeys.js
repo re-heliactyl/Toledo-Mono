@@ -2,6 +2,8 @@ export const queryKeys = {
   // Global & User State
   state: ['state'],
   settings: ['settings'],
+  theme: () => ['theme'],
+  adminThemes: () => ['admin', 'themes'],
   user: {
     root: ['user'],
     profile: () => ['user', 'profile'],

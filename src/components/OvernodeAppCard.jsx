@@ -56,11 +56,11 @@ export default function OvernodeAppCard({ variant = "dashboard" }) {
   const isLanding = variant === "landing";
 
   return (
-    <div className={`border border-[#2e3337]/50 rounded-lg p-5 bg-[#15161a]/60 transition ${isLanding ? 'max-w-4xl mx-auto shadow-sm' : ''}`}>
+    <div className={`border border-th-line/50 rounded-lg p-5 bg-th-surface/60 transition ${isLanding ? 'max-w-4xl mx-auto shadow-sm' : ''}`}>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
         {/* Left side: Icon & Information */}
         <div className="flex items-start sm:items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-[#202229] border border-[#2e3337]/60 p-2 flex items-center justify-center flex-shrink-0">
+          <div className="w-12 h-12 rounded-lg bg-th-raised border border-th-line/60 p-2 flex items-center justify-center flex-shrink-0">
             <img
               src={appIconSrc}
               alt="Overnode Desktop"
@@ -71,11 +71,11 @@ export default function OvernodeAppCard({ variant = "dashboard" }) {
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
               <h3 className="text-base font-semibold text-white tracking-tight">Overnode Desktop</h3>
-              <span className="text-[11px] font-mono text-[#95a1ad] bg-[#202229] px-2 py-0.5 rounded border border-[#2e3337]/60">
+              <span className="text-[11px] font-mono text-th-muted bg-th-raised px-2 py-0.5 rounded border border-th-line/60">
                 v{latestVersion}
               </span>
             </div>
-            <p className="text-xs text-[#95a1ad] mt-1 leading-relaxed">
+            <p className="text-xs text-th-muted mt-1 leading-relaxed">
               Official desktop app to manage your servers with native performance and instant controls.
             </p>
           </div>
@@ -97,9 +97,9 @@ export default function OvernodeAppCard({ variant = "dashboard" }) {
               {/* Secondary: Windows (.msi) */}
               <a
                 href={winDownloadLink}
-                className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium bg-[#202229] text-white hover:bg-[#2e3337] border border-[#2e3337]/80 transition"
+                className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium bg-th-raised text-white hover:bg-th-line border border-th-line/80 transition"
               >
-                <WindowsIcon className="w-4 h-4 text-[#95a1ad]" />
+                <WindowsIcon className="w-4 h-4 text-th-muted" />
                 <span>Windows (.msi)</span>
               </a>
             </>
@@ -117,9 +117,9 @@ export default function OvernodeAppCard({ variant = "dashboard" }) {
               {/* Secondary: macOS (.dmg) */}
               <a
                 href={macDownloadLink}
-                className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium bg-[#202229] text-white hover:bg-[#2e3337] border border-[#2e3337]/80 transition"
+                className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium bg-th-raised text-white hover:bg-th-line border border-th-line/80 transition"
               >
-                <AppleIcon className="w-4 h-4 text-[#95a1ad]" />
+                <AppleIcon className="w-4 h-4 text-th-muted" />
                 <span>macOS (.dmg)</span>
               </a>
             </>
@@ -130,7 +130,7 @@ export default function OvernodeAppCard({ variant = "dashboard" }) {
             <button
               type="button"
               onClick={() => setShowNotes(!showNotes)}
-              className="text-[#95a1ad] hover:text-white px-2 py-2 text-xs flex items-center justify-center gap-1 transition"
+              className="text-th-muted hover:text-white px-2 py-2 text-xs flex items-center justify-center gap-1 transition"
               title="Toggle release notes"
             >
               <span>Notes</span>
@@ -142,12 +142,12 @@ export default function OvernodeAppCard({ variant = "dashboard" }) {
 
       {/* Expandable Release Notes */}
       {showNotes && appData?.releaseNotes && (
-        <div className="mt-4 pt-3 border-t border-[#2e3337]/50">
+        <div className="mt-4 pt-3 border-t border-th-line/50">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs font-medium text-white">Release Notes:</span>
-            <span className="text-[10px] text-[#95a1ad] font-mono">macOS (.dmg) & Windows (.msi)</span>
+            <span className="text-[10px] text-th-muted font-mono">macOS (.dmg) & Windows (.msi)</span>
           </div>
-          <div className="bg-[#101218] border border-[#2e3337]/40 rounded p-3 text-[#95a1ad] font-mono text-[11px] leading-relaxed whitespace-pre-wrap max-h-36 overflow-y-auto">
+          <div className="bg-th-deep border border-th-line/40 rounded p-3 text-th-muted font-mono text-[11px] leading-relaxed whitespace-pre-wrap max-h-36 overflow-y-auto">
             {appData.releaseNotes}
           </div>
         </div>

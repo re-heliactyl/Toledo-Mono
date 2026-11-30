@@ -90,7 +90,7 @@ const ResourceChart = ({ data, dataKey, color, label, unit = "", domain }) => (
           content={({ active, payload }) => {
             if (active && payload?.[0]) {
               return (
-                <div className="bg-[#202229] border border-neutral-800 p-2 rounded-lg shadow-lg">
+                <div className="bg-th-raised border border-neutral-800 p-2 rounded-lg shadow-lg">
                   <p className="text-sm text-neutral-300">
                     {`${label}: ${payload[0].value.toFixed(1)}${unit}`}
                   </p>
@@ -178,7 +178,7 @@ const NetworkChart = ({ data }) => (
           content={({ active, payload }) => {
             if (active && payload?.length) {
               return (
-                <div className="bg-[#202229] border border-neutral-800 p-2 rounded-lg shadow-lg">
+                <div className="bg-th-raised border border-neutral-800 p-2 rounded-lg shadow-lg">
                   <p className="text-sm text-neutral-300">
                     {`↑ Upload: ${formatNetworkSpeed(payload[0].value)}`}
                   </p>
@@ -1232,7 +1232,7 @@ export default function ConsolePage() {
         </Card>
       </div>
 
-      {showRenewalCard ? <Card className="overflow-hidden border-neutral-800 bg-gradient-to-br from-[#111111] via-[#111111] to-[#171717]">
+      {showRenewalCard ? <Card className="overflow-hidden border-neutral-800 bg-gradient-to-br from-th-card via-th-card to-[#171717]">
         <CardHeader className="pb-4">
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div className="space-y-1">
