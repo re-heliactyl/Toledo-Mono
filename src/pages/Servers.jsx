@@ -935,7 +935,7 @@ export default function ServersPage() {
       case 'auth success':
         socketsRef.current[serverId].send(JSON.stringify({
           event: 'send stats',
-          args: [null]
+          args: []
         }));
         break;
 

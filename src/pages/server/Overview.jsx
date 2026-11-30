@@ -471,8 +471,8 @@ export default function ConsolePage() {
 
       switch (message.event) {
         case 'auth success':
-          socketRef.current?.send(JSON.stringify({ event: 'send logs', args: [null] }));
-          socketRef.current?.send(JSON.stringify({ event: 'send stats', args: [null] }));
+          socketRef.current?.send(JSON.stringify({ event: 'send logs', args: [] }));
+          socketRef.current?.send(JSON.stringify({ event: 'send stats', args: [] }));
           break;
 
         case 'console output':
