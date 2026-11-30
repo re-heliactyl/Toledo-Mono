@@ -28,6 +28,7 @@ import {
   Loader2,
   PowerOff,
   RefreshCw,
+  RotateCcw,
   Save,
   Settings,
   Terminal,
@@ -62,11 +63,6 @@ const SettingsPage = () => {
     queryFn: async () => {
       const { data } = await axios.get(`/api/v5/server/${id}`);
       setServerName(data.attributes.name);
-      setEditedStartup(prev => ({
-        ...prev,
-        command: data.attributes.invocation || '',
-        image: data.attributes.docker_image || ''
-      }));
       return data;
     }
   });
@@ -82,6 +78,21 @@ const SettingsPage = () => {
     }
   });
 
+  const rawStartupCommand = startupData?.meta?.raw_startup_command || '';
+  const currentStartupCommand =
+    startupData?.meta?.startup_command ?? serverData?.attributes?.invocation ?? '';
+  const currentDockerImage = serverData?.attributes?.docker_image || '';
+  const hasStartupOverride = Boolean(
+    startupData?.meta?.startup_command_override ?? serverData?.attributes?.startup_command_override
+  );
+
+  useEffect(() => {
+    setEditedStartup({
+      command: currentStartupCommand,
+      image: currentDockerImage,
+    });
+  }, [currentStartupCommand, currentDockerImage]);
+
   // Update variables mutation
   const updateVariables = useMutation({
     mutationFn: async (variables) => {
@@ -91,7 +102,7 @@ const SettingsPage = () => {
       await Promise.all(updates);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['server', id, 'startup']);
+      queryClient.invalidateQueries({ queryKey: queryKeys.servers.startup(id) });
       toast({ title: "Success", description: "Variables updated successfully" });
       setEditedVariables({});
     },
@@ -362,25 +373,36 @@ const SettingsPage = () => {
     );
   };
 
-  // Update Docker image mutation via Skyport Client API
+  // Update startup command and/or Cargo Docker image
   const updateStartup = useMutation({
     mutationFn: async (config) => {
-      if (config.docker_image) {
-        await axios.patch(`/api/server/${id}/docker-image`, {
-          docker_image: config.docker_image,
-        });
+      const requests = [];
+      if (config.updateCommand) {
+        requests.push(
+          axios.patch(`/api/server/${id}/startup-command`, {
+            startup_command: config.startup_command,
+          }),
+        );
       }
+      if (config.updateImage) {
+        requests.push(
+          axios.patch(`/api/server/${id}/docker-image`, {
+            docker_image: config.docker_image,
+          }),
+        );
+      }
+      await Promise.all(requests);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['server', id]);
-      queryClient.invalidateQueries(['server', id, 'startup']);
+      queryClient.invalidateQueries({ queryKey: queryKeys.servers.detail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.servers.startup(id) });
       toast({
         title: "Success",
-        description: "Docker image updated successfully. Restart your server to apply the change.",
+        description: "Startup configuration updated successfully. Restart your server to apply the change.",
       });
     },
     onError: (error) => {
-      showApiErrorToast(toast, error, 'Failed to update Docker image');
+      showApiErrorToast(toast, error, 'Failed to update startup configuration');
     }
   });
 
@@ -418,7 +440,7 @@ const SettingsPage = () => {
       await axios.post(`/api/server/${id}/rename`, { name });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['server', id]);
+      queryClient.invalidateQueries({ queryKey: queryKeys.servers.detail(id) });
       toast({ title: "Success", description: "Server renamed successfully" });
     },
     onError: (error) => {
@@ -452,9 +474,26 @@ const SettingsPage = () => {
     }
   };
 
+  const trimmedEditedCommand = editedStartup.command.trim();
+  const trimmedCurrentCommand = currentStartupCommand.trim();
+  const hasCommandChanges =
+    isOwner &&
+    (trimmedEditedCommand !== trimmedCurrentCommand ||
+      (hasStartupOverride && trimmedEditedCommand === rawStartupCommand.trim()));
+  const hasImageChanges =
+    isOwner && Boolean(editedStartup.image) && editedStartup.image !== currentDockerImage;
+  const hasStartupChanges = hasCommandChanges || hasImageChanges;
+
   const handleSaveStartup = () => {
-    if (!editedStartup.image) return;
+    if (!hasStartupChanges) return;
+    const isResetToDefault =
+      trimmedEditedCommand.length === 0 ||
+      (rawStartupCommand.trim().length > 0 && trimmedEditedCommand === rawStartupCommand.trim());
+
     updateStartup.mutate({
+      updateCommand: hasCommandChanges,
+      startup_command: isResetToDefault ? null : trimmedEditedCommand,
+      updateImage: hasImageChanges,
       docker_image: editedStartup.image,
     });
   };
@@ -471,9 +510,6 @@ const SettingsPage = () => {
       deleteServer.mutate();
     }
   };
-
-  const hasStartupChanges =
-    Boolean(editedStartup.image) && editedStartup.image !== server?.docker_image;
 
   return (
     <div className="space-y-6 p-6">
@@ -617,15 +653,42 @@ const SettingsPage = () => {
             <CardContent>
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Startup Command</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="startup-command">Startup Command</Label>
+                    {isOwner &&
+                      rawStartupCommand &&
+                      (editedStartup.command !== rawStartupCommand || hasStartupOverride) && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs text-neutral-400 hover:text-white"
+                          onClick={() =>
+                            setEditedStartup((prev) => ({ ...prev, command: rawStartupCommand }))
+                          }
+                          disabled={updateStartup.isPending}
+                        >
+                          <RotateCcw className="w-3.5 h-3.5 mr-1" />
+                          Reset to Default
+                        </Button>
+                      )}
+                  </div>
                   <Input
+                    id="startup-command"
                     value={editedStartup.command}
-                    readOnly
-                    className="opacity-75 cursor-not-allowed font-mono text-xs"
-                    placeholder="Managed by Skyport Cargo"
+                    onChange={(e) =>
+                      setEditedStartup((prev) => ({ ...prev, command: e.target.value }))
+                    }
+                    readOnly={!isOwner}
+                    disabled={!isOwner}
+                    maxLength={1000}
+                    className={`font-mono text-xs ${!isOwner ? 'opacity-75 cursor-not-allowed' : ''}`}
+                    placeholder={rawStartupCommand || 'Enter startup command'}
                   />
                   <p className="text-xs text-neutral-500">
-                    Startup commands are governed by the server&apos;s Skyport Cargo template.
+                    {isOwner
+                      ? 'Customize the startup command for this server. Leave empty or reset to restore the Cargo template default.'
+                      : 'Only the server owner can modify the startup command.'}
                   </p>
                 </div>
 
@@ -634,6 +697,7 @@ const SettingsPage = () => {
                   <Select
                     value={editedStartup.image}
                     onValueChange={(value) => setEditedStartup(prev => ({ ...prev, image: value }))}
+                    disabled={!isOwner}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select Docker image" />
