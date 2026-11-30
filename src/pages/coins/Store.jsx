@@ -232,10 +232,11 @@ export default function StorePage() {
   };
 
   const subscriptionDays = bundleStatus?.subscriptionDays ?? 30;
+  const BUNDLE_FALLBACK_PRICES = { auto_renew: 2.99, upgraded_pack: 3.99, god_pack: 5.49 };
 
   // Price of a bundle after the applied promo code, or the best automatic promotion.
-  const getBundlePricing = (type, fallback) => {
-    const price = bundleStatus?.prices?.[type] ?? fallback;
+  const getBundlePricing = (type) => {
+    const price = bundleStatus?.prices?.[type] ?? BUNDLE_FALLBACK_PRICES[type] ?? 0;
     const auto = promotionsData?.bundles?.[type];
     const autoPrice = auto ? auto.finalPrice : price;
     const fromCode = appliedPromo?.pricing?.[type];
@@ -253,7 +254,7 @@ export default function StorePage() {
       setError('');
       setSuccess('');
 
-      const { code } = getBundlePricing(type, 0);
+      const { code } = getBundlePricing(type);
       const response = await axios.post('/api/bundles/create-checkout', code ? { type, discount_code: code } : { type });
 
       // Redirect to Stripe Checkout
@@ -553,7 +554,7 @@ export default function StorePage() {
                 </div>
               </div>
               <div className="p-4 pb-3 space-y-4 flex-1">
-                <DiscountedPrice {...getBundlePricing('auto_renew', 2.99)} suffix={` / ${subscriptionDays} days`} />
+                <DiscountedPrice {...getBundlePricing('auto_renew')} suffix={` / ${subscriptionDays} days`} />
                 <p className="text-sm text-th-muted">
                   Never worry about renewing your servers again. Your servers will be automatically renewed for the entire subscription period.
                 </p>
@@ -609,7 +610,7 @@ export default function StorePage() {
                 </div>
               </div>
               <div className="p-4 pb-3 space-y-4 flex-1">
-                <DiscountedPrice {...getBundlePricing('upgraded_pack', 3.99)} suffix={` / ${subscriptionDays} days`} />
+                <DiscountedPrice {...getBundlePricing('upgraded_pack')} suffix={` / ${subscriptionDays} days`} />
                 <p className="text-sm text-th-muted">
                   Boost your experience with 1.5x multipliers on AFK earnings and increased resource limits.
                 </p>
@@ -668,7 +669,7 @@ export default function StorePage() {
                 </div>
               </div>
               <div className="p-4 pb-3 space-y-4 flex-1">
-                <DiscountedPrice {...getBundlePricing('god_pack', 5.49)} suffix={` / ${subscriptionDays} days`} />
+                <DiscountedPrice {...getBundlePricing('god_pack')} suffix={` / ${subscriptionDays} days`} />
                 <p className="text-sm text-th-muted">
                   The ultimate package. Everything from Auto Renew and Upgraded Pack, plus exclusive custom games, dedicated high-performance nodes, and full app customization.
                 </p>

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import { applyTheme, getCachedTheme, DEFAULT_THEME_ID } from '@/lib/themes';
+import { applyTheme, getCachedTheme, DEFAULT_THEME_ID, THEME_STORAGE_KEY } from '@/lib/themes';
 import { queryKeys } from '@/lib/queryKeys';
 
 const ThemeContext = createContext(null);
@@ -47,7 +47,7 @@ export function ThemeProvider({ children }) {
 
   const resetSession = useCallback(() => {
     try {
-      localStorage.removeItem(CACHE_KEY);
+      localStorage.removeItem(THEME_STORAGE_KEY);
     } catch {
       // Ignore storage failures
     }

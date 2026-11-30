@@ -4,7 +4,7 @@ Toledo (Heliactyl Next) is a universal, public Skyport Panel dashboard for the b
 
 ## When this applies
 
-- Designing, developing, or refactoring features in `` or `../../server-toledo/`.
+- Designing, developing, or refactoring features in `src/` (`Toledo-Mono`) or the sibling `Toledo` backend repository.
 - Writing API endpoints, configuration schemas, default values, and documentation.
 - Managing branding, third-party integrations, and ecosystem clients.
 

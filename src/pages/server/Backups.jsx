@@ -76,11 +76,7 @@ const BackupsPage = () => {
     const backupKey = getBackupKey(backup);
     try {
       await axios.delete(`/api/server/${id}/backups/${backupKey}`);
-      setBackups((prev) => {
-        const next = prev.filter((b) => getBackupKey(b) !== backupKey);
-        setBackupCount(next.length);
-        return next;
-      });
+      await fetchBackups({ silent: true });
       toast({
         title: "Success",
         description: "Backup deleted successfully.",

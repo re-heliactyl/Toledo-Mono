@@ -976,12 +976,16 @@ export default function ServersPage() {
         break;
       }
 
-      case 'status':
-        setServerStatus(prev => ({
-          ...prev,
-          [serverId]: message.args?.[0]
-        }));
+      case 'status': {
+        const newState = message.args?.[0];
+        if (newState) {
+          setServerStatus(prev => ({
+            ...prev,
+            [serverId]: newState
+          }));
+        }
         break;
+      }
     }
   };
 

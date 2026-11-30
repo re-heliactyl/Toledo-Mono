@@ -22,9 +22,14 @@ export function usePromotions() {
 function formatEnd(iso) {
   if (!iso) return null;
   const date = new Date(iso);
-  const days = Math.ceil((date.getTime() - Date.now()) / 86400000);
-  if (days <= 1) return 'Ends today';
-  if (days <= 7) return `Ends in ${days} days`;
+  if (Number.isNaN(date.getTime())) return null;
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const endStart = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const calendarDays = Math.round((endStart.getTime() - todayStart.getTime()) / 86400000);
+  if (calendarDays <= 0) return 'Ends today';
+  if (calendarDays === 1) return 'Ends tomorrow';
+  if (calendarDays <= 7) return `Ends in ${calendarDays} days`;
   return `Until ${date.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })}`;
 }
 

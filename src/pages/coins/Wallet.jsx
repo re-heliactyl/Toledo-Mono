@@ -36,6 +36,7 @@ import StakingPage from './Staking';
 import { PromoCodeInput } from '@/components/Promotions';
 
 const SESSION_TOS_KEY = 'ov_tos_accepted';
+const COIN_PROMO_STORAGE_KEY = 'toledo_coin_promo_code';
 
 function TosModal({ open, onAccept, onCancel }) {
   const [checked, setChecked] = useState(false);
@@ -153,6 +154,46 @@ export default function WalletPage() {
   const [topupRemainingOpen, setTopupRemainingOpen] = useState(false);
   const [topupRemainingData, setTopupRemainingData] = useState({ packageId: null, priceEur: 0, remainingAmount: 0 });
   const [coinPromo, setCoinPromo] = useState(null);
+
+  const handleCoinPromoApplied = (promo) => {
+    setCoinPromo(promo);
+    try {
+      const code = promo?.discount?.code;
+      if (code) {
+        sessionStorage.setItem(COIN_PROMO_STORAGE_KEY, code);
+      } else {
+        sessionStorage.removeItem(COIN_PROMO_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  useEffect(() => {
+    let savedCode = null;
+    try {
+      savedCode = sessionStorage.getItem(COIN_PROMO_STORAGE_KEY);
+    } catch {
+      savedCode = null;
+    }
+    if (!savedCode) return;
+
+    let cancelled = false;
+    axios.post('/api/v5/discounts/quote', { code: savedCode })
+      .then(({ data }) => {
+        if (!cancelled && data?.discount?.code) {
+          setCoinPromo(data);
+        }
+      })
+      .catch(() => {
+        try {
+          sessionStorage.removeItem(COIN_PROMO_STORAGE_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   // Transfer State
   const [isSendOpen, setIsSendOpen] = useState(false);
@@ -419,7 +460,7 @@ export default function WalletPage() {
         ...(coinPromoCode ? { discount_code: coinPromoCode } : {})
       });
 
-      setCoinPromo(null);
+      handleCoinPromoApplied(null);
       setSuccess('Coins purchased successfully!');
       queryClient.invalidateQueries(['billingInfo']);
       queryClient.invalidateQueries(['transactions']);
@@ -708,7 +749,7 @@ export default function WalletPage() {
             </div>
             <div className="p-4">
               <div className="grid grid-cols-1 gap-3">
-                <PromoCodeInput applied={coinPromo} onApplied={setCoinPromo} compact />
+                <PromoCodeInput applied={coinPromo} onApplied={handleCoinPromoApplied} compact />
                 {coinPromo && !coinPromo.pricing?.coins && (
                   <p className="text-xs text-yellow-500/80">This code does not apply to coin packages.</p>
                 )}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import axios from 'axios';
 import {
@@ -138,7 +138,7 @@ function InvoicesTab() {
     return () => clearTimeout(id);
   }, [search]);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['admin_billing_invoices', page, debounced],
     queryFn: async () => (await axios.get('/api/admin/billing/invoices', { params: { page, perPage, search: debounced || undefined } })).data,
     placeholderData: keepPreviousData,
@@ -182,6 +182,10 @@ function InvoicesTab() {
                   ))}
                 </TableRow>
               ))
+            ) : isError ? (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-10 text-red-400">Failed to load invoices</TableCell>
+              </TableRow>
             ) : invoices.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="text-center py-10 text-th-muted">No invoices found</TableCell>
@@ -500,10 +504,12 @@ function SegmentedControl({ value, onChange, options }) {
 function CreateDiscountDialog({ open, onOpenChange }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState('');
+  const dialogSessionRef = useRef(0);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   useEffect(() => {
+    dialogSessionRef.current += 1;
     if (open) { setForm(EMPTY_FORM); setError(''); }
   }, [open]);
 
@@ -517,18 +523,21 @@ function CreateDiscountDialog({ open, onOpenChange }) {
   const stripeEligible = form.mode === 'code' && !form.newUsersOnly && form.targets.some((t) => t !== 'coins');
 
   const create = useMutation({
-    mutationFn: (payload) => axios.post('/api/admin/billing/discounts', payload),
-    onSuccess: ({ data }) => {
+    mutationFn: ({ payload }) => axios.post('/api/admin/billing/discounts', payload),
+    onSuccess: ({ data }, variables) => {
       queryClient.invalidateQueries({ queryKey: ['admin_billing_discounts'] });
       queryClient.invalidateQueries({ queryKey: ['admin_billing_overview'] });
       if (data?.stripeSyncError) {
         toast({ variant: 'destructive', title: 'Discount created, Stripe not updated', description: `The code works on the dashboard but not on the Stripe page yet: ${data.stripeSyncError}` });
       } else {
-        toast({ title: 'Discount created', description: form.mode === 'code' ? `Code ${form.code.toUpperCase()} is now live.` : 'The promotion is applied automatically.' });
+        toast({ title: 'Discount created', description: form.mode === 'code' ? `Code ${variables.payload.code || ''} is now live.`.replace('  ', ' ') : 'The promotion is applied automatically.' });
       }
-      onOpenChange(false);
+      if (variables.session === dialogSessionRef.current) {
+        onOpenChange(false);
+      }
     },
-    onError: (err) => {
+    onError: (err, variables) => {
+      if (variables.session !== dialogSessionRef.current) return;
       const data = err.response?.data;
       setError(data?.details?.[0]?.message || data?.error || 'Failed to create discount');
     },
@@ -537,24 +546,29 @@ function CreateDiscountDialog({ open, onOpenChange }) {
   const submit = (e) => {
     e.preventDefault();
     setError('');
-    const value = parseFloat(String(form.value).replace(',', '.'));
+    const rawValue = String(form.value ?? '').trim().replace(',', '.');
     if (!form.name.trim()) return setError('Give the discount a name');
     if (form.mode === 'code' && form.code.trim().length < 3) return setError('Promo code must be at least 3 characters');
-    if (!(value > 0)) return setError('Enter a discount value greater than 0');
+    if (!/^\d+(?:\.\d+)?$/.test(rawValue)) return setError('Enter a valid numeric discount value');
+    const value = Number(rawValue);
+    if (!Number.isFinite(value) || value <= 0) return setError('Enter a discount value greater than 0');
     if (form.type === 'percent' && value > 100) return setError('A percentage cannot exceed 100');
     if (form.targets.length === 0) return setError('Select at least one product');
     create.mutate({
-      name: form.name.trim(),
-      description: form.description.trim() || null,
-      code: form.mode === 'code' ? form.code.trim().toUpperCase() : null,
-      type: form.type,
-      value,
-      targets: form.targets,
-      maxUses: form.maxUses ? parseInt(form.maxUses, 10) : null,
-      newUsersOnly: form.newUsersOnly,
-      showPublicly: form.showPublicly,
-      stripeCheckout: stripeEligible && form.stripeCheckout,
-      expiresAt: form.expiresAt ? new Date(form.expiresAt).toISOString() : null,
+      session: dialogSessionRef.current,
+      payload: {
+        name: form.name.trim(),
+        description: form.description.trim() || null,
+        code: form.mode === 'code' ? form.code.trim().toUpperCase() : null,
+        type: form.type,
+        value,
+        targets: form.targets,
+        maxUses: form.maxUses ? parseInt(form.maxUses, 10) : null,
+        newUsersOnly: form.newUsersOnly,
+        showPublicly: form.showPublicly,
+        stripeCheckout: stripeEligible && form.stripeCheckout,
+        expiresAt: form.expiresAt ? new Date(form.expiresAt).toISOString() : null,
+      },
     });
   };
 

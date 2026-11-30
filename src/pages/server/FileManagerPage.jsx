@@ -611,6 +611,14 @@ const FileManagerPage = () => {
   };
 
   const handleFileUpload = useCallback(async (filesToUpload) => {
+    if (uploadXhrRef.current) {
+      toast({
+        title: 'Upload in progress',
+        description: 'Please wait for the current upload to finish.',
+      });
+      return;
+    }
+
     const files = Array.isArray(filesToUpload) ? filesToUpload : Array.from(filesToUpload);
     if (files.length === 0) return;
 
@@ -655,7 +663,7 @@ const FileManagerPage = () => {
           };
 
           xhr.onload = () => {
-            uploadXhrRef.current = null;
+            if (uploadXhrRef.current === xhr) uploadXhrRef.current = null;
             if (xhr.status >= 200 && xhr.status < 300) {
               resolve();
               return;
@@ -676,13 +684,15 @@ const FileManagerPage = () => {
           };
 
           xhr.onerror = () => {
-            uploadXhrRef.current = null;
+            if (uploadXhrRef.current === xhr) uploadXhrRef.current = null;
             reject(new Error(`Upload failed for ${formatBytes(totalUploadSize)}. Please check your network connection and try again.`));
           };
 
           xhr.onabort = () => {
-            uploadXhrRef.current = null;
-            reject(new Error('Upload cancelled'));
+            if (uploadXhrRef.current === xhr) uploadXhrRef.current = null;
+            const cancelled = new Error('Upload cancelled');
+            cancelled.isCancel = true;
+            reject(cancelled);
           };
 
           xhr.send(formData);
@@ -698,7 +708,9 @@ const FileManagerPage = () => {
       setUploadProgress(0);
       setUploadingFiles([]);
     } catch (err) {
-      handleError(err);
+      if (!err?.isCancel) {
+        handleError(err);
+      }
       setUploadProgress(0);
       setShowUploadDialog(false);
       setUploadingFiles([]);

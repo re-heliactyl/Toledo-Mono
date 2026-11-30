@@ -611,7 +611,7 @@ function ThemeSettings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.adminThemes(),
     queryFn: async () => {
       const response = await axios.get('/api/admin/themes');
@@ -659,6 +659,14 @@ function ThemeSettings() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        {isError ? (
+          <div className="flex items-center justify-between gap-3 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+            <span>Failed to load theme settings.</span>
+            <Button type="button" size="sm" variant="outline" onClick={() => refetch()}>
+              Retry
+            </Button>
+          </div>
+        ) : null}
         <div className="space-y-2" role="radiogroup" aria-label="Default theme">
           {isLoading && (
             <div className="flex h-24 items-center justify-center">
@@ -673,9 +681,9 @@ function ThemeSettings() {
                 type="button"
                 role="radio"
                 aria-checked={active}
-                disabled={mutation.isPending}
+                disabled={isLoading || isError || !data || mutation.isPending}
                 onClick={() => !active && save({ defaultTheme: theme.id }, `${theme.name} is now the default theme.`)}
-                className={`w-full rounded-lg border p-2 text-left transition active:scale-[0.99] disabled:cursor-wait ${active ? 'border-white/40' : 'border-neutral-800 hover:border-neutral-700'}`}
+                className={`w-full rounded-lg border p-2 text-left transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 ${active ? 'border-white/40' : 'border-neutral-800 hover:border-neutral-700'}`}
               >
                 <ThemePreview preview={theme.preview} />
                 <div className="mt-2 flex items-center justify-between px-1">
@@ -689,12 +697,13 @@ function ThemeSettings() {
 
         <div className="flex items-center justify-between gap-3 rounded-md border border-neutral-800 p-3">
           <div>
-            <p className="text-sm font-medium">God Pack theme selection</p>
+            <p id="godpack-theme-selection-label" className="text-sm font-medium">God Pack theme selection</p>
             <p className="text-xs text-neutral-500">Let God Pack members pick their own theme.</p>
           </div>
           <Switch
+            aria-labelledby="godpack-theme-selection-label"
             checked={data?.allowUserThemes ?? false}
-            disabled={isLoading || mutation.isPending}
+            disabled={isLoading || isError || !data || mutation.isPending}
             onCheckedChange={(checked) => save(
               { allowUserThemes: checked },
               checked ? 'God Pack members can now choose their theme.' : 'Everyone now uses the default theme.'

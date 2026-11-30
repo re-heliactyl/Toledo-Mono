@@ -644,6 +644,7 @@ export default function ConsolePage() {
   useEffect(() => {
     mounted.current = true;
     intentionalCloseRef.current = false;
+    prevNetRef.current = null;
     setIsConnecting(true);
 
     const clearReconnectTimeout = () => {
@@ -790,6 +791,7 @@ export default function ConsolePage() {
       mounted.current = false;
       intentionalCloseRef.current = true;
       connectionInFlightRef.current = false;
+      prevNetRef.current = null;
 
       clearReconnectTimeout();
 

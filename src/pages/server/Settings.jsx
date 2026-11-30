@@ -376,26 +376,44 @@ const SettingsPage = () => {
   // Update startup command and/or Cargo Docker image
   const updateStartup = useMutation({
     mutationFn: async (config) => {
-      const requests = [];
+      const tasks = [];
       if (config.updateCommand) {
-        requests.push(
-          axios.patch(`/api/server/${id}/startup-command`, {
+        tasks.push({
+          label: 'startup command',
+          promise: axios.patch(`/api/server/${id}/startup-command`, {
             startup_command: config.startup_command,
           }),
-        );
+        });
       }
       if (config.updateImage) {
-        requests.push(
-          axios.patch(`/api/server/${id}/docker-image`, {
+        tasks.push({
+          label: 'Docker image',
+          promise: axios.patch(`/api/server/${id}/docker-image`, {
             docker_image: config.docker_image,
           }),
-        );
+        });
       }
-      await Promise.all(requests);
+      const results = await Promise.allSettled(tasks.map((t) => t.promise));
+      const failed = results
+        .map((res, idx) => (res.status === 'rejected' ? { label: tasks[idx].label, reason: res.reason } : null))
+        .filter(Boolean);
+      if (failed.length > 0) {
+        const succeeded = tasks.filter((_, idx) => results[idx].status === 'fulfilled').map((t) => t.label);
+        const firstError = failed[0].reason;
+        const baseMsg = firstError?.response?.data?.error || firstError?.message || `Failed to update ${failed.map((f) => f.label).join(' and ')}`;
+        const detailMsg = succeeded.length > 0
+          ? `${succeeded.join(', ')} updated, but failed to update ${failed.map((f) => f.label).join(' and ')}: ${baseMsg}`
+          : baseMsg;
+        const err = new Error(detailMsg);
+        err.response = firstError?.response;
+        throw err;
+      }
     },
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.servers.detail(id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.servers.startup(id) });
+    },
+    onSuccess: () => {
       toast({
         title: "Success",
         description: "Startup configuration updated successfully. Restart your server to apply the change.",

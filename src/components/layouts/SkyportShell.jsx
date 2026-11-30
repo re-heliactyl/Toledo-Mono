@@ -260,6 +260,8 @@ export function SkyportShell({ data, crumbs, children }) {
       <div className="hidden md:block" data-state={desktopOpen ? 'expanded' : 'collapsed'}>
         <div className={`h-svh transition-[width] duration-300 ${EASE} ${desktopOpen ? 'w-64' : 'w-0'}`} />
         <aside
+          inert={!desktopOpen}
+          aria-hidden={!desktopOpen}
           className={`fixed inset-y-0 z-10 flex h-svh w-64 p-2 transition-[left] duration-300 ${EASE} ${desktopOpen ? 'left-0' : '-left-64'}`}
         >
           <SidebarBody data={data} />

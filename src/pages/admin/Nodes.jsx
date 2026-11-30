@@ -936,6 +936,7 @@ export default function AdminNodes() {
                         min={0}
                         step={1}
                         value={maxServersInput}
+                        disabled={updateNodeMutation.isPending}
                         onChange={(e) => setMaxServersInput(e.target.value)}
                         placeholder="Unlimited (empty or 0)"
                       />
@@ -962,7 +963,7 @@ export default function AdminNodes() {
                         const parsed = Number.parseInt(trimmed, 10);
                         updateNodeMutation.mutate({
                           nodeId: selectedNode.id,
-                          updates: { maxServers: parsed },
+                          updates: { maxServers: parsed > 0 ? parsed : null },
                         });
                       }}
                       disabled={updateNodeMutation.isPending}
