@@ -129,7 +129,7 @@ const SettingsPage = () => {
       await axios.post(`/api/server/${id}/minecraft/settings`, updates);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['server', id, 'minecraft-settings']);
+      queryClient.invalidateQueries({ queryKey: ['server', id, 'minecraft-settings'] });
       toast({ title: "Success", description: "Minecraft settings updated successfully" });
       setEditedMinecraftProperties({});
       setEditedMinecraftSpigot({});

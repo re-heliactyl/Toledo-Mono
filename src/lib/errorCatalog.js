@@ -177,18 +177,7 @@ export function resolveErrorDetails(error, fallback = 'Something went wrong', co
 
   // 1. Check Server creation specifics
   if (isServerCreate) {
-    const isDaemonOrNodeError = 
-      lowerText.includes('failed to create a server') || 
-      lowerText.includes('daemon') || 
-      lowerText.includes('skyportd') || 
-      lowerText.includes('skyport') || 
-      lowerText.includes('node') || 
-      status === 502 || 
-      status === 504;
-
-    if (isDaemonOrNodeError) {
-      matchedCatalogKey = 'ERR-SRV-401';
-    } else if (lowerText.includes('server limit')) {
+    if (lowerText.includes('server limit')) {
       matchedCatalogKey = 'ERR-SRV-LIMIT';
     } else if (lowerText.includes('ram')) {
       matchedCatalogKey = 'ERR-SRV-RAM';
@@ -198,8 +187,21 @@ export function resolveErrorDetails(error, fallback = 'Something went wrong', co
       matchedCatalogKey = 'ERR-SRV-CPU';
     } else if (lowerText.includes('allocation')) {
       matchedCatalogKey = 'ERR-SRV-NO-ALLOC';
-    } else if (lowerText.includes('egg')) {
+    } else if (lowerText.includes('egg') || lowerText.includes('cargo') || lowerText.includes('software template')) {
       matchedCatalogKey = 'ERR-SRV-EGG';
+    } else {
+      const isDaemonOrNodeError =
+        lowerText.includes('failed to create a server') ||
+        lowerText.includes('daemon') ||
+        lowerText.includes('skyportd') ||
+        lowerText.includes('this node is not available') ||
+        lowerText.includes('this node is currently offline') ||
+        status === 502 ||
+        status === 504;
+
+      if (isDaemonOrNodeError) {
+        matchedCatalogKey = 'ERR-SRV-401';
+      }
     }
   }
 

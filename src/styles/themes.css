@@ -199,7 +199,8 @@
 
 /* Cards: Skyport double frame — graphite outer ring, bordered inner surface. */
 [data-theme="skyport"] [data-shell="content"] .border.border-th-line.rounded-lg,
-[data-theme="skyport"] [data-shell="content"] [data-slot="card"] {
+[data-theme="skyport"] [data-shell="content"] [data-slot="card"],
+[data-theme="skyport"] :is([role="dialog"], [data-radix-popper-content-wrapper]) [data-slot="card"] {
   border-radius: 0.375rem;
   border-color: rgb(var(--sp-sidebar-accent));
   background-color: rgb(var(--sp-bg));
@@ -218,7 +219,7 @@
 }
 
 /* Inputs: Skyport Input (transparent, 1px border, shadow-xs, ring on focus). */
-[data-theme="skyport"] [data-shell="content"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), textarea, select) {
+[data-theme="skyport"] :is([data-shell="content"], [role="dialog"], [data-radix-popper-content-wrapper]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.border-none), textarea:not(.border-none), select:not(.border-none)) {
   background-color: transparent;
   border: 1px solid rgb(var(--sp-border));
   border-radius: 0.375rem;

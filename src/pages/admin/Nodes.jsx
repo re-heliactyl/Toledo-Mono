@@ -77,7 +77,7 @@ export default function AdminNodes() {
       return data;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries(['admin-locations-nodes']);
+      queryClient.invalidateQueries({ queryKey: ['admin-locations-nodes'] });
       toast({
         title: 'Sync Complete',
         description: `Synced ${data.locationCount} locations and ${data.nodeCount} nodes from Skyport.`,
@@ -97,7 +97,7 @@ export default function AdminNodes() {
       return { locationId, enabled: data.enabled };
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['admin-locations-nodes']);
+      queryClient.invalidateQueries({ queryKey: ['admin-locations-nodes'] });
     },
     onError: (error) => {
       showApiErrorToast(toast, error, 'Failed to toggle location', 'Toggle Failed');
@@ -111,7 +111,7 @@ export default function AdminNodes() {
       return { nodeId, enabled: data.enabled };
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['admin-locations-nodes']);
+      queryClient.invalidateQueries({ queryKey: ['admin-locations-nodes'] });
     },
     onError: (error) => {
       showApiErrorToast(toast, error, 'Failed to toggle node', 'Toggle Failed');
@@ -125,7 +125,7 @@ export default function AdminNodes() {
       return { nodeId, goldOnly: data.goldOnly };
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries(['admin-locations-nodes']);
+      queryClient.invalidateQueries({ queryKey: ['admin-locations-nodes'] });
       setSelectedNode((prev) => (prev && prev.id === data.nodeId ? { ...prev, goldOnly: data.goldOnly } : prev));
       toast({
         title: data.goldOnly ? 'Gold Only Enabled' : 'Gold Only Disabled',
@@ -146,16 +146,15 @@ export default function AdminNodes() {
       return { nodeId, ...data };
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries(['admin-locations-nodes']);
-      setSelectedNode((prev) =>
-        prev && prev.id === data.nodeId
-          ? { ...prev, maxServers: data.maxServers ?? null, serverCount: data.serverCount ?? prev.serverCount }
-          : prev
-      );
-      setMaxServersInput(data.maxServers ? String(data.maxServers) : '');
+      queryClient.invalidateQueries({ queryKey: ['admin-locations-nodes'] });
+      setSelectedNode((prev) => {
+        if (!prev || prev.id !== data.nodeId) return prev;
+        setMaxServersInput(data.maxServers !== null && data.maxServers !== undefined ? String(data.maxServers) : '');
+        return { ...prev, maxServers: data.maxServers ?? null, serverCount: data.serverCount ?? prev.serverCount };
+      });
       toast({
         title: 'Server Limit Updated',
-        description: data.maxServers
+        description: data.maxServers !== null && data.maxServers !== undefined
           ? `Node capped at ${data.maxServers} servers. Changes persist across Skyport syncs.`
           : 'Node server limit set to unlimited. Changes persist across Skyport syncs.',
       });
@@ -172,7 +171,7 @@ export default function AdminNodes() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['admin-locations-nodes']);
+      queryClient.invalidateQueries({ queryKey: ['admin-locations-nodes'] });
       setIsEditDialogOpen(false);
       toast({
         title: 'Location Updated',
@@ -800,7 +799,7 @@ export default function AdminNodes() {
                       <Switch
                         checked={Boolean(selectedNode.goldOnly)}
                         onCheckedChange={() => toggleNodeGoldMutation.mutate(selectedNode.id)}
-                        disabled={toggleNodeGoldMutation.isLoading}
+                        disabled={toggleNodeGoldMutation.isPending}
                       />
                     </div>
                   </CardContent>
@@ -945,15 +944,30 @@ export default function AdminNodes() {
                       size="sm"
                       onClick={() => {
                         const trimmed = maxServersInput.trim();
-                        const parsed = trimmed === '' ? null : Math.max(0, Math.trunc(Number(trimmed) || 0));
+                        if (trimmed === '') {
+                          updateNodeMutation.mutate({
+                            nodeId: selectedNode.id,
+                            updates: { maxServers: null },
+                          });
+                          return;
+                        }
+                        if (!/^\d+$/.test(trimmed)) {
+                          toast({
+                            title: 'Invalid limit',
+                            description: 'Enter a whole number >= 0, or leave empty for unlimited.',
+                            variant: 'destructive',
+                          });
+                          return;
+                        }
+                        const parsed = Number.parseInt(trimmed, 10);
                         updateNodeMutation.mutate({
                           nodeId: selectedNode.id,
-                          updates: { maxServers: parsed && parsed > 0 ? parsed : null },
+                          updates: { maxServers: parsed },
                         });
                       }}
-                      disabled={updateNodeMutation.isPending || updateNodeMutation.isLoading}
+                      disabled={updateNodeMutation.isPending}
                     >
-                      {updateNodeMutation.isPending || updateNodeMutation.isLoading ? (
+                      {updateNodeMutation.isPending ? (
                         <>
                           <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
                           Saving...

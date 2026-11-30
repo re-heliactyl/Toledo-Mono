@@ -139,6 +139,7 @@ const getFileIcon = (file, className = "h-4 w-4") => {
 };
 
 const MAX_FILE_MANAGER_UPLOAD_BYTES = 100 * 1024 * 1024;
+const MAX_UPLOAD_FILES = 20;
 const FOLDER_SIZE_CONCURRENCY = 2;
 
 const FileManagerPage = () => {
@@ -181,6 +182,16 @@ const FileManagerPage = () => {
   const [loadingFolderSizes, setLoadingFolderSizes] = useState({});
   const folderSizeRequestRef = useRef(0);
   const forceFolderSizeRefreshRef = useRef(false);
+  const uploadXhrRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (uploadXhrRef.current) {
+        uploadXhrRef.current.abort();
+        uploadXhrRef.current = null;
+      }
+    };
+  }, []);
 
   // Path handling
   const normalizeDirectoryPath = useCallback((path = '/') => {
@@ -609,6 +620,15 @@ const FileManagerPage = () => {
       setUploadingFiles(files.map(f => ({ name: f.name, size: f.size })));
       const normalizedPath = normalizePath(currentPath);
 
+      if (files.length > MAX_UPLOAD_FILES) {
+        throw new Error(`Too many files selected (${files.length}). Maximum ${MAX_UPLOAD_FILES} files can be uploaded at once.`);
+      }
+
+      const oversizedFile = files.find((file) => (file.size || 0) > MAX_FILE_MANAGER_UPLOAD_BYTES);
+      if (oversizedFile) {
+        throw new Error(`"${oversizedFile.name}" (${formatBytes(oversizedFile.size)}) exceeds the 100 MB per-file web upload limit. Please use SFTP.`);
+      }
+
       const formData = new FormData();
       files.forEach((file) => {
         formData.append('files', file);
@@ -616,7 +636,7 @@ const FileManagerPage = () => {
       const totalUploadSize = files.reduce((total, file) => total + (file.size || 0), 0);
 
       if (totalUploadSize > MAX_FILE_MANAGER_UPLOAD_BYTES) {
-        throw new Error(`This file is too large for the web file manager (${formatBytes(totalUploadSize)}). Please use SFTP for files larger than 100 MB.`);
+        throw new Error(`Total upload size is too large for the web file manager (${formatBytes(totalUploadSize)}). Please use SFTP for uploads larger than 100 MB.`);
       }
 
       const uploadDirectToSkyportProxy = async () => {
@@ -624,6 +644,7 @@ const FileManagerPage = () => {
 
         await new Promise((resolve, reject) => {
           const xhr = new XMLHttpRequest();
+          uploadXhrRef.current = xhr;
           xhr.open('POST', uploadUrl);
 
           xhr.upload.onprogress = (event) => {
@@ -634,6 +655,7 @@ const FileManagerPage = () => {
           };
 
           xhr.onload = () => {
+            uploadXhrRef.current = null;
             if (xhr.status >= 200 && xhr.status < 300) {
               resolve();
               return;
@@ -654,7 +676,13 @@ const FileManagerPage = () => {
           };
 
           xhr.onerror = () => {
+            uploadXhrRef.current = null;
             reject(new Error(`Upload failed for ${formatBytes(totalUploadSize)}. Please check your network connection and try again.`));
+          };
+
+          xhr.onabort = () => {
+            uploadXhrRef.current = null;
+            reject(new Error('Upload cancelled'));
           };
 
           xhr.send(formData);
@@ -1359,7 +1387,16 @@ const FileManagerPage = () => {
           </DialogContent>
         </Dialog>
 
-        <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
+        <Dialog
+          open={showUploadDialog}
+          onOpenChange={(open) => {
+            if (!open && uploadXhrRef.current) {
+              uploadXhrRef.current.abort();
+              uploadXhrRef.current = null;
+            }
+            setShowUploadDialog(open);
+          }}
+        >
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
@@ -1400,7 +1437,7 @@ const FileManagerPage = () => {
                   onChange={(e) => handleFileUpload(e.target.files)}
                 />
               </button>
-              {uploadProgress > 0 && uploadingFiles.length > 0 && (
+              {uploadingFiles.length > 0 && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-neutral-400">Uploading...</span>
@@ -1418,8 +1455,8 @@ const FileManagerPage = () => {
                       </div>
                       <ScrollArea className="h-24 rounded-md bg-neutral-800/30 border border-neutral-700/50">
                         <div className="p-2 space-y-1">
-                          {uploadingFiles.map((file) => (
-                            <div key={`${file.name}-${file.size}`} className="flex justify-between text-xs font-mono text-neutral-300 px-2">
+                          {uploadingFiles.map((file, index) => (
+                            <div key={`${file.name}-${file.size}-${index}`} className="flex justify-between text-xs font-mono text-neutral-300 px-2">
                               <span className="truncate max-w-[280px]" title={file.name}>{file.name}</span>
                               <span className="text-neutral-400 ml-2 shrink-0">{formatBytes(file.size)}</span>
                             </div>

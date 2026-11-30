@@ -696,7 +696,7 @@ export default function StorePage() {
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
                     <span className="text-th-muted">
-                      <strong className="text-white font-medium">Overnode App Customization:</strong> full custom themes, background & colors
+                      <strong className="text-white font-medium">Desktop App Customization:</strong> full custom themes, background & colors
                     </span>
                   </li>
                   {allowUserThemes && (

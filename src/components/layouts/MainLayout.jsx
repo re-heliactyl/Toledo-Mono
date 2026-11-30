@@ -142,42 +142,42 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   // Prefetch data for a sidebar destination on hover
   const handleNavPrefetch = useCallback((path) => {
     if (path === '/servers') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: queryKeys.servers.list(),
         queryFn: () => axios.get('/api/v5/servers').then(r => r.data),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/wallet') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: ['billingInfo'],
         queryFn: () => axios.get('/api/v5/billing/info').then(r => r.data),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/coins/store') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: ['storeConfig'],
         queryFn: () => axios.get('/api/store/config').then(r => r.data),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/coins/daily') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: ['daily-rewards-status'],
         queryFn: () => axios.get('/api/daily-rewards/status').then(r => r.data),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/boosts') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: queryKeys.economy.boostTypes,
         queryFn: () => axios.get('/api/boosts/types').then(r => r.data),
         staleTime: 30_000,
       }).catch(() => {});
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: queryKeys.economy.activeBoosts,
         queryFn: () => axios.get('/api/boosts/active').then(r => r.data),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/support') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: ['user-tickets', 1],
         queryFn: () => axios.get('/api/tickets?page=1&per_page=10').then(r => r.data),
         staleTime: 30_000,
@@ -187,7 +187,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
       const serverMatch = path.match(/\/server\/([^/]+)\/(settings|package)/);
       if (serverMatch) {
         const sId = serverMatch[1];
-        queryClient.query({
+        queryClient.prefetchQuery({
           queryKey: queryKeys.servers.detail(sId),
           queryFn: () => axios.get(`/api/v5/server/${sId}`).then(r => r.data),
           staleTime: 30_000,

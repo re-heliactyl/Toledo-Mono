@@ -4,7 +4,7 @@ Protect LCP, INP, and CLS scores. Based on real field data from overnode.fr (Aug
 
 ## When this applies
 
-- Adding or modifying images in `frontend/src/`
+- Adding or modifying images in `src/`
 - Changing layout structure in pages or `MainLayout.jsx`
 - Adding new routes, pages, or heavy components
 - Modifying event handlers, click targets, or interactive elements

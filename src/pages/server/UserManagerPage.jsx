@@ -76,7 +76,7 @@ const UsersPage = () => {
     } catch (err) {
       toast({
         title: "Error",
-        description: "Failed to remove user. Please try again later.",
+        description: err?.response?.data?.error || err?.response?.data?.message || "Failed to remove user. Please try again later.",
         variant: "destructive",
       });
       console.error(err);

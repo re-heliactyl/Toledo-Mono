@@ -4,7 +4,7 @@
  
  ## When this applies
  
- - Writing or modifying any code in `frontend/` or `server-toledo/`.
+ - Writing or modifying any code in `` or `server-../../server-toledo/`.
  - Creating or editing rule files in `AGENTS.md` or `.agents/rules/*.md`.
  - Creating API endpoints, error messages, log messages, or UI components.
  

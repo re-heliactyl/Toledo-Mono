@@ -46,6 +46,14 @@ export function ThemeProvider({ children }) {
   }, [queryClient]);
 
   const resetSession = useCallback(() => {
+    try {
+      localStorage.removeItem(CACHE_KEY);
+    } catch {
+      // Ignore storage failures
+    }
+    queryClient.setQueryData(queryKeys.theme(), (prev) => (
+      prev ? { ...prev, user: null } : prev
+    ));
     queryClient.invalidateQueries({ queryKey: queryKeys.theme() });
   }, [queryClient]);
 

@@ -4,7 +4,7 @@ Functions, methods, and variables that are no longer used or needed must be comp
 
 ## When this applies
 
-- Modifying, refactoring, or deprecating code in `frontend/` and `server-toledo/`.
+- Modifying, refactoring, or deprecating code in `` and `server-../../server-toledo/`.
 - Removing features, replacing legacy logic, or eliminating obsolete callbacks and helpers.
 
 ## Rules

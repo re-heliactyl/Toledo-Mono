@@ -31,9 +31,11 @@ const BackupsPage = () => {
 
   const getBackupKey = (backup) => backup?.attributes?.id ?? backup?.attributes?.uuid;
 
-  const fetchBackups = useCallback(async () => {
+  const fetchBackups = useCallback(async ({ silent = false } = {}) => {
     setError(null);
-    setLoading(true);
+    if (!silent) {
+      setLoading(true);
+    }
     try {
       const response = await axios.get(`/api/server/${id}/backups`);
       const list = Array.isArray(response.data?.data) ? response.data.data : [];
@@ -54,9 +56,8 @@ const BackupsPage = () => {
     setCreateLoading(true);
     try {
       const payload = newBackupName.trim() ? { name: newBackupName.trim() } : {};
-      const response = await axios.post(`/api/server/${id}/backups`, payload);
-      setBackups(prev => [response.data, ...prev]);
-      setBackupCount(prev => prev + 1);
+      await axios.post(`/api/server/${id}/backups`, payload);
+      await fetchBackups({ silent: true });
       setNewBackupName('');
       setIsCreateModalOpen(false);
       toast({
@@ -75,8 +76,11 @@ const BackupsPage = () => {
     const backupKey = getBackupKey(backup);
     try {
       await axios.delete(`/api/server/${id}/backups/${backupKey}`);
-      setBackups(prev => prev.filter(b => getBackupKey(b) !== backupKey));
-      setBackupCount(prev => Math.max(0, prev - 1));
+      setBackups((prev) => {
+        const next = prev.filter((b) => getBackupKey(b) !== backupKey);
+        setBackupCount(next.length);
+        return next;
+      });
       toast({
         title: "Success",
         description: "Backup deleted successfully.",
@@ -115,11 +119,12 @@ const BackupsPage = () => {
 
   const getBackupStatus = (backup) => {
     const status = String(backup.attributes.status || '').toLowerCase();
+    const bytes = backup.attributes.size_bytes ?? backup.attributes.bytes ?? 0;
     if (status === 'creating') return 'Creating';
     if (status === 'restoring') return 'Restoring';
-    if (status === 'completed' || backup.attributes.is_successful) return 'Completed';
     if (status === 'failed') return 'Failed';
-    if (!backup.attributes.is_successful && (backup.attributes.bytes ?? 0) === 0) {
+    if (status === 'completed' || backup.attributes.is_successful) return 'Completed';
+    if (!backup.attributes.is_successful && bytes === 0) {
       return 'Creating';
     }
     return 'Failed';
@@ -130,9 +135,8 @@ const BackupsPage = () => {
   };
 
   useEffect(() => {
-    setLoading(true);
-    fetchBackups();
-    const interval = setInterval(fetchBackups, 60000);
+    fetchBackups({ silent: false });
+    const interval = setInterval(() => fetchBackups({ silent: true }), 60000);
     return () => clearInterval(interval);
   }, [fetchBackups]);
 
@@ -201,7 +205,7 @@ const BackupsPage = () => {
                       return (
                         <TableRow key={getBackupKey(backup)}>
                           <TableCell>{backup.attributes.name || 'Backup'}</TableCell>
-                          <TableCell>{bytes === 0 ? 'Pending' : formatBytes(bytes)}</TableCell>
+                          <TableCell>{bytes === 0 ? (statusLabel === 'Failed' ? '0 B' : 'Pending') : formatBytes(bytes)}</TableCell>
                           <TableCell>{formatDate(backup.attributes.created_at)}</TableCell>
                           <TableCell>
                             <div className="flex items-center">

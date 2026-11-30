@@ -413,7 +413,8 @@ function CreateServerModal({ isOpen, onClose }) {
                         }
 
                         const isGold = Boolean(node.goldOnly);
-                        const isLockedForUser = (isGold && !hasGodPack) || isFull;
+                        const isOffline = node.online === false;
+                        const isLockedForUser = (isGold && !hasGodPack) || isFull || isOffline;
 
                         return (
                           <div 
@@ -421,6 +422,10 @@ function CreateServerModal({ isOpen, onClose }) {
                             onClick={() => {
                               if (isGold && !hasGodPack) {
                                 setError({ message: `Node "${node.name}" is reserved for God Pack subscribers only.` });
+                                return;
+                              }
+                              if (isOffline) {
+                                setError({ message: `Node "${node.name}" is currently offline.` });
                                 return;
                               }
                               if (isFull) {
@@ -711,7 +716,7 @@ function ServerCard({ server, wsStatus, stats }) {
   const isSuspended = server?.attributes?.suspended;
 
   const handlePrefetch = () => {
-    queryClient.query({
+    queryClient.prefetchQuery({
       queryKey: queryKeys.servers.detail(globalIdentifier),
       queryFn: async () => {
         const { data } = await axios.get(`/api/v5/server/${globalIdentifier}`);
@@ -974,7 +979,7 @@ export default function ServersPage() {
       case 'status':
         setServerStatus(prev => ({
           ...prev,
-          [serverId]: message.args[0]
+          [serverId]: message.args?.[0]
         }));
         break;
     }

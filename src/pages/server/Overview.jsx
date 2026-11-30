@@ -320,6 +320,7 @@ export default function ConsolePage() {
   const intentionalCloseRef = useRef(false);
   const connectionInFlightRef = useRef(false);
   const isSuspendedRef = useRef(false);
+  const prevNetRef = useRef(null);
 
   const { data: userData } = useQuery({
     queryKey: queryKeys.user.root,
@@ -365,7 +366,7 @@ export default function ConsolePage() {
       return data;
     },
     onSuccess: async (data) => {
-      await queryClient.invalidateQueries(['server', id, 'renewal']);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.servers.renewal(id) });
       toast({
         title: 'Renewal complete',
         description: data?.restarted
@@ -499,24 +500,41 @@ export default function ConsolePage() {
             setServerState(parsed.state);
           }
 
+          const now = Date.now();
+          let upKbps = 0;
+          let downKbps = 0;
+          const prevNet = prevNetRef.current;
+          if (prevNet && now > prevNet.timestamp) {
+            const elapsedSec = Math.max((now - prevNet.timestamp) / 1000, 0.25);
+            if (parsed.txBytes >= prevNet.txBytes) {
+              upKbps = (parsed.txBytes - prevNet.txBytes) / 1024 / elapsedSec;
+            }
+            if (parsed.rxBytes >= prevNet.rxBytes) {
+              downKbps = (parsed.rxBytes - prevNet.rxBytes) / 1024 / elapsedSec;
+            }
+          }
+          prevNetRef.current = { txBytes: parsed.txBytes, rxBytes: parsed.rxBytes, timestamp: now };
+
           setStats(prev => ({
             ...prev,
             cpu: parsed.cpuPercent.toFixed(1),
             memory: (parsed.memoryBytes / 1024 / 1024).toFixed(0),
             disk: (parsed.diskBytes / 1024 / 1024).toFixed(0),
             network: {
-              up: (parsed.txBytes / 1024).toFixed(2),
-              down: (parsed.rxBytes / 1024).toFixed(2)
+              up: upKbps.toFixed(2),
+              down: downKbps.toFixed(2)
             },
-            uptime: parsed.uptime || prev.uptime || "0h 00m 0s"
+            uptime: parsed.uptime ?? prev.uptime ?? "0h 00m 0s"
           }));
           break;
         }
 
         case 'status': {
-          const newState = message.args[0];
-          setServerState(newState);
-          setIsInstalling(message.args[1]?.is_installing || false);
+          const newState = message.args?.[0];
+          if (newState) {
+            setServerState(newState);
+          }
+          setIsInstalling(Boolean(message.args?.[1]?.is_installing));
           break;
         }
 
@@ -528,7 +546,7 @@ export default function ConsolePage() {
         case 'install output':
           setInstallationProgress(prev => ({
             ...prev,
-            message: message.args[0]
+            message: String(message.args?.[0] ?? '')
           }));
           break;
 
@@ -547,11 +565,11 @@ export default function ConsolePage() {
           break;
 
         case 'daemon error':
-          toast({ title: "Daemon Error", description: message.args[0], variant: "destructive" });
+          toast({ title: "Daemon Error", description: String(message.args?.[0] ?? 'Daemon error'), variant: "destructive" });
           break;
 
         case 'jwt error':
-          toast({ title: "Authentication Error", description: message.args[0], variant: "destructive" });
+          toast({ title: "Authentication Error", description: String(message.args?.[0] ?? 'Authentication error'), variant: "destructive" });
           break;
       }
     } catch (error) {

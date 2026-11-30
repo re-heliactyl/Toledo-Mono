@@ -112,6 +112,7 @@ const AuthPage = () => {
   useEffect(() => {
     const error = searchParams.get('error');
     if (error === 'vpn') {
+      if (isSettingsLoading) return;
       const packHint = settings?.features?.godPackVpnAccess
         ? ' God Pack members can sign in through a VPN.'
         : '';
@@ -141,7 +142,7 @@ const AuthPage = () => {
         'Discord authentication failed. Please try again or contact support.'
       );
     }
-  }, [searchParams, showToast, settings?.features?.godPackVpnAccess]);
+  }, [searchParams, showToast, isSettingsLoading, settings?.features?.godPackVpnAccess]);
 
   useEffect(() => {
     if (toast.visible) {

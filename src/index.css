@@ -116,7 +116,7 @@
 }
 
 html.dark body {
-  background-color: rgb(var(--th-canvas)) !important;
+  background-color: rgb(var(--th-canvas));
 }
 
 body { overflow-x: hidden; background-color: rgb(var(--th-canvas)); }

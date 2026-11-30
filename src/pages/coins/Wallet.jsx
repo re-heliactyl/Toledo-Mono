@@ -487,7 +487,7 @@ export default function WalletPage() {
 
   const prefetchTab = (tabId) => {
     if (tabId === 'activity') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: ['transactions'],
         queryFn: async () => {
           const response = await axios.get('/api/v5/billing/transactions');
@@ -496,7 +496,7 @@ export default function WalletPage() {
         staleTime: 30_000,
       }).catch(() => {});
     } else if (tabId === 'invoices') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: queryKeys.economy.invoices(),
         queryFn: async () => {
           const response = await axios.get('/api/v5/billing/invoices');
@@ -505,7 +505,7 @@ export default function WalletPage() {
         staleTime: 30_000,
       }).catch(() => {});
     } else if (tabId === 'leaderboards') {
-      queryClient.query({
+      queryClient.prefetchQuery({
         queryKey: queryKeys.economy.leaderboard(),
         queryFn: async () => {
           const response = await axios.get('/api/v5/billing/leaderboard');
