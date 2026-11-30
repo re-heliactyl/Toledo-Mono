@@ -13,6 +13,7 @@ import {
   ArrowLeftIcon,
   ArrowRightOnRectangleIcon,
   BoltIcon,
+  CalendarDaysIcon,
   CircleStackIcon,
   CloudArrowDownIcon,
   ReceiptPercentIcon,
@@ -284,6 +285,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
     { icon: WalletIcon, label: 'Wallet', path: '/wallet' },
     { icon: CircleStackIcon, label: 'Store', path: '/coins/store' },
     { icon: GiftIcon, label: 'Daily rewards', path: '/coins/daily' },
+    ...(settings?.features?.adventCalendar === true ? [{ icon: CalendarDaysIcon, label: 'Advent calendar', path: '/advent' }] : []),
     ...(afkConfig?.enabled ? [{ icon: Zap, label: 'AFK', path: '/coins/afk' }] : []),
     ...(settings?.features?.boosts !== false ? [{ icon: BoltIcon, label: 'Boosts', path: '/boosts' }] : []),
     { icon: TicketIcon, label: 'Support', path: '/support' }
@@ -311,6 +313,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
     { icon: CubeIcon, label: 'Eggs', path: '/admin/eggs' },
     { icon: TicketIcon, label: 'Tickets', path: '/admin/tickets' },
     { icon: ReceiptPercentIcon, label: 'Billing', path: '/admin/billing' },
+    ...(settings?.features?.adventCalendar === true ? [{ icon: CalendarDaysIcon, label: 'Advent Calendar', path: '/admin/advent' }] : []),
     { icon: SignalIcon, label: 'Radar', path: '/admin/radar' },
     { icon: CloudArrowDownIcon, label: 'Updater', path: '/admin/updater' }
   ];

@@ -42,6 +42,7 @@ const AFKPage = React.lazy(() => import('./pages/coins/AFKPage'));
 const Store = React.lazy(() => import('./pages/coins/Store'));
 const Staking = React.lazy(() => import('./pages/coins/Staking'));
 const Daily = React.lazy(() => import('./pages/coins/Daily'));
+const AdventCalendar = React.lazy(() => import('./pages/Advent'));
 const Wallet = React.lazy(() => import('./pages/coins/Wallet'));
 const BillingSuccess = React.lazy(() => import('./pages/billing/Success'));
 const AccountPage = React.lazy(() => import('./pages/Account'));
@@ -56,6 +57,7 @@ const AdminRadar = React.lazy(() => import('./pages/admin/Radar'));
 const AdminEggs = React.lazy(() => import('./pages/admin/Eggs'));
 const AdminUpdater = React.lazy(() => import('./pages/admin/Updater'));
 const AdminBilling = React.lazy(() => import('./pages/admin/Billing'));
+const AdminAdvent = React.lazy(() => import('./pages/admin/Advent'));
 
 const Support = React.lazy(() => import('./pages/Support'));
 const NotificationsPage = React.lazy(() => import('./pages/Notifications'));
@@ -372,6 +374,7 @@ export default function App() {
             <Route path="/coins/store" element={<Store />} />
             <Route path="/coins/staking" element={<Staking />} />
             <Route path="/coins/daily" element={<Daily />} />
+            <Route path="/advent" element={<AdventCalendar />} />
             <Route path="/wallet" element={<Wallet />} />
             <Route path="/billing/success" element={<BillingSuccess />} />
             <Route path="/billing/subscription-success" element={<BillingSuccess />} />
@@ -393,6 +396,7 @@ export default function App() {
             <Route path="/admin/radar" element={<AdminRadar />} />
             <Route path="/admin/eggs" element={<AdminEggs />} />
             <Route path="/admin/billing" element={<AdminBilling />} />
+            <Route path="/admin/advent" element={<AdminAdvent />} />
             <Route path="/admin/updater" element={<AdminUpdater />} />
           </Route>
 

@@ -303,6 +303,10 @@ export default function WalletPage() {
       return `Bought ${details.amount || 1}x ${details.resource || 'resource'}`;
     }
     
+    if (type === 'advent_reward') {
+      return details.description || 'Advent calendar reward';
+    }
+
     if (type === 'daily_claim' || type === 'daily claim') {
       return `Daily reward (Streak: ${details.streak || 0})`;
     }
@@ -343,7 +347,7 @@ export default function WalletPage() {
     } else if (txn.type === 'purchase' && txn.details?.amount_eur) {
       isCurrency = true;
     } else if (
-      ['coin_purchase', 'transfer_sent', 'transfer_received', 'daily_claim', 'daily claim', 'stake_create', 'stake_claim', 'store_purchase', 'store purchase', 'boost_purchase', 'boost_refund', 'boost_extend'].includes(txn.type) ||
+      ['coin_purchase', 'transfer_sent', 'transfer_received', 'daily_claim', 'daily claim', 'advent_reward', 'stake_create', 'stake_claim', 'store_purchase', 'store purchase', 'boost_purchase', 'boost_refund', 'boost_extend'].includes(txn.type) ||
       (txn.type === 'purchase' && txn.details?.package_amount)
     ) {
       isCoins = true;
