@@ -32,6 +32,7 @@ const AccountPage = () => {
   // Sessions state
   const [sessions, setSessions] = useState([]);
   const [sessionsLoading, setSessionsLoading] = useState(true);
+  const [sessionsError, setSessionsError] = useState(null);
   const [disconnecting, setDisconnecting] = useState(null);
   const [revokingOthers, setRevokingOthers] = useState(false);
 
@@ -75,13 +76,21 @@ const AccountPage = () => {
   const fetchSessions = useCallback(async () => {
     try {
       setSessionsLoading(true);
+      setSessionsError(null);
       const response = await fetch('/api/user/sessions');
-      if (response.ok) {
-        const data = await response.json();
-        setSessions(data.sessions || []);
+      if (!response.ok) {
+        let message = `Failed to load active sessions (HTTP ${response.status})`;
+        try {
+          const errData = await response.json();
+          if (errData?.error) message = errData.error;
+        } catch {}
+        throw new Error(message);
       }
+      const data = await response.json();
+      setSessions(data.sessions || []);
     } catch (err) {
       console.error('Failed to fetch sessions:', err);
+      setSessionsError(err?.message || 'Failed to load active sessions');
     } finally {
       setSessionsLoading(false);
     }
@@ -606,7 +615,7 @@ const AccountPage = () => {
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-5 h-5 text-emerald-400" />
                     <h3 className="font-normal text-lg">
-                      {sessionsLoading ? 'Active Sessions' : `${sessions.length} active session${sessions.length !== 1 ? 's' : ''}`}
+                      {sessionsLoading || sessionsError ? 'Active Sessions' : `${sessions.length} active session${sessions.length !== 1 ? 's' : ''}`}
                     </h3>
                   </div>
                   <p className="text-sm text-th-muted mt-1">
@@ -640,6 +649,17 @@ const AccountPage = () => {
                 {sessionsLoading ? (
                   <div className="flex items-center justify-center py-8">
                     <RefreshCw className="w-6 h-6 animate-spin text-th-muted" />
+                  </div>
+                ) : sessionsError ? (
+                  <div className="py-6 flex flex-col items-center justify-center text-center gap-3">
+                    <AlertCircle className="w-8 h-8 text-red-400" />
+                    <p className="text-red-400 text-sm">{sessionsError}</p>
+                    <button
+                      onClick={fetchSessions}
+                      className="px-3 py-1.5 text-xs font-medium rounded-md border border-th-line hover:bg-th-raised transition"
+                    >
+                      Retry
+                    </button>
                   </div>
                 ) : sessions.length > 0 ? (
                   <div className="space-y-3">
