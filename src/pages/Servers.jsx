@@ -857,8 +857,15 @@ export default function ServersPage() {
   const [serverStatus, setServerStatus] = useState({});
   const [serverStats, setServerStats] = useState({});
   const socketsRef = useRef({});
+  const connectingRef = useRef(new Set());
   const mountedRef = useRef(true);
   const reconnectTimeoutRef = useRef({});
+
+  const safeSend = (ws, payload) => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(payload));
+    }
+  };
 
   const { data: servers, isLoading: loadingServers } = useQuery({
     queryKey: queryKeys.servers.list(),
@@ -883,7 +890,8 @@ export default function ServersPage() {
     // Connect WebSockets for owned servers
     if (Array.isArray(servers)) {
       servers.forEach(server => {
-        if (!socketsRef.current[server.attributes.identifier]) {
+        const id = server?.attributes?.identifier;
+        if (id && !server?.attributes?.suspended && !socketsRef.current[id] && !connectingRef.current.has(id)) {
           connectWebSocket(server);
         }
       });
@@ -892,7 +900,8 @@ export default function ServersPage() {
     // Connect WebSockets for subuser servers
     if (Array.isArray(subuserServers)) {
       subuserServers.forEach(server => {
-        if (!socketsRef.current[server.id]) {
+        const id = server?.id;
+        if (id && !socketsRef.current[id] && !connectingRef.current.has(id)) {
           connectWebSocket(server);
         }
       });
@@ -902,61 +911,88 @@ export default function ServersPage() {
       mountedRef.current = false;
       Object.values(reconnectTimeoutRef.current).forEach(t => clearTimeout(t));
       reconnectTimeoutRef.current = {};
-      Object.values(socketsRef.current).forEach(ws => ws.close());
+      connectingRef.current.clear();
+      Object.values(socketsRef.current).forEach(ws => {
+        if (!ws) return;
+        ws.onopen = null;
+        ws.onmessage = null;
+        ws.onclose = null;
+        ws.onerror = null;
+        if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+          ws.close();
+        }
+      });
       socketsRef.current = {};
     };
   }, [servers, subuserServers]);
 
   const connectWebSocket = async (server) => {
+    const serverId = server?.attributes?.identifier || server?.id;
+    if (!serverId || !mountedRef.current || connectingRef.current.has(serverId) || socketsRef.current[serverId]) {
+      return;
+    }
+
+    connectingRef.current.add(serverId);
     try {
-      const serverId = server?.attributes?.identifier || server.id;
       const { data: wsData } = await axios.get(`/api/server/${serverId}/websocket`);
+      if (!mountedRef.current || !wsData?.data?.socket) return;
+
       const ws = new WebSocket(wsData.data.socket);
+      socketsRef.current[serverId] = ws;
 
       ws.onopen = () => {
-        ws.send(JSON.stringify({
+        if (!mountedRef.current || socketsRef.current[serverId] !== ws) {
+          ws.close();
+          return;
+        }
+        safeSend(ws, {
           event: "auth",
           args: [wsData.data.token]
-        }));
+        });
       };
 
       ws.onmessage = (event) => {
+        if (!mountedRef.current || socketsRef.current[serverId] !== ws) return;
         let message;
         try {
           message = JSON.parse(event.data);
         } catch {
           return;
         }
-        handleWebSocketMessage(message, serverId);
+        handleWebSocketMessage(message, serverId, ws);
       };
 
       ws.onclose = () => {
-        delete socketsRef.current[serverId];
+        if (socketsRef.current[serverId] === ws) {
+          delete socketsRef.current[serverId];
+        }
         // Reconnect after 5 seconds with fresh credentials
         if (mountedRef.current) {
           const tid = setTimeout(() => {
+            delete reconnectTimeoutRef.current[serverId];
             if (mountedRef.current) {
               connectWebSocket(server);
             }
-            delete reconnectTimeoutRef.current[serverId];
           }, 5000);
           reconnectTimeoutRef.current[serverId] = tid;
         }
       };
-
-      socketsRef.current[serverId] = ws;
     } catch (error) {
-      console.error(`WebSocket connection error for ${server?.attributes?.identifier || server.id}:`, error);
+      if (error?.response?.status !== 403) {
+        console.error(`WebSocket connection error for ${serverId}:`, error);
+      }
+    } finally {
+      connectingRef.current.delete(serverId);
     }
   };
 
-  const handleWebSocketMessage = (message, serverId) => {
+  const handleWebSocketMessage = (message, serverId, ws) => {
     switch (message.event) {
       case 'auth success':
-        socketsRef.current[serverId].send(JSON.stringify({
+        safeSend(ws ?? socketsRef.current[serverId], {
           event: 'send stats',
           args: []
-        }));
+        });
         break;
 
       case 'stats': {
