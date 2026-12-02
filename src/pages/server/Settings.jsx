@@ -62,7 +62,6 @@ const SettingsPage = () => {
     queryKey: queryKeys.servers.detail(id),
     queryFn: async () => {
       const { data } = await axios.get(`/api/v5/server/${id}`);
-      setServerName(data.attributes.name);
       return data;
     }
   });
@@ -85,6 +84,12 @@ const SettingsPage = () => {
   const hasStartupOverride = Boolean(
     startupData?.meta?.startup_command_override ?? serverData?.attributes?.startup_command_override
   );
+
+  useEffect(() => {
+    if (serverData?.attributes?.name) {
+      setServerName(serverData.attributes.name);
+    }
+  }, [serverData?.attributes?.name]);
 
   useEffect(() => {
     setEditedStartup({
@@ -523,8 +528,10 @@ const SettingsPage = () => {
     }
   };
 
+  const canConfirmDelete = Boolean(currentServerName) && deleteConfirmation === currentServerName;
+
   const handleDeleteConfirm = () => {
-    if (deleteConfirmation === serverName) {
+    if (canConfirmDelete) {
       deleteServer.mutate();
     }
   };
@@ -911,14 +918,14 @@ const SettingsPage = () => {
 
               <div className="pt-2">
                 <Label htmlFor="confirm" className="mb-2 block text-neutral-300">
-                  Type <span className="font-bold text-white">{serverName}</span> to confirm:
+                  Type <span className="font-bold text-white">{currentServerName}</span> to confirm:
                 </Label>
                 <Input
                   id="confirm"
                   value={deleteConfirmation}
                   onChange={(e) => setDeleteConfirmation(e.target.value)}
                   className="bg-neutral-900 border-neutral-800 text-white"
-                  placeholder={serverName}
+                  placeholder={currentServerName}
                 />
               </div>
             </AlertDialogDescription>
@@ -929,7 +936,7 @@ const SettingsPage = () => {
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteConfirm}
-              disabled={deleteConfirmation !== serverName || deleteServer.isPending}
+              disabled={!canConfirmDelete || deleteServer.isPending}
               className="bg-red-600 hover:bg-red-700 text-white"
             >
               {deleteServer.isPending ? (
