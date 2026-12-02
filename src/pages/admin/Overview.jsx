@@ -53,7 +53,8 @@ import {
   X,
   Globe,
   Zap,
-  Palette
+  Palette,
+  PiggyBank
 } from 'lucide-react';
 import axios from 'axios';
 import { useSettings } from '../../hooks/useSettings';
@@ -613,6 +614,152 @@ function AFKSettings() {
   );
 }
 
+function SavingSettings() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [isDisableDialogOpen, setIsDisableDialogOpen] = useState(false);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['admin-staking-config'],
+    queryFn: async () => {
+      const response = await axios.get('/api/admin/staking/config');
+      return response.data;
+    }
+  });
+
+  const mutation = useMutation({
+    mutationFn: async (enabled) => {
+      const response = await axios.post('/api/admin/staking/config', { enabled });
+      return response.data;
+    },
+    onSuccess: (payload, enabled) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-staking-config'] });
+      queryClient.invalidateQueries({ queryKey: ['settings'] });
+      queryClient.invalidateQueries({ queryKey: ['staking-stakes'] });
+      queryClient.invalidateQueries({ queryKey: ['staking-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['staking-history'] });
+      queryClient.invalidateQueries({ queryKey: ['billingInfo'] });
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      setIsDisableDialogOpen(false);
+
+      if (!enabled && payload?.refundSummary) {
+        const { refundedStakesCount, refundedUsersCount, totalCoinsRefunded } = payload.refundSummary;
+        toast({
+          title: 'Saving disabled',
+          description: refundedStakesCount > 0
+            ? `Refunded ${totalCoinsRefunded.toLocaleString()} coins across ${refundedStakesCount} stake(s) for ${refundedUsersCount} user(s).`
+            : 'Saving is now disabled. No active stakes required a refund.'
+        });
+      } else {
+        toast({
+          title: 'Saving enabled',
+          description: 'Users can now access Saving and create new stakes.'
+        });
+      }
+    },
+    onError: (err) => {
+      toast({
+        variant: 'destructive',
+        title: 'Failed to update Saving',
+        description: err.response?.data?.error || 'Unable to update Saving status right now.'
+      });
+    }
+  });
+
+  const isEnabled = data?.enabled !== false;
+  const activeStakesCount = data?.activeStakesCount ?? 0;
+  const activeUsersCount = data?.activeUsersCount ?? 0;
+  const totalStakedCoins = data?.totalStakedCoins ?? 0;
+  const totalAccruedRewards = Math.floor(data?.totalAccruedRewards ?? 0);
+
+  const handleToggleRequest = () => {
+    if (isLoading || mutation.isPending) return;
+    if (isEnabled) {
+      setIsDisableDialogOpen(true);
+    } else {
+      mutation.mutate(true);
+    }
+  };
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <PiggyBank className="w-4 h-4" />
+            Wallet Saving
+          </CardTitle>
+          <CardDescription>
+            Enable or disable coin saving/staking. Disabling immediately refunds all active stakes without penalty.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">Status</span>
+            <Button
+              variant={isEnabled ? 'default' : 'outline'}
+              size="sm"
+              disabled={isLoading || mutation.isPending}
+              onClick={handleToggleRequest}
+            >
+              {mutation.isPending ? (
+                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+              ) : null}
+              {isEnabled ? 'Enabled' : 'Disabled'}
+            </Button>
+          </div>
+
+          <div className="rounded-md border border-neutral-800 bg-neutral-900/60 p-3 text-xs text-neutral-400 space-y-1">
+            <div className="flex justify-between">
+              <span>Active stakes</span>
+              <span className="text-white font-medium">{activeStakesCount} ({activeUsersCount} user{activeUsersCount !== 1 ? 's' : ''})</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Staked coins</span>
+              <span className="text-white font-medium">{totalStakedCoins.toLocaleString()} coins</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Accrued rewards</span>
+              <span className="text-emerald-400 font-medium">+{totalAccruedRewards.toLocaleString()} coins</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <AlertDialog open={isDisableDialogOpen} onOpenChange={setIsDisableDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Disable Wallet Saving?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {activeStakesCount > 0 ? (
+                <>
+                  This will disable the Saving tab and immediately close{' '}
+                  <span className="text-white font-medium">{activeStakesCount}</span> active stake(s) across{' '}
+                  <span className="text-white font-medium">{activeUsersCount}</span> user(s), refunding{' '}
+                  <span className="text-white font-medium">{(totalStakedCoins + totalAccruedRewards).toLocaleString()}</span>{' '}
+                  coins (principal + accrued rewards, zero penalty) back to their wallets.
+                </>
+              ) : (
+                'This will hide the Saving tab and prevent users from creating new stakes until re-enabled.'
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={mutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => mutation.mutate(false)}
+              disabled={mutation.isPending}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {mutation.isPending ? 'Refunding & Disabling...' : 'Disable & Refund'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
 function ThemeSettings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -936,6 +1083,7 @@ export default function AdminOverview() {
             <ThemeSettings />
             <SFTPModeSettings />
             <AFKSettings />
+            <SavingSettings />
             <Card>
               <CardHeader>
                 <CardTitle>Quick Actions</CardTitle>

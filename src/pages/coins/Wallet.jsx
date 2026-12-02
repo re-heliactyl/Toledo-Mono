@@ -210,14 +210,22 @@ export default function WalletPage() {
     }
   });
 
+  const isSavingEnabled = settings?.features?.staking !== false;
+
   // Handle query param for tab selection
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const tab = params.get('tab');
     const action = params.get('action');
 
-    if (tab && ['overview', 'saving', 'activity', 'invoices', 'leaderboards'].includes(tab)) {
+    const allowedTabs = isSavingEnabled
+      ? ['overview', 'saving', 'activity', 'invoices', 'leaderboards']
+      : ['overview', 'activity', 'invoices', 'leaderboards'];
+
+    if (tab && allowedTabs.includes(tab)) {
       setActiveTab(tab);
+    } else if (!isSavingEnabled && activeTab === 'saving') {
+      setActiveTab('overview');
     }
 
     // Handle actions from sidebar
@@ -228,7 +236,7 @@ export default function WalletPage() {
       setActiveTab('overview');
       setIsReceiveOpen(true);
     }
-  }, [location.search]);
+  }, [location.search, isSavingEnabled, activeTab]);
 
   // Fetch billing info
   const { data: billingInfo, isLoading: loadingInfo } = useQuery({
@@ -331,6 +339,10 @@ export default function WalletPage() {
       }
     }
 
+    if (type === 'stake_refund') {
+      return details.description || `Saving disabled refund (${details.totalReturned ?? txn.amount} coins)`;
+    }
+
     if (type === 'spend') {
       return details.description || 'Spend';
     }
@@ -347,7 +359,7 @@ export default function WalletPage() {
     } else if (txn.type === 'purchase' && txn.details?.amount_eur) {
       isCurrency = true;
     } else if (
-      ['coin_purchase', 'transfer_sent', 'transfer_received', 'daily_claim', 'daily claim', 'advent_reward', 'stake_create', 'stake_claim', 'store_purchase', 'store purchase', 'boost_purchase', 'boost_refund', 'boost_extend'].includes(txn.type) ||
+      ['coin_purchase', 'transfer_sent', 'transfer_received', 'daily_claim', 'daily claim', 'advent_reward', 'stake_create', 'stake_claim', 'stake_refund', 'store_purchase', 'store purchase', 'boost_purchase', 'boost_refund', 'boost_extend'].includes(txn.type) ||
       (txn.type === 'purchase' && txn.details?.package_amount)
     ) {
       isCoins = true;
@@ -563,7 +575,7 @@ export default function WalletPage() {
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'saving', label: 'Saving', icon: PiggyBank },
+    ...(isSavingEnabled ? [{ id: 'saving', label: 'Saving', icon: PiggyBank }] : []),
     { id: 'activity', label: 'Activity', icon: Activity },
     { id: 'invoices', label: 'Invoices', icon: FileText },
     { id: 'leaderboards', label: 'Leaderboards', icon: Trophy },
@@ -575,7 +587,9 @@ export default function WalletPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Wallet</h1>
-          <p className="text-th-muted">Manage your credits, savings and activity</p>
+          <p className="text-th-muted">
+            {isSavingEnabled ? 'Manage your credits, savings and activity' : 'Manage your credits and activity'}
+          </p>
         </div>
       </div>
 
@@ -799,7 +813,7 @@ export default function WalletPage() {
         </div>
       )}
 
-      {activeTab === 'saving' && (
+      {isSavingEnabled && activeTab === 'saving' && (
         <StakingPage embedded={true} />
       )}
 

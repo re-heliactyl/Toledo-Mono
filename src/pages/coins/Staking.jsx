@@ -17,9 +17,12 @@ import {
 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
+import { useSettings } from '../../hooks/useSettings';
 
 export default function StakingPage({ embedded = false }) {
   const queryClient = useQueryClient();
+  const { settings } = useSettings();
+  const isStakingEnabled = settings?.features?.staking !== false;
   // Initialize all state variables with proper defaults
   const [selectedPlan, setSelectedPlan] = useState('');
   const [stakeAmount, setStakeAmount] = useState('');
@@ -40,7 +43,8 @@ export default function StakingPage({ embedded = false }) {
     queryFn: async () => {
       const response = await axios.get('/api/staking/plans');
       return response.data;
-    }
+    },
+    enabled: isStakingEnabled
   });
 
   // Fetch user's stakes
@@ -49,7 +53,8 @@ export default function StakingPage({ embedded = false }) {
     queryFn: async () => {
       const response = await axios.get('/api/staking/stakes');
       return response.data;
-    }
+    },
+    enabled: isStakingEnabled
   });
 
   // Fetch staking summary
@@ -58,7 +63,8 @@ export default function StakingPage({ embedded = false }) {
     queryFn: async () => {
       const response = await axios.get('/api/staking/summary');
       return response.data;
-    }
+    },
+    enabled: isStakingEnabled
   });
 
   // Fetch transaction history
@@ -68,7 +74,7 @@ export default function StakingPage({ embedded = false }) {
       const response = await axios.get('/api/staking/history');
       return response.data;
     },
-    enabled: activeTab === 'history'
+    enabled: isStakingEnabled && activeTab === 'history'
   });
 
   // Set default selected plan when plans are loaded
@@ -205,6 +211,20 @@ export default function StakingPage({ embedded = false }) {
     if (diff < 86400) return `${Math.floor(diff / 3600)} hour${Math.floor(diff / 3600) !== 1 ? 's' : ''} ago`;
     return `${Math.floor(diff / 86400)} day${Math.floor(diff / 86400) !== 1 ? 's' : ''} ago`;
   };
+
+  if (!isStakingEnabled) {
+    return (
+      <div className="min-h-[50vh] flex items-center justify-center p-6">
+        <div className="text-center space-y-3">
+          <CoinsIcon className="w-12 h-12 text-th-muted mx-auto opacity-60" />
+          <h2 className="text-xl font-medium text-white">Saving Unavailable</h2>
+          <p className="text-th-muted text-sm max-w-md">
+            Coin saving is currently disabled by the administrator. Any active stakes have been refunded to your wallet.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const isActuallyLoading = loadingPlans || loadingSummary || loadingStakes;
   const hasError = plansError || summaryError || stakesError || plans?.error || summary?.error || stakes?.error || (!loadingPlans && !plans);
