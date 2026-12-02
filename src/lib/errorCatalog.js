@@ -157,7 +157,18 @@ export function resolveErrorDetails(error, fallback = 'Something went wrong', co
   const url = error?.config?.url || error?.url || context.url || '';
   const data = error?.response?.data;
   
+  const validationDetails =
+    (!data?.error || data.error === 'Validation failed') &&
+    Array.isArray(data?.details) &&
+    data.details.length > 0
+      ? data.details
+          .map((d) => getNonEmptyString(d?.message))
+          .filter(Boolean)
+          .join(' • ')
+      : null;
+
   const rawText = 
+    getNonEmptyString(validationDetails) ||
     getNonEmptyString(data?.error) || 
     getNonEmptyString(data?.error?.message) || 
     getNonEmptyString(data?.message) || 

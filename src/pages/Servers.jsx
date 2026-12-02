@@ -147,7 +147,12 @@ function CreateServerModal({ isOpen, onClose }) {
 
   const handleNext = () => {
     if (step === 1) {
-      if (!name.trim()) return setError({ message: 'Server name is required' });
+      const trimmedName = name.trim();
+      if (!trimmedName) return setError({ message: 'Server name is required' });
+      if (trimmedName.length > 100) return setError({ message: 'Server name cannot exceed 100 characters' });
+      if (!/^[a-zA-Z0-9\s\-_.]+$/.test(trimmedName)) {
+        return setError({ message: 'Server name can only contain letters, numbers, spaces, hyphens, underscores, and periods' });
+      }
       if (!egg) return setError({ message: 'Software selection is required' });
       if (selectedEgg?.goldOnly && !hasGodPack) {
         return setError({ message: 'This software is reserved for God Pack subscribers only. Please choose another software or acquire the God Pack.' });
