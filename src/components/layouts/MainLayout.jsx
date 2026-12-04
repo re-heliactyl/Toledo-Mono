@@ -9,36 +9,38 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { queryKeys } from '@/lib/queryKeys';
-import {
-  ArrowDownLeftIcon,
-  ArrowLeftIcon,
-  ArrowRightOnRectangleIcon,
-  BoltIcon,
-  CalendarDaysIcon,
-  CircleStackIcon,
-  CloudArrowDownIcon,
-  ReceiptPercentIcon,
-  Cog6ToothIcon, CubeIcon,
-  FingerPrintIcon,
-  FolderIcon,
-  GiftIcon,
-  GlobeAltIcon,
-  HomeIcon,
-  ListBulletIcon,
-  PaperAirplaneIcon,
-  PuzzlePieceIcon,
-  ServerIcon,
-  ServerStackIcon,
-  SignalIcon,
-  TicketIcon,
-  UserIcon,
-  UsersIcon,
-  WalletIcon,
-  WindowIcon
-} from '@heroicons/react/24/outline';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import { Menu, RefreshCw, Zap } from 'lucide-react';
+import {
+  AppWindow,
+  ArrowDownLeft,
+  ArrowLeft,
+  Box,
+  CalendarDays,
+  CloudDownload,
+  Database,
+  Fingerprint,
+  Folder,
+  Gift,
+  Globe,
+  Home,
+  Layers,
+  List,
+  LogOut,
+  Menu,
+  Puzzle,
+  Receipt,
+  RefreshCw,
+  Send,
+  Server,
+  Settings,
+  Signal,
+  Ticket,
+  User,
+  Users,
+  Wallet,
+  Zap,
+} from 'lucide-react';
 import { createContext, Suspense, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSettings } from '../../hooks/useSettings';
@@ -281,42 +283,42 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   });
 
   const iconNavItems = [
-    { icon: HomeIcon, label: 'Dashboard', path: '/' },
-    { icon: ServerIcon, label: 'Servers', path: '/servers' },
-    { icon: WalletIcon, label: 'Wallet', path: '/wallet' },
-    { icon: CircleStackIcon, label: 'Store', path: '/coins/store' },
-    { icon: GiftIcon, label: 'Daily rewards', path: '/coins/daily' },
-    ...(settings?.features?.adventCalendar === true ? [{ icon: CalendarDaysIcon, label: 'Advent calendar', path: '/advent' }] : []),
+    { icon: Home, label: 'Dashboard', path: '/' },
+    { icon: Server, label: 'Servers', path: '/servers' },
+    { icon: Wallet, label: 'Wallet', path: '/wallet' },
+    { icon: Database, label: 'Store', path: '/coins/store' },
+    { icon: Gift, label: 'Daily rewards', path: '/coins/daily' },
+    ...(settings?.features?.adventCalendar === true ? [{ icon: CalendarDays, label: 'Advent calendar', path: '/advent' }] : []),
     ...(afkConfig?.enabled ? [{ icon: Zap, label: 'AFK', path: '/coins/afk' }] : []),
-    ...(settings?.features?.boosts !== false ? [{ icon: BoltIcon, label: 'Boosts', path: '/boosts' }] : []),
-    { icon: TicketIcon, label: 'Support', path: '/support' }
+    ...(settings?.features?.boosts !== false ? [{ icon: Zap, label: 'Boosts', path: '/boosts' }] : []),
+    { icon: Ticket, label: 'Support', path: '/support' }
   ];
 
   const serverNavItems = [
-    { icon: WindowIcon, label: 'Overview', path: `/server/${id}/overview` },
-    { icon: FolderIcon, label: 'Files', path: `/server/${id}/files` },
-    { icon: GlobeAltIcon, label: 'Network', path: `/server/${id}/network` },
-    { icon: GlobeAltIcon, label: 'Subdomains', path: `/server/${id}/subdomains` },
-    { icon: CloudArrowDownIcon, label: 'Backups', path: `/server/${id}/backups` },
-    { icon: UsersIcon, label: 'Players', path: `/server/${id}/players` },
-    { icon: UsersIcon, label: 'Users', path: `/server/${id}/users` },
-    { icon: Cog6ToothIcon, label: 'Settings', path: `/server/${id}/settings` },
-    { icon: CubeIcon, label: 'Package', path: `/server/${id}/package` },
-    { icon: PuzzlePieceIcon, label: 'Plugins', path: `/server/${id}/plugins` },
-    { icon: ListBulletIcon, label: 'Logs', path: `/server/${id}/logs` }
+    { icon: AppWindow, label: 'Overview', path: `/server/${id}/overview` },
+    { icon: Folder, label: 'Files', path: `/server/${id}/files` },
+    { icon: Globe, label: 'Network', path: `/server/${id}/network` },
+    { icon: Globe, label: 'Subdomains', path: `/server/${id}/subdomains` },
+    { icon: CloudDownload, label: 'Backups', path: `/server/${id}/backups` },
+    { icon: Users, label: 'Players', path: `/server/${id}/players` },
+    { icon: Users, label: 'Users', path: `/server/${id}/users` },
+    { icon: Settings, label: 'Settings', path: `/server/${id}/settings` },
+    { icon: Box, label: 'Package', path: `/server/${id}/package` },
+    { icon: Puzzle, label: 'Plugins', path: `/server/${id}/plugins` },
+    { icon: List, label: 'Logs', path: `/server/${id}/logs` }
   ];
 
   const adminNavItems = [
-    { icon: WindowIcon, label: 'Overview', path: '/admin/overview' },
-    { icon: ServerIcon, label: 'Servers', path: '/admin/servers' },
-    { icon: UsersIcon, label: 'Users', path: '/admin/users' },
-    { icon: ServerStackIcon, label: 'Locations & Nodes', path: '/admin/nodes' },
-    { icon: CubeIcon, label: 'Eggs', path: '/admin/eggs' },
-    { icon: TicketIcon, label: 'Tickets', path: '/admin/tickets' },
-    { icon: ReceiptPercentIcon, label: 'Billing', path: '/admin/billing' },
-    ...(settings?.features?.adventCalendar === true ? [{ icon: CalendarDaysIcon, label: 'Advent Calendar', path: '/admin/advent' }] : []),
-    { icon: SignalIcon, label: 'Radar', path: '/admin/radar' },
-    { icon: CloudArrowDownIcon, label: 'Updater', path: '/admin/updater' }
+    { icon: AppWindow, label: 'Overview', path: '/admin/overview' },
+    { icon: Server, label: 'Servers', path: '/admin/servers' },
+    { icon: Users, label: 'Users', path: '/admin/users' },
+    { icon: Layers, label: 'Locations & Nodes', path: '/admin/nodes' },
+    { icon: Box, label: 'Eggs', path: '/admin/eggs' },
+    { icon: Ticket, label: 'Tickets', path: '/admin/tickets' },
+    { icon: Receipt, label: 'Billing', path: '/admin/billing' },
+    ...(settings?.features?.adventCalendar === true ? [{ icon: CalendarDays, label: 'Advent Calendar', path: '/admin/advent' }] : []),
+    { icon: Signal, label: 'Radar', path: '/admin/radar' },
+    { icon: CloudDownload, label: 'Updater', path: '/admin/updater' }
   ];
 
   // Initial data loading - single consolidated call
@@ -461,7 +463,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                     onClick={() => navigate('/dashboard')}
                     className="flex text-white/70 hover:text-white transition duration-200 text-sm active:scale-95 items-center"
                   >
-                    <ArrowLeftIcon className="w-4 h-4 mr-1.5" />
+                    <ArrowLeft className="w-4 h-4 mr-1.5" />
                     <span>Back to server list</span>
                   </button>
                 </div>
@@ -572,14 +574,14 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                         to="/wallet?action=send"
                         className="flex-1 flex items-center justify-center gap-1 text-[0.65rem] rounded-l-lg rounded-r font-medium bg-th-raised/70 hover:bg-th-raised text-white py-1.5 px-2 transition-all duration-200 active:scale-95"
                       >
-                        <PaperAirplaneIcon className="w-3 h-3 mr-0.5 text-white/70" />
+                        <Send className="w-3 h-3 mr-0.5 text-white/70" />
                         Send
                       </Link>
                       <Link
                         to="/wallet?action=receive"
                         className="flex-1 flex items-center justify-center gap-1 text-[0.65rem] rounded-r-lg rounded-l font-medium bg-th-raised/70 hover:bg-th-raised text-white py-1.5 px-2 transition-all duration-200 active:scale-95"
                       >
-                        <ArrowDownLeftIcon className="w-3 h-3 mr-0.5 text-white/70" />
+                        <ArrowDownLeft className="w-3 h-3 mr-0.5 text-white/70" />
                         Receive
                       </Link>
                     </div>
@@ -614,14 +616,14 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                         className="flex items-center gap-2 px-3 py-2.5 text-sm cursor-pointer text-white hover:bg-white/5 transition-all duration-200 focus:bg-white/5"
                         onSelect={() => navigate('/account')}
                       >
-                        <UserIcon className="w-4 h-4" />
+                        <User className="w-4 h-4" />
                         <span className="font-medium">My account</span>
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         className="flex items-center gap-2 px-3 py-2.5 text-sm cursor-pointer text-white hover:bg-white/5 transition-all duration-200 focus:bg-white/5"
                         onSelect={() => navigate('/passkeys')}
                       >
-                        <FingerPrintIcon className="w-4 h-4" />
+                        <Fingerprint className="w-4 h-4" />
                         <span className="font-medium">Passkeys</span>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator className="-mx-1 my-1 h-px bg-white/5" />
@@ -629,7 +631,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                         className="flex items-center gap-2 px-3 py-2.5 text-sm text-red-400 hover:bg-red-950/30 hover:text-red-300 transition-all duration-200 focus:bg-red-950/30 focus:text-red-300 cursor-pointer"
                         onSelect={handleLogout}
                       >
-                        <ArrowRightOnRectangleIcon className="w-4 h-4" />
+                        <LogOut className="w-4 h-4" />
                         <span className="font-medium">Sign out</span>
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -694,7 +696,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                       }}
                       className="flex text-white/70 hover:text-white transition duration-200 text-sm items-center"
                     >
-                      <ArrowLeftIcon className="w-4 h-4 mr-1.5" />
+                      <ArrowLeft className="w-4 h-4 mr-1.5" />
                       <span>Back to server list</span>
                     </button>
                   </div>
@@ -788,7 +790,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                           onClick={() => setMobileMenuOpen(false)}
                           className="flex-1 flex items-center justify-center gap-1 text-[0.65rem] rounded-l-lg rounded-r font-medium bg-th-raised/70 hover:bg-th-raised text-white py-1.5 px-2 transition-all duration-200"
                         >
-                          <PaperAirplaneIcon className="w-3 h-3 mr-0.5 text-white/70" />
+                          <Send className="w-3 h-3 mr-0.5 text-white/70" />
                           Send
                         </Link>
                         <Link
@@ -796,7 +798,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                           onClick={() => setMobileMenuOpen(false)}
                           className="flex-1 flex items-center justify-center gap-1 text-[0.65rem] rounded-r-lg rounded-l font-medium bg-th-raised/70 hover:bg-th-raised text-white py-1.5 px-2 transition-all duration-200"
                         >
-                          <ArrowDownLeftIcon className="w-3 h-3 mr-0.5 text-white/70" />
+                          <ArrowDownLeft className="w-3 h-3 mr-0.5 text-white/70" />
                           Receive
                         </Link>
                       </div>
@@ -826,7 +828,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                       }}
                       className="flex items-center text-white w-full px-3 py-2.5 text-sm text-left hover:bg-white/5 rounded-md transition-colors"
                     >
-                      <UserIcon className="w-4 h-4 mr-3" />
+                      <User className="w-4 h-4 mr-3" />
                       My account
                     </button>
                     <button
@@ -837,7 +839,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                       }}
                       className="flex items-center text-white w-full px-3 py-2.5 text-sm text-left hover:bg-white/5 rounded-md transition-colors"
                     >
-                      <FingerPrintIcon className="w-4 h-4 mr-3" />
+                      <Fingerprint className="w-4 h-4 mr-3" />
                       Passkeys
                     </button>
                     <div className="border-t border-white/5 my-1" />
@@ -849,7 +851,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                       }}
                       className="flex items-center w-full px-3 py-2.5 text-sm text-left text-red-400 hover:bg-red-950/30 rounded-md transition-colors"
                     >
-                      <ArrowRightOnRectangleIcon className="w-4 h-4 mr-3" />
+                      <LogOut className="w-4 h-4 mr-3" />
                       Sign out
                     </button>
                   </div>

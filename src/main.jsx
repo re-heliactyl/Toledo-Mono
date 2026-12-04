@@ -11,7 +11,7 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import axios from 'axios'
 import App from './App'
-import { Toaster } from './components/ui/toaster'
+import { Toaster } from 'sonner'
 import { SettingsProvider } from './hooks/useSettings'
 import { ThemeProvider } from './hooks/useTheme'
 import { SeasonalProvider } from './hooks/useSeasonal'
@@ -53,7 +53,7 @@ ReactDOM.createRoot(document.getElementById('heliactyl')).render(
           <ThemeProvider>
             <SeasonalProvider>
               <App />
-              <Toaster />
+              <Toaster theme="dark" richColors position="bottom-right" />
             </SeasonalProvider>
           </ThemeProvider>
         </SettingsProvider>

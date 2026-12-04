@@ -3,16 +3,17 @@ import { formatBytes } from '@/lib/format';
 import { parseSkyportStats } from '@/lib/skyportStats';
 import { queryKeys } from '@/lib/queryKeys';
 import {
-  ArrowPathIcon,
-  CheckIcon,
-  ChevronLeftIcon, ChevronRightIcon,
-  LockClosedIcon,
-  MagnifyingGlassIcon,
-  PlusIcon,
-  ServerIcon,
-  SparklesIcon,
-  UsersIcon
-} from '@heroicons/react/24/outline';
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  Plus,
+  RefreshCw,
+  Search,
+  Server,
+  Sparkles,
+  Users
+} from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -306,7 +307,7 @@ function CreateServerModal({ isOpen, onClose }) {
                           </span>
                         )}
                       </span>
-                      <ChevronRightIcon className={`w-4 h-4 text-neutral-500 transition-transform duration-200 ${showEggDropdown ? 'rotate-90' : ''}`} />
+                      <ChevronRight className={`w-4 h-4 text-neutral-500 transition-transform duration-200 ${showEggDropdown ? 'rotate-90' : ''}`} />
                     </button>
                     {showEggDropdown && (
                       <div className="absolute z-20 mt-1 w-full bg-[#1c1c1c] border border-[#333] rounded-lg shadow-xl overflow-hidden max-h-60 overflow-y-auto">
@@ -343,7 +344,7 @@ function CreateServerModal({ isOpen, onClose }) {
                                 </span>
                               )}
                             </span>
-                            {egg === e.id && <CheckIcon className="w-4 h-4 text-neutral-400" />}
+                            {egg === e.id && <Check className="w-4 h-4 text-neutral-400" />}
                           </button>
                         ))}
                       </div>
@@ -373,7 +374,7 @@ function CreateServerModal({ isOpen, onClose }) {
                       <span className={location ? "text-white" : "text-neutral-500"}>
                         {selectedLocation ? selectedLocation.name : "Select a location"}
                       </span>
-                      <ChevronRightIcon className={`w-4 h-4 text-neutral-500 transition-transform duration-200 ${showLocationDropdown ? 'rotate-90' : ''}`} />
+                      <ChevronRight className={`w-4 h-4 text-neutral-500 transition-transform duration-200 ${showLocationDropdown ? 'rotate-90' : ''}`} />
                     </button>
                     {showLocationDropdown && (
                       <div className="absolute z-20 mt-1 w-full bg-[#1c1c1c] border border-[#333] rounded-lg shadow-xl overflow-hidden">
@@ -387,7 +388,7 @@ function CreateServerModal({ isOpen, onClose }) {
                              className={`w-full text-left px-4 py-3 hover:bg-white/5 transition-colors flex justify-between items-center ${location === l.id ? 'bg-white/5' : ''}`}
                            >
                             <span className="text-sm text-neutral-200">{l.name}</span>
-                            {location === l.id && <CheckIcon className="w-4 h-4 text-neutral-400" />}
+                            {location === l.id && <Check className="w-4 h-4 text-neutral-400" />}
                           </button>
                         ))}
                       </div>
@@ -452,7 +453,7 @@ function CreateServerModal({ isOpen, onClose }) {
                           >
                             {isGold && (
                               <div className="absolute -top-2 left-1/2 -translate-x-1/2 flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500 text-black text-[9px] font-bold shadow-md uppercase tracking-wider whitespace-nowrap z-10">
-                                {isGold && !hasGodPack ? <LockClosedIcon className="w-2.5 h-2.5 text-black" /> : <SparklesIcon className="w-2.5 h-2.5 text-black" />}
+                                {isGold && !hasGodPack ? <Lock className="w-2.5 h-2.5 text-black" /> : <Sparkles className="w-2.5 h-2.5 text-black" />}
                                 Gold
                               </div>
                             )}
@@ -497,7 +498,7 @@ function CreateServerModal({ isOpen, onClose }) {
                                 <>
                                   <div className="border-t border-neutral-300 my-2"></div>
                                   <div className="flex items-center gap-1.5 text-amber-800 font-bold text-[11px]">
-                                    <SparklesIcon className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                                    <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                                     <span>Gold Only (God Pack)</span>
                                   </div>
                                   <p className="text-[10px] text-neutral-600 mt-0.5">
@@ -639,7 +640,7 @@ function CreateServerModal({ isOpen, onClose }) {
               onClick={onClose}
               className="flex items-center text-neutral-400 hover:text-white transition-colors text-sm font-medium"
             >
-              <ChevronLeftIcon className="w-4 h-4 mr-1" />
+              <ChevronLeft className="w-4 h-4 mr-1" />
               Cancel
             </button>
           ) : (
@@ -647,7 +648,7 @@ function CreateServerModal({ isOpen, onClose }) {
               onClick={handleBack}
               className="flex items-center text-neutral-400 hover:text-white transition-colors text-sm font-medium"
             >
-              <ChevronLeftIcon className="w-4 h-4 mr-1" />
+              <ChevronLeft className="w-4 h-4 mr-1" />
               Back
             </button>
           )}
@@ -661,7 +662,7 @@ function CreateServerModal({ isOpen, onClose }) {
                 className="bg-white text-black hover:bg-neutral-200 rounded-full px-6 py-2 font-semibold text-sm flex items-center transition-all"
               >
                 Next
-                <ChevronRightIcon className="w-4 h-4 ml-1" />
+                <ChevronRight className="w-4 h-4 ml-1" />
               </button>
             ) : (
               <button
@@ -671,7 +672,7 @@ function CreateServerModal({ isOpen, onClose }) {
               >
                 {isCreating ? (
                   <>
-                    <ArrowPathIcon className="w-4 h-4 mr-2 animate-spin" />
+                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
                     Processing...
                   </>
                 ) : (
@@ -744,7 +745,7 @@ function ServerCard({ server, wsStatus, stats }) {
       <div className="p-4 pb-3 flex items-start justify-between">
         <div className="flex items-center gap-3">
           <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-th-raised border border-white/5 group-hover:border-white/10 transition-colors">
-            <ServerIcon className="w-5 h-5 text-th-muted" />
+            <Server className="w-5 h-5 text-th-muted" />
           </div>
           <div>
             <h3 className="font-medium text-sm">{globalName || 'Unnamed Server'}</h3>
@@ -1055,7 +1056,7 @@ export default function ServersPage() {
         </div>
         <div className="flex items-center gap-3">
           <div className="relative">
-            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-muted" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-muted" />
             <input
               type="text"
               placeholder="Search servers..."
@@ -1068,7 +1069,7 @@ export default function ServersPage() {
             onClick={() => setIsCreateModalOpen(true)}
             className="px-4 py-2 bg-white text-black hover:bg-white/90 rounded-md font-medium text-sm transition active:scale-95 flex items-center gap-2 whitespace-nowrap"
           >
-            <PlusIcon className="w-4 h-4" />
+            <Plus className="w-4 h-4" />
             New Server
           </button>
         </div>
@@ -1078,7 +1079,7 @@ export default function ServersPage() {
         {/* Owned Servers Section */}
         <div className="space-y-4">
           <h2 className="text-lg font-medium flex items-center gap-2 text-th-muted uppercase text-xs tracking-wider">
-            <ServerIcon className="w-4 h-4" />
+            <Server className="w-4 h-4" />
             Your Servers
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1093,7 +1094,7 @@ export default function ServersPage() {
 
             {filteredOwnedServers.length === 0 && (
               <div className="col-span-full flex flex-col items-center justify-center p-12 text-center border border-th-line border-dashed rounded-lg bg-th-raised/20">
-                <ServerIcon className="w-8 h-8 text-th-line mb-2" />
+                <Server className="w-8 h-8 text-th-line mb-2" />
                 <p className="text-sm text-th-muted">
                   {searchTerm ? 'No servers match your search.' : 'You don\'t have any servers yet.'}
                 </p>
@@ -1106,7 +1107,7 @@ export default function ServersPage() {
         {hasSubuserServers && (
           <div className="space-y-4">
             <h2 className="text-lg font-medium flex items-center gap-2 text-th-muted uppercase text-xs tracking-wider">
-              <UsersIcon className="w-4 h-4" />
+              <Users className="w-4 h-4" />
               Shared With You
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

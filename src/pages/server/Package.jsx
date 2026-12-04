@@ -1,12 +1,6 @@
-import {
-  ArrowPathIcon,
-  CheckIcon,
-  CpuChipIcon,
-  InformationCircleIcon
-} from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
-import { HardDrive, MemoryStick } from 'lucide-react';
+import { Check, Cpu, HardDrive, Info, MemoryStick, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
@@ -125,7 +119,7 @@ export default function ServerPackagePage() {
   if (serverLoading || resourcesLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <ArrowPathIcon className="w-6 h-6 text-th-muted animate-spin" />
+        <RefreshCw className="w-6 h-6 text-th-muted animate-spin" />
       </div>
     );
   }
@@ -158,7 +152,7 @@ export default function ServerPackagePage() {
                 disabled={!hasChanges || isUpdating}
                 className="flex items-center gap-2"
               >
-                {isUpdating ? <ArrowPathIcon className="w-4 h-4 animate-spin" /> : <CheckIcon className="w-4 h-4" />}
+                {isUpdating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                 Save Changes
               </Button>
             }
@@ -167,7 +161,7 @@ export default function ServerPackagePage() {
       </div>
 
       <div className="rounded-lg border border-white/5 text-white p-6 flex items-start">
-        <InformationCircleIcon className="w-5 h-5 mt-0.5 mr-2 flex-shrink-0" />
+        <Info className="w-5 h-5 mt-0.5 mr-2 flex-shrink-0" />
         <div className="space-y-1">
           <p className="text-sm text-white">
             Adjust your server resources below. You might need to restart your server for changes to take effect.
@@ -261,7 +255,7 @@ export default function ServerPackagePage() {
         <div className="space-y-6">
           <div className="flex items-center gap-4">
             <div className="flex items-center justify-center w-10 h-10 rounded-full bg-th-raised border border-white/5">
-              <CpuChipIcon className="w-5 h-5 text-th-muted" />
+              <Cpu className="w-5 h-5 text-th-muted" />
             </div>
             <div>
               <h3 className="text-base font-medium">CPU Limit</h3>

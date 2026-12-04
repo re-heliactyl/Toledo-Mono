@@ -1,14 +1,7 @@
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
-import {
-  ServerIcon, CpuChipIcon,
-  ChartPieIcon, ArchiveBoxIcon,
-  CommandLineIcon, PencilIcon,
-  TrashIcon, UsersIcon, CheckIcon, EllipsisVerticalIcon,
-  BoltIcon, GlobeAltIcon, CircleStackIcon
-} from '@heroicons/react/24/outline';
-import { ChartPie, Users, Server, CircuitBoard, MapPin } from 'lucide-react';
+import { Archive, ChartPie, CircuitBoard, Cpu, MapPin, Server, Users, Zap } from 'lucide-react';
 import { FAQSection } from '../components/FAQSection';
 import OvernodeAppCard from '../components/OvernodeAppCard';
 import { Card, CardContent } from '@/components/ui/card';
@@ -42,7 +35,7 @@ const ResourceCard = React.memo(function ResourceCard({ icon: Icon, title, used,
         <div className="flex items-center gap-2">
           <h3 className={`text-sm font-medium flex items-center gap-2 ${isBoosted ? 'text-amber-500' : ''}`}>
             {title}
-            {isBoosted && <BoltIcon className="w-3.5 h-3.5 animate-pulse" />}
+            {isBoosted && <Zap className="w-3.5 h-3.5 animate-pulse" />}
           </h3>
         </div>
         <span className="text-xs text-th-muted">
@@ -237,7 +230,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <ResourceCard
-          icon={ChartPieIcon}
+          icon={ChartPie}
           title="Memory"
           used={resources?.current?.ram / 1024 || 0}
           total={resources?.limits?.ram / 1024 || 0}
@@ -245,7 +238,7 @@ export default function Dashboard() {
           isBoosted={boostedResources.ram}
         />
         <ResourceCard
-          icon={CpuChipIcon}
+          icon={Cpu}
           title="CPU"
           used={resources?.current?.cpu || 0}
           total={resources?.limits?.cpu || 0}
@@ -253,7 +246,7 @@ export default function Dashboard() {
           isBoosted={boostedResources.cpu}
         />
         <ResourceCard
-          icon={ArchiveBoxIcon}
+          icon={Archive}
           title="Storage"
           used={resources?.current?.disk / 1024 || 0}
           total={resources?.limits?.disk / 1024 || 0}
@@ -261,7 +254,7 @@ export default function Dashboard() {
           isBoosted={boostedResources.disk}
         />
         <ResourceCard
-          icon={ServerIcon}
+          icon={Server}
           title="Servers"
           used={resources?.current?.servers || 0}
           total={resources?.limits?.servers || 0}

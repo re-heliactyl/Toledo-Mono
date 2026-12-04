@@ -75,8 +75,7 @@ export default defineConfig({
       '@components': path.resolve(__dirname, './src/components'),
       '@layouts': path.resolve(__dirname, './src/layouts'),
       '@pages': path.resolve(__dirname, './src/pages'),
-      '@lib': path.resolve(__dirname, './src/lib'),
-      '@heroicons/react/24/outline': '@heroicons/react/24/outline/index.js'
+      '@lib': path.resolve(__dirname, './src/lib')
     }
   }
 })
