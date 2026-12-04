@@ -312,6 +312,7 @@ export default function ConsolePage() {
     uptime: "0h 00m 0s"
   });
   const [isConnecting, setIsConnecting] = useState(true);
+  const [connectionError, setConnectionError] = useState(null);
 
   const scrollAreaRef = useRef(null);
   const mounted = useRef(true);
@@ -321,6 +322,7 @@ export default function ConsolePage() {
   const connectionInFlightRef = useRef(false);
   const isSuspendedRef = useRef(false);
   const prevNetRef = useRef(null);
+  const connectWebSocketRef = useRef(null);
 
   const { data: userData } = useQuery({
     queryKey: queryKeys.user.root,
@@ -472,6 +474,9 @@ export default function ConsolePage() {
 
       switch (message.event) {
         case 'auth success':
+          setConnectionError(null);
+          setIsConnecting(false);
+          retryCountRef.current = 0;
           socketRef.current?.send(JSON.stringify({ event: 'send logs', args: [] }));
           socketRef.current?.send(JSON.stringify({ event: 'send stats', args: [] }));
           break;
@@ -568,9 +573,23 @@ export default function ConsolePage() {
           toast({ title: "Daemon Error", description: String(message.args?.[0] ?? 'Daemon error'), variant: "destructive" });
           break;
 
-        case 'jwt error':
-          toast({ title: "Authentication Error", description: String(message.args?.[0] ?? 'Authentication error'), variant: "destructive" });
+        case 'jwt error': {
+          const errorMessage = String(message.args?.[0] ?? 'Authentication failed.');
+          setIsConnecting(false);
+          setConnectionError(`WebSocket authentication failed: ${errorMessage}`);
+          if (reconnectTimeoutRef.current) {
+            clearTimeout(reconnectTimeoutRef.current);
+            reconnectTimeoutRef.current = null;
+          }
+          intentionalCloseRef.current = true;
+          if (socketRef.current) {
+            const socket = socketRef.current;
+            socketRef.current = null;
+            socket.close();
+          }
+          toast({ title: "Authentication Error", description: errorMessage, variant: "destructive" });
           break;
+        }
       }
     } catch (error) {
       // Silently ignore WebSocket errors to avoid console spam
@@ -645,6 +664,8 @@ export default function ConsolePage() {
     mounted.current = true;
     intentionalCloseRef.current = false;
     prevNetRef.current = null;
+    retryCountRef.current = 0;
+    setConnectionError(null);
     setIsConnecting(true);
 
     const clearReconnectTimeout = () => {
@@ -654,17 +675,27 @@ export default function ConsolePage() {
       }
     };
 
-    const scheduleReconnect = () => {
+    const scheduleReconnect = (delay = RETRY_DELAY, failureMessage = "Unable to connect to the server console.") => {
       if (
         !mounted.current ||
         intentionalCloseRef.current ||
-        reconnectTimeoutRef.current ||
-        retryCountRef.current >= RETRY_COUNT ||
         isSuspendedRef.current
       ) {
+        setIsConnecting(false);
         return;
       }
 
+      if (reconnectTimeoutRef.current) {
+        return;
+      }
+
+      if (retryCountRef.current >= RETRY_COUNT) {
+        setIsConnecting(false);
+        setConnectionError((prev) => prev || failureMessage);
+        return;
+      }
+
+      setIsConnecting(true);
       retryCountRef.current += 1;
       reconnectTimeoutRef.current = setTimeout(() => {
         reconnectTimeoutRef.current = null;
@@ -674,7 +705,7 @@ export default function ConsolePage() {
         }
 
         connectWebSocket();
-      }, RETRY_DELAY);
+      }, delay);
     };
 
     const connectWebSocket = async () => {
@@ -699,6 +730,7 @@ export default function ConsolePage() {
         connectionInFlightRef.current = true;
 
         // Show connecting state while fetching websocket URL
+        setConnectionError(null);
         setIsConnecting(true);
 
         const { data } = await axios.get(`/api/server/${id}/websocket`);
@@ -720,6 +752,7 @@ export default function ConsolePage() {
           clearReconnectTimeout();
           retryCountRef.current = 0;
           connectionInFlightRef.current = false;
+          setConnectionError(null);
           setIsConnecting(false);
 
           ws.send(JSON.stringify({
@@ -745,24 +778,16 @@ export default function ConsolePage() {
           connectionInFlightRef.current = false;
 
           if (!mounted.current || intentionalCloseRef.current) {
+            setIsConnecting(false);
             return;
           }
 
-          // Close code 4004 = token expired, refresh and reconnect immediately
+          // Close code 4004 = token expired/invalid, reconnect with backoff cap
           if (event.code === 4004) {
-            retryCountRef.current = 0;
-            refreshToken();
-            setIsConnecting(true);
-            reconnectTimeoutRef.current = setTimeout(() => {
-              reconnectTimeoutRef.current = null;
-              if (mounted.current && !intentionalCloseRef.current) {
-                connectWebSocket();
-              }
-            }, 1000);
+            scheduleReconnect(1000, "WebSocket authentication failed (code 4004). Please retry.");
             return;
           }
 
-          setIsConnecting(true);
           scheduleReconnect();
         };
 
@@ -771,26 +796,23 @@ export default function ConsolePage() {
             return;
           }
 
-          setIsConnecting(true);
+          // Let onclose handle retry/error state without forcing a permanent spinner
         };
       } catch (error) {
         connectionInFlightRef.current = false;
         toast({ title: "Connection Error", description: "Failed to connect to server", variant: "destructive" });
-        // Keep connecting state for a bit to show the error
-        setTimeout(() => {
-          if (mounted.current) setIsConnecting(false);
-        }, 2000);
-
-        scheduleReconnect();
+        scheduleReconnect(RETRY_DELAY, "Failed to connect to the server console.");
       }
     };
 
+    connectWebSocketRef.current = connectWebSocket;
     connectWebSocket();
 
     return () => {
       mounted.current = false;
       intentionalCloseRef.current = true;
       connectionInFlightRef.current = false;
+      connectWebSocketRef.current = null;
       prevNetRef.current = null;
 
       clearReconnectTimeout();
@@ -802,6 +824,23 @@ export default function ConsolePage() {
       }
     };
   }, [id, handleWebSocketMessage, toast]);
+
+  const handleRetryConnection = useCallback(() => {
+    if (isSuspendedRef.current) {
+      return;
+    }
+
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+
+    intentionalCloseRef.current = false;
+    retryCountRef.current = 0;
+    setConnectionError(null);
+    setIsConnecting(true);
+    connectWebSocketRef.current?.();
+  }, []);
 
   // Auto-scroll effect
   useEffect(() => {
@@ -1012,6 +1051,29 @@ export default function ConsolePage() {
         </TooltipProvider>
       </div>
       {isConnecting && <ConnectionOverlay />}
+
+      {!isConnecting && connectionError && (
+        <Card className="border-red-500/30 bg-red-500/5">
+          <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4">
+            <div className="flex items-center gap-3">
+              <AlertTriangle className="h-5 w-5 text-red-400 shrink-0" />
+              <div>
+                <p className="text-sm font-medium text-red-200">Console connection failed</p>
+                <p className="text-xs text-red-200/70 mt-0.5">{connectionError}</p>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRetryConnection}
+              className="border-red-500/30 text-red-200 hover:bg-red-500/10 shrink-0"
+            >
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {server?.is_suspended && (
         <Card className="border-red-500/30 bg-red-500/5">
