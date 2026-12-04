@@ -1,10 +1,111 @@
 
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap');
-@import './styles/themes.css';
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./styles/themes.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+
+  /* Skyport shell tokens (src/styles/themes.css) */
+  --color-sp-bg: rgb(var(--sp-bg));
+  --color-sp-fg: rgb(var(--sp-fg));
+  --color-sp-sidebar: rgb(var(--sp-sidebar));
+  --color-sp-sidebar-fg: rgb(var(--sp-sidebar-fg));
+  --color-sp-sidebar-accent: rgb(var(--sp-sidebar-accent));
+  --color-sp-sidebar-border: rgb(var(--sp-sidebar-border));
+  --color-sp-muted: rgb(var(--sp-muted));
+  --color-sp-muted-fg: rgb(var(--sp-muted-fg));
+  --color-sp-accent: rgb(var(--sp-accent));
+  --color-sp-border: rgb(var(--sp-border));
+  --color-sp-popover: rgb(var(--sp-popover));
+  --color-sp-ring: rgb(var(--sp-ring));
+  --color-sp-brand: rgb(var(--sp-brand));
+
+  /* Theme palette tokens (src/styles/themes.css) */
+  --color-th-canvas: rgb(var(--th-canvas));
+  --color-th-muted: rgb(var(--th-muted));
+  --color-th-line: rgb(var(--th-line));
+  --color-th-raised: rgb(var(--th-raised));
+  --color-th-line-strong: rgb(var(--th-line-strong));
+  --color-th-panel: rgb(var(--th-panel));
+  --color-th-panel-2: rgb(var(--th-panel-2));
+  --color-th-panel-3: rgb(var(--th-panel-3));
+  --color-th-deep: rgb(var(--th-deep));
+  --color-th-surface: rgb(var(--th-surface));
+  --color-th-surface-2: rgb(var(--th-surface-2));
+  --color-th-active: rgb(var(--th-active));
+  --color-th-line-soft: rgb(var(--th-line-soft));
+  --color-th-deep-2: rgb(var(--th-deep-2));
+  --color-th-deep-3: rgb(var(--th-deep-3));
+  --color-th-abyss: rgb(var(--th-abyss));
+  --color-th-card: rgb(var(--th-card));
+  --color-th-line-faint: rgb(var(--th-line-faint));
+  --color-th-surface-3: rgb(var(--th-surface-3));
+  --color-th-surface-4: rgb(var(--th-surface-4));
+  --color-th-deep-4: rgb(var(--th-deep-4));
+  --color-th-deep-5: rgb(var(--th-deep-5));
+
+  /* shadcn/ui tokens */
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+  --color-sidebar: hsl(var(--sidebar-background));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+}
 
 /* Argon Sans Fonts */
 @font-face {

@@ -1,6 +1,7 @@
 // vite.config.js
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 
 export default defineConfig({
@@ -10,7 +11,7 @@ export default defineConfig({
     '**/*.ttf'
   ],
   chunkSizeWarningLimit: 1000,
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   // For local development
   server: {
     port: 5173,
