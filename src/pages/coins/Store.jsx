@@ -27,6 +27,7 @@ import axios from 'axios';
 import { useSettings } from '../../hooks/useSettings';
 import { useTheme } from '@/hooks/useTheme';
 import { usePromotions, PromotionsBanner, PromoCodeInput, DiscountedPrice } from '@/components/Promotions';
+import { TosModal, useTosGate } from '@/components/TosModal';
 
 function PerkItem({ title, children }) {
   return (
@@ -54,6 +55,7 @@ export default function StorePage() {
   const [dialogAnimation, setDialogAnimation] = useState('');
   const [appliedPromo, setAppliedPromo] = useState(null);
   const { data: promotionsData } = usePromotions();
+  const { tosOpen, withTosGate, handleTosAccept, handleTosCancel } = useTosGate();
 
   // For boost purchases
   const [selectedServer, setSelectedServer] = useState('');
@@ -164,7 +166,8 @@ export default function StorePage() {
 
       await axios.post('/api/store/buy', {
         resourceType: type,
-        amount: parseInt(amount)
+        amount: parseInt(amount),
+        tosAccepted: true
       });
 
       setSuccess(`Successfully purchased ${amount} units of ${type}!`);
@@ -208,7 +211,8 @@ export default function StorePage() {
           serverId: selectedServer,
           boostType: selectedBoostType,
           duration: selectedDuration,
-          scheduledTime: scheduledTimeMs
+          scheduledTime: scheduledTimeMs,
+          tosAccepted: true
         });
 
         setSuccess(`Successfully scheduled a ${boostTypes[selectedBoostType].name} boost for your server!`);
@@ -216,7 +220,8 @@ export default function StorePage() {
         await axios.post('/api/boosts/apply', {
           serverId: selectedServer,
           boostType: selectedBoostType,
-          duration: selectedDuration
+          duration: selectedDuration,
+          tosAccepted: true
         });
 
         setSuccess(`Successfully applied a ${boostTypes[selectedBoostType].name} boost to your server!`);
@@ -248,14 +253,17 @@ export default function StorePage() {
   };
 
   // Subscription bundle purchase handler - redirects to Stripe
-  const purchaseSubscription = async (type) => {
+  const _doPurchaseSubscription = async (type) => {
     try {
       setLoading(prev => ({ ...prev, [type]: true }));
       setError('');
       setSuccess('');
 
       const { code } = getBundlePricing(type);
-      const response = await axios.post('/api/bundles/create-checkout', code ? { type, discount_code: code } : { type });
+      const response = await axios.post(
+        '/api/bundles/create-checkout',
+        code ? { type, discount_code: code, tosAccepted: true } : { type, tosAccepted: true }
+      );
 
       // Redirect to Stripe Checkout
       if (response.data.url) {
@@ -267,16 +275,22 @@ export default function StorePage() {
     }
   };
 
+  const purchaseSubscription = (type) => {
+    withTosGate(() => _doPurchaseSubscription(type));
+  };
+
   // Open confirmation dialog for resource purchase
   const handleResourcePurchaseClick = (type, amount, resourceAmount, totalPrice, title, unit) => {
-    setConfirmDialog({
-      type: 'resource',
-      resourceType: type,
-      amount,
-      resourceAmount,
-      totalPrice,
-      title,
-      unit
+    withTosGate(() => {
+      setConfirmDialog({
+        type: 'resource',
+        resourceType: type,
+        amount,
+        resourceAmount,
+        totalPrice,
+        title,
+        unit
+      });
     });
   };
 
@@ -296,17 +310,19 @@ export default function StorePage() {
       return;
     }
 
-    setConfirmDialog({
-      type: 'boost',
-      server: selectedServerObj?.attributes?.name || 'Unknown server',
-      serverId: selectedServer,
-      boostType: selectedBoostType,
-      boostName: boostTypeObj.name,
-      duration: selectedDuration,
-      price,
-      isScheduled,
-      scheduledTime: isScheduled ? new Date(scheduledTime).toLocaleString() : null,
-      resourceMultipliers: boostTypeObj.resourceMultiplier
+    withTosGate(() => {
+      setConfirmDialog({
+        type: 'boost',
+        server: selectedServerObj?.attributes?.name || 'Unknown server',
+        serverId: selectedServer,
+        boostType: selectedBoostType,
+        boostName: boostTypeObj.name,
+        duration: selectedDuration,
+        price,
+        isScheduled,
+        scheduledTime: isScheduled ? new Date(scheduledTime).toLocaleString() : null,
+        resourceMultipliers: boostTypeObj.resourceMultiplier
+      });
     });
   };
 
@@ -1194,6 +1210,12 @@ export default function StorePage() {
           </div>
         </div>
       )}
+      {/* ToS Acceptance Modal */}
+      <TosModal
+        open={tosOpen}
+        onAccept={handleTosAccept}
+        onCancel={handleTosCancel}
+      />
     </div>
   );
 }
