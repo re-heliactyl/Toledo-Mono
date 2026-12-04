@@ -2,20 +2,22 @@
 // and the `[data-theme]` blocks in src/styles/themes.css. The inline boot script
 // in index.html carries a copy of THEME_IDS to apply the cached theme pre-paint.
 
-export const THEME_IDS = ['toledo', 'skyport'];
-export const DEFAULT_THEME_ID = 'toledo';
+export const THEME_IDS = ['toledo', 'skyport'] as const;
+export type ThemeId = (typeof THEME_IDS)[number];
+
+export const DEFAULT_THEME_ID: ThemeId = 'toledo';
 export const THEME_STORAGE_KEY = 'toledo_theme';
 
 // Web fonts a theme needs beyond the always-loaded ones, injected on demand.
-const THEME_FONT_STYLESHEETS = {
+const THEME_FONT_STYLESHEETS: Partial<Record<ThemeId, string>> = {
   skyport: 'https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap',
 };
 
-export function isThemeId(value) {
-  return typeof value === 'string' && THEME_IDS.includes(value);
+export function isThemeId(value: unknown): value is ThemeId {
+  return typeof value === 'string' && (THEME_IDS as readonly string[]).includes(value);
 }
 
-export function getCachedTheme() {
+export function getCachedTheme(): ThemeId | null {
   try {
     const value = localStorage.getItem(THEME_STORAGE_KEY);
     return isThemeId(value) ? value : null;
@@ -24,7 +26,7 @@ export function getCachedTheme() {
   }
 }
 
-function ensureThemeFonts(themeId) {
+function ensureThemeFonts(themeId: ThemeId): void {
   const href = THEME_FONT_STYLESHEETS[themeId];
   if (!href) return;
 
@@ -43,7 +45,7 @@ function ensureThemeFonts(themeId) {
  * tampered localStorage value or API response can never inject arbitrary
  * attribute values.
  */
-export function applyTheme(themeId) {
+export function applyTheme(themeId: unknown): ThemeId {
   const safeId = isThemeId(themeId) ? themeId : DEFAULT_THEME_ID;
   const root = document.documentElement;
 

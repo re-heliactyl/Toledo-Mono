@@ -2,7 +2,7 @@
  * Formats a date into a concise relative time string in English.
  * Examples: "just now", "5m ago", "2h ago", "yesterday", "3d ago".
  */
-export function formatRelativeTime(dateInput) {
+export function formatRelativeTime(dateInput: string | number | Date | null | undefined): string {
   if (!dateInput) return "";
   const date = new Date(dateInput);
   if (isNaN(date.getTime())) return "";
@@ -46,7 +46,7 @@ export function formatRelativeTime(dateInput) {
 /**
  * Returns the target navigation route based on notification action prefix.
  */
-export function getNotificationRoute(action) {
+export function getNotificationRoute(action: string | null | undefined): string {
   if (!action || typeof action !== "string") {
     return "/notifications";
   }
@@ -69,4 +69,3 @@ export function getNotificationRoute(action) {
 
   return "/notifications";
 }
-

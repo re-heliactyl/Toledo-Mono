@@ -3,7 +3,40 @@
  * Defines error codes, human titles, probable root causes, and troubleshooting tips.
  */
 
-export const ERROR_CATALOG = {
+export interface ErrorCatalogEntry {
+  code: string;
+  title: string;
+  cause: string;
+  suggestion: string;
+}
+
+export interface ErrorContext {
+  url?: string;
+  method?: string;
+  feature?: string;
+}
+
+export interface ErrorRawDetails {
+  code: string;
+  status: number | string;
+  message: string;
+  url: string;
+  method: string;
+  timestamp: string;
+  responsePayload: unknown;
+}
+
+export interface ResolvedErrorDetails {
+  code: string;
+  title: string;
+  message: string;
+  cause: string;
+  suggestion: string;
+  status: number | null;
+  rawDetails: ErrorRawDetails;
+}
+
+export const ERROR_CATALOG: Record<string, ErrorCatalogEntry> = {
   // --- SERVER CREATION & MANAGEMENT ERRORS ---
   'ERR-SRV-401': {
     code: 'ERR-SRV-401',
@@ -147,35 +180,58 @@ export const ERROR_CATALOG = {
   }
 };
 
-const getNonEmptyString = (val) => (typeof val === 'string' && val.trim() !== '' ? val : null);
+const getNonEmptyString = (val: unknown): string | null =>
+  typeof val === 'string' && val.trim() !== '' ? val : null;
+
+const asRecord = (val: unknown): Record<string, unknown> | null =>
+  typeof val === 'object' && val !== null ? (val as Record<string, unknown>) : null;
 
 /**
  * Resolves specific error code and diagnostic information based on error object and request context.
  */
-export function resolveErrorDetails(error, fallback = 'Something went wrong', context = {}) {
-  const status = error?.response?.status || error?.status || null;
-  const url = error?.config?.url || error?.url || context.url || '';
-  const data = error?.response?.data;
-  
+export function resolveErrorDetails(
+  error: unknown,
+  fallback = 'Something went wrong',
+  context: ErrorContext = {}
+): ResolvedErrorDetails {
+  const errObj = asRecord(error);
+  const response = asRecord(errObj?.response);
+  const config = asRecord(errObj?.config);
+
+  const rawStatus = response?.status ?? errObj?.status;
+  const status = typeof rawStatus === 'number' && rawStatus > 0 ? rawStatus : null;
+  const url =
+    getNonEmptyString(config?.url) ??
+    getNonEmptyString(errObj?.url) ??
+    context.url ??
+    '';
+  const data = response?.data ?? errObj?.data ?? null;
+  const dataRecord = asRecord(data);
+
+  const detailsArray = Array.isArray(dataRecord?.details) ? dataRecord.details : null;
   const validationDetails =
-    (!data?.error || data.error === 'Validation failed') &&
-    Array.isArray(data?.details) &&
-    data.details.length > 0
-      ? data.details
-          .map((d) => getNonEmptyString(d?.message))
-          .filter(Boolean)
+    (!dataRecord?.error || dataRecord.error === 'Validation failed') &&
+    detailsArray &&
+    detailsArray.length > 0
+      ? detailsArray
+          .map((d) => getNonEmptyString(asRecord(d)?.message))
+          .filter((msg): msg is string => msg !== null)
           .join(' • ')
       : null;
 
-  const rawText = 
+  const nestedError = asRecord(dataRecord?.error);
+  const errorsList = Array.isArray(dataRecord?.errors) ? dataRecord.errors : null;
+  const firstArrayError = errorsList ? asRecord(errorsList[0]) : null;
+
+  const rawText =
     getNonEmptyString(validationDetails) ||
-    getNonEmptyString(data?.error) || 
-    getNonEmptyString(data?.error?.message) || 
-    getNonEmptyString(data?.message) || 
-    (data?.errors && Array.isArray(data.errors) && getNonEmptyString(data.errors[0]?.detail)) ||
-    (data?.errors && Array.isArray(data.errors) && getNonEmptyString(data.errors[0]?.code)) ||
+    getNonEmptyString(dataRecord?.error) ||
+    getNonEmptyString(nestedError?.message) ||
+    getNonEmptyString(dataRecord?.message) ||
+    getNonEmptyString(firstArrayError?.detail) ||
+    getNonEmptyString(firstArrayError?.code) ||
     getNonEmptyString(typeof data === 'string' ? data : null) ||
-    getNonEmptyString(error?.message) || 
+    getNonEmptyString(errObj?.message) ||
     fallback;
 
   const serverErrorText = rawText;
@@ -184,7 +240,7 @@ export function resolveErrorDetails(error, fallback = 'Something went wrong', co
   const isServerCreate = url.includes('/servers') || url.includes('/api/v5/servers');
   const isFileManager = url.includes('/files') || context.feature === 'file-manager';
 
-  let matchedCatalogKey = null;
+  let matchedCatalogKey: string | null = null;
 
   // 1. Check Server creation specifics
   if (isServerCreate) {
@@ -233,7 +289,7 @@ export function resolveErrorDetails(error, fallback = 'Something went wrong', co
   }
 
   // 4. HTTP Status Code map
-  if (!matchedCatalogKey && status) {
+  if (!matchedCatalogKey && status !== null) {
     const statusKey = `ERR-HTTP-${status}`;
     if (ERROR_CATALOG[statusKey]) {
       matchedCatalogKey = statusKey;
@@ -241,34 +297,30 @@ export function resolveErrorDetails(error, fallback = 'Something went wrong', co
   }
 
   // 5. Fallback to Catalog entry or generic HTTP code
-  const entry = ERROR_CATALOG[matchedCatalogKey] || {
-    code: status ? `ERR-${status}` : 'ERR-GENERIC',
+  const entry: ErrorCatalogEntry = (matchedCatalogKey ? ERROR_CATALOG[matchedCatalogKey] : undefined) || {
+    code: status !== null ? `ERR-${status}` : 'ERR-GENERIC',
     title: 'Operation Error',
     cause: 'An issue occurred during the server request execution.',
     suggestion: 'Review input data or try again shortly.',
   };
 
-  const code = entry.code;
-  const title = entry.title;
-  const cause = entry.cause;
-  const suggestion = entry.suggestion;
-
-  const rawDetails = {
-    code,
-    status: status || 'N/A',
+  const configMethod = getNonEmptyString(config?.method) ?? getNonEmptyString(errObj?.method);
+  const rawDetails: ErrorRawDetails = {
+    code: entry.code,
+    status: status ?? 'N/A',
     message: serverErrorText,
     url,
-    method: error?.config?.method?.toUpperCase() || context.method || 'REQUEST',
+    method: configMethod?.toUpperCase() || context.method || 'REQUEST',
     timestamp: new Date().toISOString(),
-    responsePayload: data || null,
+    responsePayload: data,
   };
 
   return {
-    code,
-    title,
+    code: entry.code,
+    title: entry.title,
     message: serverErrorText,
-    cause,
-    suggestion,
+    cause: entry.cause,
+    suggestion: entry.suggestion,
     status,
     rawDetails,
   };

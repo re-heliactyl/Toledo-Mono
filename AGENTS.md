@@ -5,9 +5,9 @@ High-performance dashboard built with React 19, Vite, Tailwind CSS, and shadcn/u
 
 ## Tech Stack
 
-- **Framework**: React 19 + Vite 6
+- **Framework**: React 19 + TypeScript + Vite 6
 - **Styling**: Tailwind CSS + shadcn/ui components + Framer Motion
-- **State & Data**: TanStack React Query + Axios + `skyportd` WebSocket client
+- **State & Data**: TanStack React Query + `openapi-fetch` (from `../openapi.json`) + Axios + `skyportd` WebSocket client
 - **Icons**: Lucide React + Heroicons
 
 ## Commands
@@ -15,11 +15,14 @@ High-performance dashboard built with React 19, Vite, Tailwind CSS, and shadcn/u
 - `[dev]` - `pnpm dev`
 - `[build]` - `pnpm build`
 - `[preview]` - `pnpm preview`
+- `[typecheck]` - `pnpm run typecheck`
+- `[api:generate]` - `pnpm run api:generate`
 
 ## Rules
 
 The detailed rules live in `.agents/rules/`. Read the relevant file before acting:
 
+- **Frontend TypeScript & OpenAPI** - [.agents/rules/frontend-typescript.md](.agents/rules/frontend-typescript.md) - Incremental TypeScript migration, zero `any`, and generated OpenAPI client
 - **Skyport Panel Integration** - [.agents/rules/skyport-panel.md](.agents/rules/skyport-panel.md) - `skyportd` WebSocket stats parsing, direct uploads, Cargo settings, SFTP format, and Skyport terminology
 - **Billing ToS** - [.agents/rules/billing-tos.md](.agents/rules/billing-tos.md) - Mandatory Terms of Service gate before any purchase
 - **Web Performance** - [.agents/rules/web-performance.md](.agents/rules/web-performance.md) - Core Web Vitals constraints (LCP, INP, CLS) from field data
@@ -34,5 +37,5 @@ The detailed rules live in `.agents/rules/`. Read the relevant file before actin
 - Never bypass the `withTosGate()` gate for financial and coin purchase actions.
 - Always parse `skyportd` WebSocket stats through `src/lib/skyportStats.js`.
 - Keep UI text generic and themeable: never hardcode Overnode-specific branding without configurability.
-- Never hardcode palette hex values (`bg-[#202229]`); use the `th-*` theme tokens (`bg-th-raised`, `text-th-muted`, …) defined in `src/styles/themes.css`, and register new themes in both `src/lib/themes.js` and the backend `Toledo` repository (`handlers/themes.ts`).
+- Never hardcode palette hex values (`bg-[#202229]`); use the `th-*` theme tokens (`bg-th-raised`, `text-th-muted`, …) defined in `src/styles/themes.css`, and register new themes in both `src/lib/themes.ts` and the backend `Toledo` repository (`handlers/themes.ts`).
 - All agent rules, `AGENTS.md`, and code documentation must strictly be written in English.

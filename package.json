@@ -7,7 +7,9 @@
         "dev": "vite",
         "build": "vite build",
         "watch": "vite build --watch",
-        "preview": "vite preview"
+        "preview": "vite preview",
+        "typecheck": "tsc --noEmit",
+        "api:generate": "openapi-typescript ../openapi.json -o src/lib/api/schema.d.ts"
     },
     "dependencies": {
         "@heroicons/react": "^2.2.0",
@@ -44,6 +46,8 @@
         "heroicons": "^2.2.0",
         "js-cookie": "^3.0.8",
         "lucide-react": "^1.64.0",
+        "openapi-fetch": "^0.17.0",
+        "openapi-react-query": "^0.5.4",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
         "react-google-recaptcha": "^3.1.0",
@@ -61,8 +65,10 @@
         "@types/react-dom": "^19.0.0",
         "@vitejs/plugin-react": "^4.3.4",
         "autoprefixer": "^10.6.2",
+        "openapi-typescript": "^7.13.0",
         "postcss": "^8.5.32",
         "tailwindcss": "^3.4.19",
+        "typescript": "^5.9.3",
         "vite": "^6.2.0"
     }
 }

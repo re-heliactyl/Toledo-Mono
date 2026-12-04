@@ -1,9 +1,9 @@
-import React, { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { queryKeys } from '@/lib/queryKeys';
-import axios from "axios";
 import { Bell, CheckCheck, Loader2 } from "lucide-react";
+import { apiClient, assertApiOk, unwrapApiResponse } from "@/lib/api";
+import { queryKeys } from "@/lib/queryKeys";
 import {
   Popover,
   PopoverTrigger,
@@ -12,19 +12,38 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatRelativeTime, getNotificationRoute } from "@/lib/notifications";
 
-export function NotificationBell({ side = "top", align = "end", className = "" }) {
+interface NotificationItem {
+  id: string;
+  name: string;
+  read: boolean;
+  action?: string | null;
+  createdAt?: string | null;
+}
+
+interface NotificationsResponse {
+  data?: NotificationItem[];
+  unreadCount?: number;
+}
+
+interface NotificationBellProps {
+  side?: "top" | "right" | "bottom" | "left";
+  align?: "start" | "center" | "end";
+  className?: string;
+}
+
+export function NotificationBell({ side = "top", align = "end", className = "" }: NotificationBellProps) {
   const [open, setOpen] = useState(false);
   const [isMarkingAll, setIsMarkingAll] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading } = useQuery<NotificationsResponse>({
     queryKey: queryKeys.user.unread,
     queryFn: async () => {
-      const response = await axios.get("/api/v5/notifications", {
-        params: { limit: 10 }
+      const result = await apiClient.GET("/api/v5/notifications", {
+        params: { query: { perPage: 10 } }
       });
-      return response.data;
+      return (unwrapApiResponse(result, "Failed to load notifications") ?? {}) as NotificationsResponse;
     },
     refetchInterval: 45000,
     refetchOnWindowFocus: true
@@ -33,13 +52,14 @@ export function NotificationBell({ side = "top", align = "end", className = "" }
   const notifications = data?.data || [];
   const unreadCount = data?.unreadCount || 0;
 
-  const handleMarkAllAsRead = async (e) => {
+  const handleMarkAllAsRead = async (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     if (unreadCount === 0 || isMarkingAll) return;
 
     try {
       setIsMarkingAll(true);
-      await axios.post("/api/v5/notifications/read-all");
+      const result = await apiClient.POST("/api/v5/notifications/read-all");
+      assertApiOk(result, "Failed to mark all notifications as read");
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.user.unread }),
         queryClient.invalidateQueries({ queryKey: queryKeys.user.notificationsList })
@@ -51,15 +71,18 @@ export function NotificationBell({ side = "top", align = "end", className = "" }
     }
   };
 
-  const handleNotificationClick = (notification) => {
+  const handleNotificationClick = (notification: NotificationItem) => {
     setOpen(false);
 
     if (!notification.read) {
-      axios
-        .post(`/api/v5/notifications/${notification.id}/read`)
-        .then(() => {
-          queryClient.invalidateQueries({ queryKey: ["notifications-unread"] });
-          queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      apiClient
+        .POST("/api/v5/notifications/{id}/read", {
+          params: { path: { id: notification.id } }
+        })
+        .then((result) => {
+          assertApiOk(result, "Failed to mark notification as read");
+          queryClient.invalidateQueries({ queryKey: queryKeys.user.unread });
+          queryClient.invalidateQueries({ queryKey: queryKeys.user.notificationsList });
         })
         .catch((error) => {
           console.error("Failed to mark notification as read:", error);
@@ -187,4 +210,3 @@ export function NotificationBell({ side = "top", align = "end", className = "" }
     </Popover>
   );
 }
-
