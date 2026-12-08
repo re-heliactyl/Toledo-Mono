@@ -5,6 +5,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{{SITE_NAME}}</title>
+  <!-- Installable app (served by the backend PWA module from config.toml) -->
+  <link rel="manifest" href="/api/v5/pwa/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/api/v5/pwa/icon" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="{{SITE_NAME}}" />
   <script>
     // Apply the last resolved theme before first paint (ids mirror src/lib/themes.js).
     (function () {

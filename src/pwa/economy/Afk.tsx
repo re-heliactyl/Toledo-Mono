@@ -1,0 +1,236 @@
+import { useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
+import { LoaderCircle, Moon, Sun } from 'lucide-react';
+import { haptic } from '../haptics';
+import { Screen } from '../nav/Screen';
+import { useIsTopScreen } from '../nav/Stack';
+import { Section } from '../ui';
+import { fetchAfkConfig } from './api';
+import { economyKey, formatCoins } from './shared';
+
+const CYCLE_MS = 60_000;
+
+type AfkState =
+  | { kind: 'connecting' }
+  | { kind: 'running' }
+  | { kind: 'stopped'; reason: string; retry: boolean };
+
+/** Close codes sent by the AFK websocket (modules/store.ts). */
+function describeClose(code: number, dailyCap: number): { reason: string; retry: boolean } {
+  switch (code) {
+    case 4001:
+      return { reason: 'Your session expired. Sign in again to keep earning.', retry: false };
+    case 4002:
+      return { reason: 'AFK is already running on another device or tab.', retry: true };
+    case 4003:
+      return { reason: 'AFK is turned off right now.', retry: false };
+    case 4004:
+      return { reason: `You reached today's limit of ${formatCoins(dailyCap)}. Come back tomorrow.`, retry: false };
+    case 4005:
+      return { reason: 'This account can no longer earn AFK coins.', retry: false };
+    default:
+      return { reason: 'The connection dropped.', retry: true };
+  }
+}
+
+/** Keeps the phone awake while AFK runs, so iOS doesn't suspend the page. */
+function useWakeLock(active: boolean): boolean {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (!active || !('wakeLock' in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const request = async () => {
+      try {
+        lock = await navigator.wakeLock.request('screen');
+        if (cancelled) {
+          void lock.release();
+          return;
+        }
+        setHeld(true);
+        lock.addEventListener('release', () => setHeld(false));
+      } catch {
+        setHeld(false);
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void request();
+    };
+    void request();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      void lock?.release();
+      setHeld(false);
+    };
+  }, [active]);
+  return held;
+}
+
+export function AfkScreen() {
+  const queryClient = useQueryClient();
+  const isTop = useIsTopScreen();
+  const config = useQuery({ queryKey: economyKey('afk'), queryFn: fetchAfkConfig });
+  const [state, setState] = useState<AfkState>({ kind: 'connecting' });
+  const [attempt, setAttempt] = useState(0);
+  const [nextAt, setNextAt] = useState(() => Date.now() + CYCLE_MS);
+  const [rate, setRate] = useState(0);
+  const [earned, setEarned] = useState(0);
+  const [startedAt, setStartedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const capRef = useRef(0);
+  capRef.current = config.data?.dailyCap ?? 0;
+
+  const enabled = config.data?.enabled !== false;
+  const awake = useWakeLock(state.kind === 'running' && isTop);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // One AFK session while this screen is the visible one.
+  useEffect(() => {
+    if (!isTop || !config.data || !enabled) return;
+    setState({ kind: 'connecting' });
+    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    let closedByUs = false;
+
+    ws.onopen = () => {
+      setState({ kind: 'running' });
+      setStartedAt(Date.now());
+    };
+    ws.onmessage = (event) => {
+      let data: Record<string, unknown>;
+      try {
+        data = JSON.parse(String(event.data)) as Record<string, unknown>;
+      } catch {
+        return;
+      }
+      if (data.type === 'afk_state') {
+        const nextIn = Number(data.nextRewardIn) || 0;
+        const perMinute = Number(data.coinsPerMinute) || 0;
+        setRate(perMinute);
+        setNextAt(Date.now() + (nextIn || CYCLE_MS));
+        if (nextIn === 0) {
+          setEarned((e) => e + perMinute);
+          haptic('success');
+          void queryClient.invalidateQueries({ queryKey: ['pwa', 'dashboard'] });
+          void queryClient.invalidateQueries({ queryKey: ['pwa', 'economy', 'wallet'] });
+        }
+      }
+    };
+    ws.onclose = (event) => {
+      if (closedByUs) return;
+      setState({ kind: 'stopped', ...describeClose(event.code, capRef.current) });
+    };
+
+    return () => {
+      closedByUs = true;
+      ws.close();
+    };
+  }, [isTop, config.data, enabled, attempt, queryClient]);
+
+  // Network drops: try again on our own a few seconds later.
+  useEffect(() => {
+    if (state.kind !== 'stopped' || !state.retry || !isTop) return;
+    const timer = window.setTimeout(() => setAttempt((a) => a + 1), 5000);
+    return () => window.clearTimeout(timer);
+  }, [state, isTop]);
+
+  const remaining = Math.max(0, nextAt - now);
+  const progress = state.kind === 'running' ? 1 - remaining / CYCLE_MS : 0;
+  const elapsed = Math.floor((now - startedAt) / 1000);
+  const radius = 92;
+  const circumference = 2 * Math.PI * radius;
+
+  return (
+    <Screen title="AFK" back="/rewards" refreshable={false}>
+      {!enabled ? (
+        <Section>
+          <div className="app-panel app-result">
+            <Moon size={36} className="app-result-icon" />
+            <h2>AFK is turned off</h2>
+            <p>Earning coins by staying online isn't available right now.</p>
+          </div>
+        </Section>
+      ) : (
+        <>
+          <Section>
+            <div className="app-afk">
+              <svg viewBox="0 0 220 220" className="app-afk-ring" aria-hidden="true">
+                <circle cx="110" cy="110" r={radius} className="app-afk-track" />
+                <motion.circle
+                  cx="110"
+                  cy="110"
+                  r={radius}
+                  className="app-afk-progress"
+                  strokeDasharray={circumference}
+                  animate={{ strokeDashoffset: circumference * (1 - progress) }}
+                  transition={{ duration: 0.25, ease: 'linear' }}
+                />
+              </svg>
+              <div className="app-afk-center">
+                {state.kind === 'connecting' ? (
+                  <LoaderCircle size={28} className="app-spin" />
+                ) : state.kind === 'stopped' ? (
+                  <Moon size={30} />
+                ) : (
+                  <>
+                    <motion.strong key={earned} initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 18 }}>
+                      +{earned.toLocaleString('en-US')}
+                    </motion.strong>
+                    <span>next in {Math.ceil(remaining / 1000)}s</span>
+                  </>
+                )}
+              </div>
+            </div>
+            <p className={state.kind === 'stopped' ? 'app-afk-status app-afk-status--stopped' : 'app-afk-status'}>
+              {state.kind === 'stopped'
+                ? state.reason
+                : state.kind === 'connecting'
+                  ? 'Connecting…'
+                  : awake
+                    ? 'Earning. Your screen stays on while this is open.'
+                    : 'Earning. Keep this screen open and the app in front.'}
+            </p>
+            {state.kind === 'stopped' && state.retry && (
+              <button className="app-button app-button--outline app-button--block" onClick={() => setAttempt((a) => a + 1)}>
+                Try again
+              </button>
+            )}
+          </Section>
+
+          <Section delayed>
+            <div className="app-panel app-quotas">
+              <div className="app-quota">
+                <div className="app-quota-label">Rate</div>
+                <div className="app-quota-value"><strong>{rate || '—'}</strong><span>coins / min</span></div>
+              </div>
+              <div className="app-quota">
+                <div className="app-quota-label">This session</div>
+                <div className="app-quota-value">
+                  <strong>{state.kind === 'running' ? Math.floor(elapsed / 60) : 0}</strong>
+                  <span>min</span>
+                </div>
+              </div>
+              <div className="app-quota">
+                <div className="app-quota-label">Daily limit</div>
+                <div className="app-quota-value"><strong>{config.data?.dailyCap ? config.data.dailyCap.toLocaleString('en-US') : '∞'}</strong><span>coins</span></div>
+              </div>
+              <div className="app-quota">
+                <div className="app-quota-label">Screen</div>
+                <div className="app-quota-value">
+                  <strong className="app-quota-icon">{awake ? <Sun size={18} /> : <Moon size={18} />}</strong>
+                  <span>{awake ? 'Kept on' : 'May sleep'}</span>
+                </div>
+              </div>
+            </div>
+          </Section>
+        </>
+      )}
+    </Screen>
+  );
+}
