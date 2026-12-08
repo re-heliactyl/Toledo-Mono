@@ -8,6 +8,7 @@ import { Stack } from './nav/Stack';
 import { Banned, SignIn, TwoFactor } from './screens/SignIn';
 import { notificationsKey, useNotifications } from './queries';
 import { resyncPush, setAppBadge } from './push';
+import { NotificationPrompt } from './NotificationPrompt';
 
 // Lazy-loaded PWA route/page screens (code-split per screen)
 const Home = lazy(() => import('./screens/Home').then((m) => ({ default: m.Home })));
@@ -134,6 +135,7 @@ function SignedIn() {
     <>
       <Stack render={renderRoute} />
       <TabBar />
+      <NotificationPrompt />
     </>
   );
 }

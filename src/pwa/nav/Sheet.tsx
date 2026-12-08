@@ -8,6 +8,7 @@ interface SheetProps {
   open: boolean;
   onClose: () => void;
   title?: string;
+  ariaLabel?: string;
   children: ReactNode;
 }
 
@@ -26,7 +27,7 @@ function SheetRoot({ children }: { children: ReactNode }) {
 }
 
 /** iOS-style bottom sheet: slides up, dims the screen, drag down to dismiss. */
-export function Sheet({ open, onClose, title, children }: SheetProps) {
+export function Sheet({ open, onClose, title, ariaLabel, children }: SheetProps) {
   const controls = useDragControls();
 
   useEffect(() => {
@@ -56,7 +57,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
             className="app-sheet"
             role="dialog"
             aria-modal
-            aria-label={title}
+            aria-label={title ?? ariaLabel}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}

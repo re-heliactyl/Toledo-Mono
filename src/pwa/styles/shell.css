@@ -445,6 +445,14 @@
   text-align: center;
 }
 
+.app-notify-hero--sheet {
+  padding: 12px 12px 4px;
+}
+
+.app-notify-hero--sheet .app-notify-text {
+  margin-bottom: 0;
+}
+
 .app-notify-icon {
   width: 48px;
   height: 48px;
