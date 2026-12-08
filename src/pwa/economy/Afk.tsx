@@ -10,10 +10,13 @@ import { fetchAfkConfig } from './api';
 import { economyKey, formatCoins } from './shared';
 
 const CYCLE_MS = 60_000;
+// The server stops a session that has been silent for 30s once it has seen a ping.
+const PING_MS = 10_000;
 
 type AfkState =
   | { kind: 'connecting' }
   | { kind: 'running' }
+  | { kind: 'paused' }
   | { kind: 'stopped'; reason: string; retry: boolean };
 
 /** Close codes sent by the AFK websocket (modules/store.ts). */
@@ -29,9 +32,32 @@ function describeClose(code: number, dailyCap: number): { reason: string; retry:
       return { reason: `You reached today's limit of ${formatCoins(dailyCap)}. Come back tomorrow.`, retry: false };
     case 4005:
       return { reason: 'This account can no longer earn AFK coins.', retry: false };
+    case 4008:
+      return { reason: 'AFK stopped while the app was in the background.', retry: true };
     default:
       return { reason: 'The connection dropped.', retry: true };
   }
+}
+
+/**
+ * True while the app is on screen. Locking the phone, switching apps or going to
+ * the home screen all make it false, and AFK must stop for each of them.
+ */
+function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
+  useEffect(() => {
+    const sync = () => setVisible(document.visibilityState === 'visible');
+    const hide = () => setVisible(false);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', sync);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', sync);
+    };
+  }, []);
+  return visible;
 }
 
 /** Keeps the phone awake while AFK runs, so iOS doesn't suspend the page. */
@@ -84,23 +110,36 @@ export function AfkScreen() {
   capRef.current = config.data?.dailyCap ?? 0;
 
   const enabled = config.data?.enabled !== false;
-  const awake = useWakeLock(state.kind === 'running' && isTop);
+  const visible = usePageVisible();
+  const awake = useWakeLock(state.kind === 'running' && isTop && visible);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(timer);
   }, []);
 
-  // One AFK session while this screen is the visible one.
+  // One AFK session while this screen is the one on screen and the app is in front.
   useEffect(() => {
     if (!isTop || !config.data || !enabled) return;
+    if (!visible) {
+      setState({ kind: 'paused' });
+      return;
+    }
     setState({ kind: 'connecting' });
     const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
     let closedByUs = false;
+    let pinger = 0;
+    // Pinging opts this session into the server's liveness check: if the phone
+    // sleeps before the socket closes, timers freeze, pings stop and so does AFK.
+    const ping = () => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping' }));
+    };
 
     ws.onopen = () => {
       setState({ kind: 'running' });
       setStartedAt(Date.now());
+      ping();
+      pinger = window.setInterval(ping, PING_MS);
     };
     ws.onmessage = (event) => {
       let data: Record<string, unknown>;
@@ -111,27 +150,31 @@ export function AfkScreen() {
       }
       if (data.type === 'afk_state') {
         const nextIn = Number(data.nextRewardIn) || 0;
-        const perMinute = Number(data.coinsPerMinute) || 0;
-        setRate(perMinute);
+        setRate(Number(data.coinsPerMinute) || 0);
         setNextAt(Date.now() + (nextIn || CYCLE_MS));
-        if (nextIn === 0) {
-          setEarned((e) => e + perMinute);
-          haptic('success');
-          void queryClient.invalidateQueries({ queryKey: ['pwa', 'dashboard'] });
-          void queryClient.invalidateQueries({ queryKey: ['pwa', 'economy', 'wallet'] });
-        }
+        // Total paid on this connection, kept by the server.
+        if (typeof data.sessionEarned === 'number') setEarned(data.sessionEarned);
+      } else if (data.type === 'afk_reward') {
+        const amount = Number(data.amount) || 0;
+        if (typeof data.sessionEarned === 'number') setEarned(data.sessionEarned);
+        else setEarned((e) => e + amount);
+        haptic('success');
+        void queryClient.invalidateQueries({ queryKey: ['pwa', 'dashboard'] });
+        void queryClient.invalidateQueries({ queryKey: ['pwa', 'economy', 'wallet'] });
       }
     };
     ws.onclose = (event) => {
+      window.clearInterval(pinger);
       if (closedByUs) return;
       setState({ kind: 'stopped', ...describeClose(event.code, capRef.current) });
     };
 
     return () => {
       closedByUs = true;
+      window.clearInterval(pinger);
       ws.close();
     };
-  }, [isTop, config.data, enabled, attempt, queryClient]);
+  }, [isTop, visible, config.data, enabled, attempt, queryClient]);
 
   // Network drops: try again on our own a few seconds later.
   useEffect(() => {
@@ -175,7 +218,7 @@ export function AfkScreen() {
               <div className="app-afk-center">
                 {state.kind === 'connecting' ? (
                   <LoaderCircle size={28} className="app-spin" />
-                ) : state.kind === 'stopped' ? (
+                ) : state.kind === 'stopped' || state.kind === 'paused' ? (
                   <Moon size={30} />
                 ) : (
                   <>
@@ -190,6 +233,8 @@ export function AfkScreen() {
             <p className={state.kind === 'stopped' ? 'app-afk-status app-afk-status--stopped' : 'app-afk-status'}>
               {state.kind === 'stopped'
                 ? state.reason
+                : state.kind === 'paused'
+                  ? 'Paused. AFK only counts while this screen is open.'
                 : state.kind === 'connecting'
                   ? 'Connecting…'
                   : awake
