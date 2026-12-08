@@ -10,10 +10,17 @@
   position: absolute;
   inset: 0;
   background: var(--app-canvas);
+}
+
+/* Only the two layers that move during a push or swipe get their own GPU layer;
+   screens further down the stack stay plain and cost nothing to composite. */
+.app-layer[data-role='top'],
+.app-layer[data-role='below'] {
   will-change: transform;
 }
 
-.app-layer[data-role='top'] {
+/* The edge shadow only exists while a screen sits on top of another one. */
+.app-layer[data-role='top']:not(:only-child) {
   box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35);
 }
 

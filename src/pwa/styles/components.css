@@ -246,6 +246,12 @@ button.app-row:disabled {
   background: var(--app-text);
   transform-origin: left center;
   transition: transform var(--app-slow) var(--app-ease), background-color var(--app-base) var(--app-ease);
+  /* Grows from empty on first display, then follows value changes with the transition. */
+  animation: app-bar-in var(--app-slow) var(--app-ease) backwards;
+}
+
+@keyframes app-bar-in {
+  from { transform: scaleX(0); }
 }
 
 .app-bar-fill--warning { background: var(--app-warning); }

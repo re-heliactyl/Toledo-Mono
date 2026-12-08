@@ -19,6 +19,12 @@
         var t = localStorage.getItem('toledo_theme');
         if (t === 'toledo' || t === 'skyport') document.documentElement.setAttribute('data-theme', t);
       } catch (e) {}
+      // Installed app: draw under the notch and home indicator from the first layout,
+      // otherwise iOS sizes the viewport without the status bar area.
+      if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+        var vp = document.querySelector('meta[name="viewport"]');
+        if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
+      }
     })();
   </script>
   <!--

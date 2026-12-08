@@ -40,7 +40,10 @@
   --app-navbar-height: 48px;
 
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--app-height, 100%);
   display: flex;
   flex-direction: column;
   background: var(--app-canvas);

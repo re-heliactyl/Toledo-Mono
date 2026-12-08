@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { animate } from 'framer-motion';
 import { NavLink } from 'react-router-dom';
 import { ChevronDown, Gift, LayoutGrid, LoaderCircle, Server, User, Wallet } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -9,26 +10,36 @@ import { fetchDaily } from './economy/api';
 
 /* ───────────── Motion ───────────── */
 
-/** 0 → 1 over 0.6s (cubic-out), used to count numbers up and fill bars on first display. */
-export function useIntro(active: boolean): number {
-  const [t, setT] = useState(0);
+/**
+ * Counts a number up on first display (and between values) by writing straight
+ * into the DOM, so the surrounding screen never re-renders during the animation.
+ */
+export function CountUp({ value, format }: { value: number; format: (n: number) => string }) {
+  const ref = useRef<HTMLElement>(null);
+  const shown = useRef(0);
+  const formatRef = useRef(format);
+  formatRef.current = format;
+
   useEffect(() => {
-    if (!active) return;
+    const el = ref.current;
+    if (!el) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setT(1);
+      shown.current = value;
+      el.textContent = formatRef.current(value);
       return;
     }
-    const start = performance.now();
-    let frame = 0;
-    const tick = (now: number) => {
-      const p = Math.min((now - start) / 600, 1);
-      setT(1 - Math.pow(1 - p, 3));
-      if (p < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [active]);
-  return t;
+    const controls = animate(shown.current, value, {
+      duration: 0.6,
+      ease: [0.33, 1, 0.68, 1],
+      onUpdate: (v) => {
+        shown.current = v;
+        el.textContent = formatRef.current(Math.round(v));
+      },
+    });
+    return () => controls.stop();
+  }, [value]);
+
+  return <strong ref={ref}>{format(0)}</strong>;
 }
 
 /* ───────────── Layout ───────────── */
@@ -139,21 +150,20 @@ export function UsageBar({ value }: { value: number }) {
   );
 }
 
-export function QuotaCell({ label, used, total, format, intro }: {
+export function QuotaCell({ label, used, total, format }: {
   label: string;
   used: number;
   total: number;
   format: (n: number) => string;
-  intro: number;
 }) {
   return (
     <div className="app-quota">
       <div className="app-quota-label">{label}</div>
       <div className="app-quota-value">
-        <strong>{format(Math.round(used * intro))}</strong>
+        <CountUp value={used} format={format} />
         <span>/ {total > 0 ? format(total) : '∞'}</span>
       </div>
-      <UsageBar value={ratio(used, total) * intro} />
+      <UsageBar value={ratio(used, total)} />
     </div>
   );
 }

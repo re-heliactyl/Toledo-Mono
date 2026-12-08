@@ -3,7 +3,7 @@ import { Bell, ChevronRight } from 'lucide-react';
 import { formatGb } from '../data';
 import { useDashboard, useNotifications } from '../queries';
 import { Screen } from '../nav/Screen';
-import { BarButton, EmptyPanel, QuotaCell, Section, SkeletonPanel, useIntro } from '../ui';
+import { BarButton, EmptyPanel, QuotaCell, Section, SkeletonPanel } from '../ui';
 import { ServerRow } from './ServerRow';
 
 function greeting(): string {
@@ -19,10 +19,9 @@ export function Home() {
   const navigate = useNavigate();
   const { data, isError } = useDashboard();
   const { data: inbox } = useNotifications();
-  const intro = useIntro(Boolean(data));
 
   const q = data?.quotas;
-  const coins = data ? Math.round(data.coins * intro).toLocaleString('en-US') : null;
+  const coins = data ? data.coins.toLocaleString('en-US') : null;
   const owned = data?.servers.filter((s) => !s.shared) ?? [];
 
   return (
@@ -42,10 +41,10 @@ export function Home() {
           <Section title="Usage" aside={data?.plan ? `${data.plan} plan` : undefined}>
             {q ? (
               <div className="app-panel app-quotas">
-                <QuotaCell label="Memory" used={q.ram.used} total={q.ram.total} format={formatGb} intro={intro} />
-                <QuotaCell label="CPU" used={q.cpu.used} total={q.cpu.total} format={(n) => `${n}%`} intro={intro} />
-                <QuotaCell label="Storage" used={q.disk.used} total={q.disk.total} format={formatGb} intro={intro} />
-                <QuotaCell label="Servers" used={q.servers.used} total={q.servers.total} format={String} intro={intro} />
+                <QuotaCell label="Memory" used={q.ram.used} total={q.ram.total} format={formatGb} />
+                <QuotaCell label="CPU" used={q.cpu.used} total={q.cpu.total} format={(n) => `${n}%`} />
+                <QuotaCell label="Storage" used={q.disk.used} total={q.disk.total} format={formatGb} />
+                <QuotaCell label="Servers" used={q.servers.used} total={q.servers.total} format={String} />
               </div>
             ) : (
               <SkeletonPanel rows={2} />
