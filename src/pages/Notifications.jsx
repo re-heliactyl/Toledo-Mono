@@ -12,11 +12,21 @@ import {
   Clock,
   ExternalLink,
   Inbox,
-  Filter
+  Filter,
+  BellRing,
+  BellOff,
+  Send
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { formatRelativeTime, getNotificationRoute } from "@/lib/notifications";
+import {
+  disablePush,
+  enablePush,
+  fetchPushState,
+  pushQueryKey,
+  sendTestPush,
+} from "@/lib/push";
 
 export default function Notifications() {
   const [page, setPage] = useState(1);
@@ -28,6 +38,53 @@ export default function Notifications() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const limit = 20;
+  const [pushBusy, setPushBusy] = useState(false);
+
+  const { data: pushState } = useQuery({
+    queryKey: pushQueryKey,
+    queryFn: fetchPushState,
+    staleTime: 60_000,
+  });
+
+  const handleTogglePush = async () => {
+    if (!pushState || pushBusy) return;
+    setPushBusy(true);
+    try {
+      if (pushState.kind === "on") {
+        await disablePush();
+        toast({ title: "Push notifications disabled" });
+      } else {
+        await enablePush();
+        toast({ title: "Push notifications enabled" });
+      }
+      await queryClient.invalidateQueries({ queryKey: pushQueryKey });
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: "Push notifications",
+        description: err instanceof Error ? err.message : "Failed to update push notifications",
+      });
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleTestPush = async () => {
+    if (pushBusy) return;
+    setPushBusy(true);
+    try {
+      await sendTestPush();
+      toast({ title: "Test notification sent" });
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: "Test push failed",
+        description: err instanceof Error ? err.message : "Could not send test notification",
+      });
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["notifications", page, unreadOnly],
@@ -181,6 +238,49 @@ export default function Notifications() {
           </button>
         </div>
       </div>
+
+      {/* Web Push device bar */}
+      {pushState && (pushState.kind === "on" || pushState.kind === "off" || pushState.kind === "blocked") && (
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-th-panel-3/40 border border-white/5">
+          <div className="flex items-center gap-2.5 text-xs text-th-muted">
+            {pushState.kind === "on" ? (
+              <BellRing className="w-4 h-4 text-emerald-400 shrink-0" />
+            ) : (
+              <BellOff className="w-4 h-4 text-th-muted shrink-0" />
+            )}
+            <span>
+              {pushState.kind === "on"
+                ? "Device push notifications are enabled."
+                : pushState.kind === "blocked"
+                ? "Push notifications are blocked in your browser settings."
+                : "Enable push notifications on this device for real-time alerts."}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            {pushState.kind === "on" && (
+              <button
+                type="button"
+                onClick={handleTestPush}
+                disabled={pushBusy}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-white transition-all disabled:opacity-50"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Test</span>
+              </button>
+            )}
+            {pushState.kind !== "blocked" && (
+              <button
+                type="button"
+                onClick={handleTogglePush}
+                disabled={pushBusy}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-white/10 hover:bg-white/15 text-white transition-all disabled:opacity-50"
+              >
+                <span>{pushState.kind === "on" ? "Disable" : "Enable"}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Filter and stats toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-th-panel-3/40 border border-white/5">

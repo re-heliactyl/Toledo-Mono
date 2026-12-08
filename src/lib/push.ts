@@ -1,11 +1,9 @@
-import { api } from '@/lib/api';
-import { asRecord } from './data';
-import { base64UrlToBytes } from './encoding';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 
-/*
- * Web push for the installable app. The service worker (public/sw.js) shows
- * the notifications; this file registers it and keeps the server's copy of
- * this device's subscription in sync.
+/**
+ * Web Push helper for the installable dashboard.
+ * The service worker (public/sw.js) displays notifications; this module
+ * registers it and keeps the device subscription synced with /api/v5/push.
  */
 
 export interface PushPreferences {
@@ -21,25 +19,47 @@ export type PushState =
   | { kind: 'off' }
   | { kind: 'on'; preferences: PushPreferences };
 
-export const pushKey = ['pwa', 'push'] as const;
+export const pushQueryKey = ['pwa', 'push'] as const;
 
 const SW_URL = '/sw.js';
 
+function base64UrlToBytes(input: string): Uint8Array<ArrayBuffer> {
+  const padded = input.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(input.length / 4) * 4, '=');
+  const raw = atob(padded);
+  const bytes = new Uint8Array(new ArrayBuffer(raw.length));
+  for (let i = 0; i < raw.length; i += 1) {
+    bytes[i] = raw.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+}
+
 function supportsPush(): boolean {
-  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  return (
+    typeof window !== 'undefined' &&
+    'serviceWorker' in navigator &&
+    'PushManager' in window &&
+    'Notification' in window
+  );
 }
 
 function isAppleMobile(): boolean {
-  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return (
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
 }
 
 function isInstalled(): boolean {
   return window.matchMedia('(display-mode: standalone)').matches;
 }
 
-/** Registers the service worker once the app is open; harmless when push is unsupported. */
+/** Registers the push-only service worker once the app opens. */
 export function registerServiceWorker(): void {
-  if (!('serviceWorker' in navigator)) return;
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
   navigator.serviceWorker.register(SW_URL, { scope: '/' }).catch(() => undefined);
 }
 
@@ -53,7 +73,10 @@ function subscriptionBody(subscription: PushSubscription) {
   const json = subscription.toJSON();
   return {
     endpoint: subscription.endpoint,
-    keys: { p256dh: json.keys?.p256dh ?? '', auth: json.keys?.auth ?? '' },
+    keys: {
+      p256dh: json.keys?.p256dh ?? '',
+      auth: json.keys?.auth ?? '',
+    },
   };
 }
 
@@ -67,79 +90,111 @@ function readPreferences(value: unknown): PushPreferences {
 }
 
 async function fetchConfig(): Promise<{ enabled: boolean; publicKey: string }> {
-  const { data } = await api.get('/v5/push/config');
+  const data = unwrapApiResponse(await apiClient.GET('/api/v5/push/config'));
   const body = asRecord(data);
-  return { enabled: body.enabled === true, publicKey: typeof body.publicKey === 'string' ? body.publicKey : '' };
+  return {
+    enabled: body.enabled === true,
+    publicKey: typeof body.publicKey === 'string' ? body.publicKey : '',
+  };
 }
 
 export async function fetchPushState(): Promise<PushState> {
-  if (!supportsPush()) return { kind: 'unsupported', needsInstall: isAppleMobile() && !isInstalled() };
+  if (!supportsPush()) {
+    return { kind: 'unsupported', needsInstall: isAppleMobile() && !isInstalled() };
+  }
+
   const config = await fetchConfig();
   if (!config.enabled) return { kind: 'unavailable' };
   if (Notification.permission === 'denied') return { kind: 'blocked' };
 
   const subscription = await deviceSubscription();
   if (!subscription || Notification.permission !== 'granted') return { kind: 'off' };
-  const { data } = await api.get('/v5/push/subscriptions/current', { params: { endpoint: subscription.endpoint } });
+
+  const data = unwrapApiResponse(
+    await apiClient.GET('/api/v5/push/subscriptions/current', {
+      params: { query: { endpoint: subscription.endpoint } },
+    })
+  );
   const body = asRecord(data);
   if (body.subscribed !== true) return { kind: 'off' };
+
   return { kind: 'on', preferences: readPreferences(body.preferences) };
 }
 
-/** Must run from a tap: iOS only shows the permission prompt for a user gesture. */
+/** Must run from a user gesture so iOS/browsers allow the permission prompt. */
 export async function enablePush(): Promise<PushPreferences> {
   if (!supportsPush()) throw new Error("This device can't receive notifications");
+
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') throw new Error('Notifications were not allowed');
 
   const config = await fetchConfig();
   if (!config.enabled) throw new Error("Notifications aren't available yet");
+
   const registration = await navigator.serviceWorker.register(SW_URL, { scope: '/' });
   await navigator.serviceWorker.ready;
+
   const subscription =
     (await registration.pushManager.getSubscription()) ??
     (await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: base64UrlToBytes(config.publicKey),
     }));
-  const { data } = await api.post('/v5/push/subscriptions', subscriptionBody(subscription));
+
+  const data = unwrapApiResponse(
+    await apiClient.POST('/api/v5/push/subscriptions', {
+      body: subscriptionBody(subscription),
+    })
+  );
   return readPreferences(asRecord(data).preferences);
 }
 
 export async function disablePush(): Promise<void> {
   const subscription = await deviceSubscription();
   if (!subscription) return;
-  await api.delete('/v5/push/subscriptions', { data: { endpoint: subscription.endpoint } }).catch(() => undefined);
+  await apiClient
+    .DELETE('/api/v5/push/subscriptions', { body: { endpoint: subscription.endpoint } })
+    .catch(() => undefined);
   await subscription.unsubscribe().catch(() => false);
 }
 
 export async function updatePushPreferences(change: Partial<PushPreferences>): Promise<PushPreferences> {
   const subscription = await deviceSubscription();
   if (!subscription) throw new Error('Notifications are off on this device');
-  const { data } = await api.patch('/v5/push/subscriptions', { endpoint: subscription.endpoint, ...change });
+
+  const data = unwrapApiResponse(
+    await apiClient.PATCH('/api/v5/push/subscriptions', {
+      body: { endpoint: subscription.endpoint, ...change },
+    })
+  );
   return readPreferences(asRecord(data).preferences);
 }
 
 export async function sendTestPush(): Promise<void> {
   const subscription = await deviceSubscription();
   if (!subscription) throw new Error('Notifications are off on this device');
-  await api.post('/v5/push/test', { endpoint: subscription.endpoint });
+
+  unwrapApiResponse(
+    await apiClient.POST('/api/v5/push/test', {
+      body: { endpoint: subscription.endpoint },
+    })
+  );
 }
 
-/**
- * Re-sends this device's subscription when the app opens, so the server
- * follows key rotations by the push service and account switches.
- */
+/** Re-sends this device subscription on open to track push key rotations and account switches. */
 export async function resyncPush(): Promise<void> {
   if (!supportsPush() || Notification.permission !== 'granted') return;
   const subscription = await deviceSubscription();
   if (!subscription) return;
-  await api.post('/v5/push/subscriptions', subscriptionBody(subscription)).catch(() => undefined);
+
+  await apiClient
+    .POST('/api/v5/push/subscriptions', { body: subscriptionBody(subscription) })
+    .catch(() => undefined);
 }
 
 /** Mirrors the unread count on the home screen icon, where supported. */
 export function setAppBadge(count: number): void {
-  if (!('setAppBadge' in navigator)) return;
+  if (typeof navigator === 'undefined' || !('setAppBadge' in navigator)) return;
   const update = count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge();
   update.catch(() => undefined);
 }

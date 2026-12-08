@@ -1,7 +1,9 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, RefreshCw, Info } from 'lucide-react';
 import { useSettings } from './hooks/useSettings';
+import { resyncPush } from './lib/push';
 import {
   Card,
   CardContent,
@@ -325,12 +327,32 @@ const ProtectedRoute = ({ children }) => {
 export default function App() {
   const { settings } = useSettings();
   const siteName = settings?.name || "Heliactyl";
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (settings?.name) {
       document.title = settings.name;
     }
   }, [settings]);
+
+  useEffect(() => {
+    void resyncPush();
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+
+    const onMessage = (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'push') {
+        void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      } else if (msg.type === 'navigate' && typeof msg.path === 'string' && msg.path.startsWith('/')) {
+        navigate(msg.path);
+      }
+    };
+
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, [navigate, queryClient]);
 
   // Otherwise render the console application
   return (

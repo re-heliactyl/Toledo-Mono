@@ -16,7 +16,7 @@ import { SettingsProvider } from './hooks/useSettings'
 import { ThemeProvider } from './hooks/useTheme'
 import { SeasonalProvider } from './hooks/useSeasonal'
 import { isUserBannedError, redirectToBannedPage } from './lib/api'
-import { isStandaloneApp } from './pwa/standalone'
+import { registerServiceWorker } from './lib/push'
 import './index.css'
 
 const queryClient = new QueryClient({
@@ -40,10 +40,8 @@ axios.interceptors.response.use(
   }
 )
 
-// Launched from the home screen: mount the separate installable app instead.
-if (isStandaloneApp()) {
-  import('./pwa/main').then(({ mountPwa }) => mountPwa(document.getElementById('heliactyl')))
-} else {
+registerServiceWorker()
+
 ReactDOM.createRoot(document.getElementById('heliactyl')).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
@@ -66,4 +64,3 @@ ReactDOM.createRoot(document.getElementById('heliactyl')).render(
     </QueryClientProvider>
   </React.StrictMode>
 )
-}
