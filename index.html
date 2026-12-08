@@ -10,7 +10,9 @@
   <link rel="apple-touch-icon" href="/api/v5/pwa/icon" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <!-- Opaque status bar: with "black-translucent", iOS 26 home screen apps get a viewport
+       shorter than the screen and leave an unpainted strip under the tab bar. -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="{{SITE_NAME}}" />
   <script>
     // Apply the last resolved theme before first paint (ids mirror src/lib/themes.js).
@@ -19,8 +21,7 @@
         var t = localStorage.getItem('toledo_theme');
         if (t === 'toledo' || t === 'skyport') document.documentElement.setAttribute('data-theme', t);
       } catch (e) {}
-      // Installed app: draw under the notch and home indicator from the first layout,
-      // otherwise iOS sizes the viewport without the status bar area.
+      // Installed app: draw behind the home indicator from the first layout.
       if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
         var vp = document.querySelector('meta[name="viewport"]');
         if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
