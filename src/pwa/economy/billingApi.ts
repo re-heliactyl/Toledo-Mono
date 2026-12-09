@@ -1,5 +1,4 @@
 import { apiClient, unwrapApiResponse } from '@/lib/api';
-import { SESSION_TOS_KEY } from '@/components/TosModal';
 import { asNumber, asRecord, asRecordList, asString } from '../data';
 import { encodePathSegment, httpGet, httpSend } from '../http';
 
@@ -8,24 +7,6 @@ function redirectTo(raw: unknown): void {
   const url = asString(asRecord(raw).url);
   if (!url) throw new Error('No checkout link was returned');
   window.location.href = url;
-}
-
-/* ───────────── Terms acceptance (shared with the classic dashboard) ───────────── */
-
-export function hasAcceptedTerms(): boolean {
-  try {
-    return sessionStorage.getItem(SESSION_TOS_KEY) === 'true';
-  } catch {
-    return false;
-  }
-}
-
-export function rememberTermsAccepted(): void {
-  try {
-    sessionStorage.setItem(SESSION_TOS_KEY, 'true');
-  } catch {
-    // Private mode: the sheet will simply be shown again next time.
-  }
 }
 
 /* ───────────── Wallet & packs ───────────── */

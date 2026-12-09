@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { haptic } from './haptics';
 import { ratio } from './data';
-import { fetchDaily } from './economy/api';
+import { fetchDaily } from './economy/rewardsApi';
 
 /* ───────────── Motion ───────────── */
 

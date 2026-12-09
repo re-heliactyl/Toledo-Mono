@@ -10,12 +10,11 @@ import { Screen } from '../nav/Screen';
 import { ConfirmSheet, Sheet } from '../nav/Sheet';
 import { EmptyPanel, Section, SkeletonPanel } from '../ui';
 import { buyCoins, fetchPacks, fetchTransactions, fetchWallet, openBillingPortal, packName, topUp, transferCoins, type CoinPackage } from './api';
-import { AmountChips, economyKey, formatCoins, formatDay, formatEur, useTermsGate } from './shared';
+import { AmountChips, formatCoins, formatDay, formatEur, useTermsGate } from './shared';
+import { packsKey, transactionsKey, walletKey } from './keys';
 import { TransactionRow } from './Activity';
 
-export const walletKey = economyKey('wallet');
-export const transactionsKey = economyKey('transactions');
-export const packsKey = economyKey('packs');
+export { packsKey, transactionsKey, walletKey };
 
 type Panel = 'topup' | 'coins' | 'send' | null;
 

@@ -5,7 +5,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { SettingsProvider } from '@/hooks/useSettings';
 import { PwaApp } from './PwaApp';
-import { registerServiceWorker } from './push';
 import './pwa.css';
 
 // Let the app draw behind the home indicator; safe-area insets are handled in CSS.
@@ -25,7 +24,6 @@ const queryClient = new QueryClient({
 });
 
 export function mountPwa(container: HTMLElement): void {
-  registerServiceWorker();
   createRoot(container).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>

@@ -30,7 +30,7 @@ import {
   type StoreResource,
 } from './api';
 import { economyKey, formatCoins, formatCountdown, formatDay, formatEur, useTermsGate } from './shared';
-import { packsKey, transactionsKey, walletKey } from './Wallet';
+import { packsKey, transactionsKey, walletKey } from './keys';
 
 type Tab = 'packs' | 'resources' | 'boosts';
 

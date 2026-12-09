@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, ExternalLink } from 'lucide-react';
-import { useTosGate } from '@/components/TosModal';
 import { useSettings, type PublicSettings } from '@/hooks/useSettings';
 import { asRecord, asString } from '../data';
 import { haptic } from '../haptics';
 import { ConfirmSheet } from '../nav/Sheet';
 
-export const economyKey = (...rest: (string | number)[]) => ['pwa', 'economy', ...rest];
+export { economyKey } from './keys';
+
+/** Must match `SESSION_TOS_KEY` in `@/components/TosModal` without importing Radix UI into PWA chunks. */
+const SESSION_TOS_KEY = 'ov_tos_accepted';
 
 export function formatCoins(value: number): string {
   return `${Math.round(value).toLocaleString('en-US')} coins`;
@@ -157,17 +159,46 @@ export function TermsSheet({ open, onAccept, onCancel, links: customLinks, insta
 
 /**
  * Runs a purchase only once the user has accepted the terms in this session.
- * Wraps `useTosGate` from `@/components/TosModal` and renders `sheet` once in the screen.
+ * Shares `ov_tos_accepted` session state with the classic dashboard without pulling Radix UI.
  */
 export function useTermsGate(options?: TermsGateOptions): { withTosGate: (action: () => unknown) => void; sheet: ReactNode } {
-  const { tosOpen, withTosGate: gateAction, handleTosAccept, handleTosCancel } = useTosGate();
+  const [tosOpen, setTosOpen] = useState(false);
+  const pendingActionRef = useRef<(() => unknown) | null>(null);
 
-  const withTosGate = useCallback(
-    (action: () => unknown) => {
-      gateAction(action);
-    },
-    [gateAction]
-  );
+  const withTosGate = useCallback((action: () => unknown) => {
+    let accepted = false;
+    try {
+      accepted = sessionStorage.getItem(SESSION_TOS_KEY) === 'true';
+    } catch {
+      accepted = false;
+    }
+
+    if (accepted) {
+      action();
+    } else {
+      pendingActionRef.current = action;
+      setTosOpen(true);
+    }
+  }, []);
+
+  const handleTosAccept = useCallback(() => {
+    try {
+      sessionStorage.setItem(SESSION_TOS_KEY, 'true');
+    } catch {
+      // Ignore storage errors (e.g. private browsing)
+    }
+    setTosOpen(false);
+    const pending = pendingActionRef.current;
+    pendingActionRef.current = null;
+    if (pending) {
+      pending();
+    }
+  }, []);
+
+  const handleTosCancel = useCallback(() => {
+    setTosOpen(false);
+    pendingActionRef.current = null;
+  }, []);
 
   const sheet = (
     <TermsSheet
