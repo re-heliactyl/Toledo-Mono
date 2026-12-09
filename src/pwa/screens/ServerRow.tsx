@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import type { ServerSummary } from '../data';
@@ -5,7 +6,7 @@ import { useServerState } from '../socket';
 import { describeState, Status } from '../ui';
 import { useIsTopScreen } from '../nav/Stack';
 
-export function ServerRow({ server }: { server: ServerSummary }) {
+export const ServerRow = memo(function ServerRow({ server }: { server: ServerSummary }) {
   const isTop = useIsTopScreen();
   const state = useServerState(server.id, isTop && !server.suspended && !server.installing && !server.shared);
   const meta = server.shared
@@ -22,4 +23,4 @@ export function ServerRow({ server }: { server: ServerSummary }) {
       <ChevronRight size={16} className="app-row-chevron" />
     </Link>
   );
-}
+});

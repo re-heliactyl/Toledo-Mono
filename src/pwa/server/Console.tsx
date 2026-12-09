@@ -1,20 +1,35 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowDown, CornerDownLeft, Ellipsis, LoaderCircle, Search, X } from 'lucide-react';
 import { sendCommand } from '../data';
-import { useServerSocket } from '../socket';
+import { useServerSocket, type ConsoleLine } from '../socket';
 import { useAction, useDebouncedValue } from '../hooks';
 import { Screen } from '../nav/Screen';
 import { ActionSheet } from '../nav/Sheet';
 import { BarButton, copyText } from '../ui';
 import { useServerDetail, useServerId } from './shared';
 
-function lineTone(text: string): string {
-  const lower = text.toLowerCase();
-  if (/\b(error|exception|fatal|severe)\b/.test(lower)) return 'app-line--error';
-  if (/\bwarn(ing)?\b/.test(lower)) return 'app-line--warn';
-  if (text.startsWith('>') || text.startsWith('[Skyport')) return 'app-line--dim';
-  return '';
-}
+const ConsoleLineRow = memo(function ConsoleLineRow({ line }: { line: ConsoleLine }) {
+  return <div className={line.tone}>{line.text || '\u00A0'}</div>;
+});
+
+const ConsoleLines = memo(function ConsoleLines({
+  lines,
+  emptyMessage,
+}: {
+  lines: ConsoleLine[];
+  emptyMessage: string;
+}) {
+  if (lines.length === 0) {
+    return <span className="app-console-empty">{emptyMessage}</span>;
+  }
+  return (
+    <>
+      {lines.map((line) => (
+        <ConsoleLineRow key={line.id} line={line} />
+      ))}
+    </>
+  );
+});
 
 const HISTORY_KEY = 'pwa_console_history';
 
@@ -31,7 +46,7 @@ function readHistory(): string[] {
 export function ServerConsole() {
   const id = useServerId();
   const { data: server } = useServerDetail(id);
-  const live = useServerSocket(id);
+  const live = useServerSocket(id, { console: true });
   const scroller = useRef<HTMLDivElement>(null);
   const [follow, setFollow] = useState(true);
   const [filter, setFilter] = useState<string | null>(null);
@@ -112,15 +127,7 @@ export function ServerConsole() {
       )}
 
       <div className="app-terminal" ref={scroller} onScroll={onScroll}>
-        {visible.length === 0 ? (
-          <span className="app-console-empty">{debouncedFilter ? 'No line matches this filter.' : placeholder}</span>
-        ) : (
-          visible.map((line) => (
-            <div key={line.id} className={lineTone(line.text)}>
-              {line.text || ' '}
-            </div>
-          ))
-        )}
+        <ConsoleLines lines={visible} emptyMessage={debouncedFilter ? 'No line matches this filter.' : placeholder} />
       </div>
 
       {!follow && (

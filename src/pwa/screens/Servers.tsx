@@ -1,11 +1,33 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, X } from 'lucide-react';
+import type { ServerSummary } from '../data';
 import { useDashboard } from '../queries';
 import { useDebouncedValue } from '../hooks';
 import { Screen } from '../nav/Screen';
 import { BarButton, EmptyPanel, Section, SkeletonPanel } from '../ui';
 import { ServerRow } from './ServerRow';
+
+const ServerGroup = memo(function ServerGroup({
+  title,
+  delayed,
+  servers,
+}: {
+  title: string;
+  delayed?: boolean;
+  servers: ServerSummary[];
+}) {
+  if (servers.length === 0) return null;
+  return (
+    <Section title={title} delayed={delayed}>
+      <div className="app-panel">
+        {servers.map((server) => (
+          <ServerRow key={server.id} server={server} />
+        ))}
+      </div>
+    </Section>
+  );
+});
 
 export function Servers() {
   const navigate = useNavigate();
@@ -78,24 +100,8 @@ export function Servers() {
         </Section>
       ) : (
         <>
-          {owned.length > 0 && (
-            <Section title="Your servers">
-              <div className="app-panel">
-                {owned.map((server) => (
-                  <ServerRow key={server.id} server={server} />
-                ))}
-              </div>
-            </Section>
-          )}
-          {shared.length > 0 && (
-            <Section title="Shared with you" delayed>
-              <div className="app-panel">
-                {shared.map((server) => (
-                  <ServerRow key={server.id} server={server} />
-                ))}
-              </div>
-            </Section>
-          )}
+          <ServerGroup title="Your servers" servers={owned} />
+          <ServerGroup title="Shared with you" delayed servers={shared} />
         </>
       )}
     </Screen>
