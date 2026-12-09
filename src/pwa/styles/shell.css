@@ -12,10 +12,9 @@
   background: var(--app-canvas);
 }
 
-/* Only the two layers that move during a push or swipe get their own GPU layer;
-   screens further down the stack stay plain and cost nothing to composite. */
-.app-layer[data-role='top'],
-.app-layer[data-role='below'] {
+/* Promote only the layers actively moving during a push, pop or edge swipe;
+   idle layers release their GPU textures when the transition finishes. */
+.app-layer[data-animating='true'] {
   will-change: transform;
 }
 
@@ -88,6 +87,11 @@
   backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--app-border);
   pointer-events: none;
+}
+
+.app-navbar-bg--hidden {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .app-navbar-side {

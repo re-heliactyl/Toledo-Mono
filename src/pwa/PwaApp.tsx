@@ -129,10 +129,15 @@ function usePushBridge() {
   }, [navigate, queryClient]);
 }
 
-function SignedIn() {
+function PushBridge() {
   usePushBridge();
+  return null;
+}
+
+function SignedIn() {
   return (
     <>
+      <PushBridge />
       <Stack render={renderRoute} />
       <TabBar />
       <NotificationPrompt />

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useDragControls, useIsPresent, type PanInfo } from 'framer-motion';
 import { LoaderCircle } from 'lucide-react';
@@ -29,6 +29,11 @@ function SheetRoot({ children }: { children: ReactNode }) {
 /** iOS-style bottom sheet: slides up, dims the screen, drag down to dismiss. */
 export function Sheet({ open, onClose, title, ariaLabel, children }: SheetProps) {
   const controls = useDragControls();
+  const [mounted, setMounted] = useState(open);
+
+  if (open && !mounted) {
+    setMounted(true);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -37,14 +42,18 @@ export function Sheet({ open, onClose, title, ariaLabel, children }: SheetProps)
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  const container = useMemo(() => (mounted ? sheetRoot() : null), [mounted]);
+
+  if (!mounted || !container) {
+    return null;
+  }
+
   const onDragEnd = (_: unknown, info: PanInfo) => {
     if (info.offset.y > 110 || info.velocity.y > 600) onClose();
   };
 
-  return (
-    <>
-      {createPortal(
-        <AnimatePresence>
+  return createPortal(
+    <AnimatePresence onExitComplete={() => setMounted(false)}>
       {open && (
         <SheetRoot>
           <motion.div
@@ -83,10 +92,8 @@ export function Sheet({ open, onClose, title, ariaLabel, children }: SheetProps)
           </motion.div>
         </SheetRoot>
       )}
-        </AnimatePresence>,
-        sheetRoot()
-      )}
-    </>
+    </AnimatePresence>,
+    container
   );
 }
 
