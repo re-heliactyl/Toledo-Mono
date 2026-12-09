@@ -89,13 +89,34 @@ function readPreferences(value: unknown): PushPreferences {
   };
 }
 
-async function fetchConfig(): Promise<{ enabled: boolean; publicKey: string }> {
-  const data = unwrapApiResponse(await apiClient.GET('/api/v5/push/config'));
-  const body = asRecord(data);
-  return {
-    enabled: body.enabled === true,
-    publicKey: typeof body.publicKey === 'string' ? body.publicKey : '',
-  };
+interface PushConfig {
+  enabled: boolean;
+  publicKey: string;
+}
+
+const CONFIG_TTL_MS = 5 * 60_000;
+let cachedConfig: { value: PushConfig; expiresAt: number } | null = null;
+let configInFlight: Promise<PushConfig> | null = null;
+
+async function fetchConfig(): Promise<PushConfig> {
+  if (cachedConfig && Date.now() < cachedConfig.expiresAt) {
+    return cachedConfig.value;
+  }
+  if (!configInFlight) {
+    configInFlight = (async () => {
+      const data = unwrapApiResponse(await apiClient.GET('/api/v5/push/config'));
+      const body = asRecord(data);
+      const value: PushConfig = {
+        enabled: body.enabled === true,
+        publicKey: typeof body.publicKey === 'string' ? body.publicKey : '',
+      };
+      cachedConfig = { value, expiresAt: Date.now() + CONFIG_TTL_MS };
+      return value;
+    })().finally(() => {
+      configInFlight = null;
+    });
+  }
+  return configInFlight;
 }
 
 export async function fetchPushState(): Promise<PushState> {
@@ -103,12 +124,16 @@ export async function fetchPushState(): Promise<PushState> {
     return { kind: 'unsupported', needsInstall: isAppleMobile() && !isInstalled() };
   }
 
-  const config = await fetchConfig();
-  if (!config.enabled) return { kind: 'unavailable' };
   if (Notification.permission === 'denied') return { kind: 'blocked' };
 
-  const subscription = await deviceSubscription();
-  if (!subscription || Notification.permission !== 'granted') return { kind: 'off' };
+  if (Notification.permission !== 'granted') {
+    const config = await fetchConfig();
+    return config.enabled ? { kind: 'off' } : { kind: 'unavailable' };
+  }
+
+  const [config, subscription] = await Promise.all([fetchConfig(), deviceSubscription()]);
+  if (!config.enabled) return { kind: 'unavailable' };
+  if (!subscription) return { kind: 'off' };
 
   const data = unwrapApiResponse(
     await apiClient.GET('/api/v5/push/subscriptions/current', {

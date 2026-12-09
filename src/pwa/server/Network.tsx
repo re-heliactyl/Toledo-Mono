@@ -280,7 +280,7 @@ function Firewall({ id }: { id: string }) {
           </Field>
           {form.protocol !== 'icmp' && (
             <Field label="Ports" hint={portsValid ? 'A single port or a range like 25565-25570' : 'Use a port or a range like 25565-25570'}>
-              <input className="app-input" inputMode="numeric" placeholder="25565" value={form.ports} onChange={(e) => setForm({ ...form, ports: e.target.value })} />
+              <input className="app-input" inputMode="text" placeholder="25565" value={form.ports} onChange={(e) => setForm({ ...form, ports: e.target.value })} />
             </Field>
           )}
           <Field label="Note">

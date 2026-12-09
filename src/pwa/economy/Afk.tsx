@@ -114,9 +114,11 @@ export function AfkScreen() {
   const awake = useWakeLock(state.kind === 'running' && isTop && visible);
 
   useEffect(() => {
+    if (!isTop || !visible || state.kind !== 'running') return;
+    setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [isTop, visible, state.kind]);
 
   // One AFK session while this screen is the one on screen and the app is in front.
   useEffect(() => {
@@ -178,10 +180,10 @@ export function AfkScreen() {
 
   // Network drops: try again on our own a few seconds later.
   useEffect(() => {
-    if (state.kind !== 'stopped' || !state.retry || !isTop) return;
+    if (state.kind !== 'stopped' || !state.retry || !isTop || !visible) return;
     const timer = window.setTimeout(() => setAttempt((a) => a + 1), 5000);
     return () => window.clearTimeout(timer);
-  }, [state, isTop]);
+  }, [state, isTop, visible]);
 
   const remaining = Math.max(0, nextAt - now);
   const progress = state.kind === 'running' ? 1 - remaining / CYCLE_MS : 0;

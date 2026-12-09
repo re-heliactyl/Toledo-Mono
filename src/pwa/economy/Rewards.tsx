@@ -6,7 +6,7 @@ import { CalendarDays, ChevronRight, Flame, LoaderCircle, Moon, Shield, Trophy }
 import { useSettings } from '@/hooks/useSettings';
 import { dashboardKey } from '../queries';
 import { useAction } from '../hooks';
-import { IOS_EASE } from '../nav/Stack';
+import { IOS_EASE, useIsTopScreen } from '../nav/Stack';
 import { Screen } from '../nav/Screen';
 import { ConfirmSheet } from '../nav/Sheet';
 import { EmptyPanel, Section, SkeletonPanel } from '../ui';
@@ -55,15 +55,38 @@ function Burst() {
   );
 }
 
+function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
+  useEffect(() => {
+    const sync = () => setVisible(document.visibilityState === 'visible');
+    const hide = () => setVisible(false);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', sync);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', sync);
+    };
+  }, []);
+  return visible;
+}
+
 function DailyCard() {
-  const { data, isError } = useQuery({ queryKey: dailyKey, queryFn: fetchDaily, refetchInterval: 60_000 });
+  const isTop = useIsTopScreen();
+  const visible = usePageVisible();
+  const active = isTop && visible;
+  const { data, isError } = useQuery({ queryKey: dailyKey, queryFn: fetchDaily, refetchInterval: active ? 60_000 : false });
   const [claimed, setClaimed] = useState<DailyClaim | null>(null);
   const [left, setLeft] = useState(msToMidnight);
 
+  const needsCountdown = active && !claimed && Boolean(data) && !data?.canClaim;
   useEffect(() => {
+    if (!needsCountdown) return;
+    setLeft(msToMidnight());
     const timer = window.setInterval(() => setLeft(msToMidnight()), 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [needsCountdown]);
 
   const claim = useAction(() => claimDaily(), {
     error: "Couldn't claim today's reward",

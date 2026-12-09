@@ -6,6 +6,7 @@ import { ArrowUp, Ellipsis, LifeBuoy, LoaderCircle, Plus } from 'lucide-react';
 import { useAction } from '../hooks';
 import { Screen } from '../nav/Screen';
 import { ActionSheet, ConfirmSheet } from '../nav/Sheet';
+import { useIsTopScreen } from '../nav/Stack';
 import { BarButton, EmptyPanel, Section, Select, SkeletonPanel, Status, type StatusInfo } from '../ui';
 import {
   createTicket,
@@ -35,11 +36,30 @@ const CATEGORY_LABEL: Record<TicketCategory, string> = {
   abuse: 'Abuse report',
 };
 
+function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
+  useEffect(() => {
+    const sync = () => setVisible(document.visibilityState === 'visible');
+    const hide = () => setVisible(false);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', sync);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', sync);
+    };
+  }, []);
+  return visible;
+}
+
 /* ───────────── List ───────────── */
 
 export function SupportList() {
   const navigate = useNavigate();
-  const { data, isError } = useQuery({ queryKey: ticketsKey, queryFn: fetchTickets, refetchInterval: 60_000 });
+  const isTop = useIsTopScreen();
+  const visible = usePageVisible();
+  const { data, isError } = useQuery({ queryKey: ticketsKey, queryFn: fetchTickets, refetchInterval: isTop && visible ? 60_000 : false });
   const open = data?.filter((t) => t.status !== 'closed') ?? [];
   const closed = data?.filter((t) => t.status === 'closed') ?? [];
 
@@ -178,18 +198,28 @@ export function NewTicket() {
 
 export function TicketThread() {
   const { ticketId = '' } = useParams();
+  const isTop = useIsTopScreen();
+  const visible = usePageVisible();
   const key = ticketKey(ticketId);
-  const { data, isError } = useQuery({ queryKey: key, queryFn: () => fetchTicket(ticketId), refetchInterval: 20_000 });
+  const { data, isError } = useQuery({
+    queryKey: key,
+    queryFn: () => fetchTicket(ticketId),
+    refetchInterval: (query) => (isTop && visible && query.state.data?.status !== 'closed' ? 20_000 : false),
+  });
   const [draft, setDraft] = useState('');
   const [menu, setMenu] = useState(false);
   const [closing, setClosing] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const firstScroll = useRef(true);
 
   const reply = useAction((content: string) => replyTicket(ticketId, content), {
     error: "Couldn't send your message",
     invalidate: [key, ticketsKey],
-    onSuccess: () => setDraft(''),
+    onSuccess: () => {
+      setDraft('');
+      if (textareaRef.current) textareaRef.current.style.height = '';
+    },
   });
   const setStatus = useAction((status: 'open' | 'closed') => setTicketStatus(ticketId, status), {
     success: (_r, status) => (status === 'closed' ? 'Ticket closed' : 'Ticket reopened'),
@@ -204,17 +234,25 @@ export function TicketThread() {
     firstScroll.current = false;
   }, [count]);
 
-  // Keep the composer above the keyboard on iOS.
+  // Keep the composer above the keyboard on iOS without double-counting the tabbar + safe-bottom offset of .app-fill.
   useEffect(() => {
     const vv = window.visualViewport;
-    if (!vv) return;
-    const onResize = () => document.documentElement.style.setProperty('--app-keyboard', `${Math.max(0, window.innerHeight - vv.height)}px`);
+    if (!vv || !isTop) return;
+    const onResize = () => {
+      const rawKeyboard = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      const tabbarHeight = document.querySelector<HTMLElement>('.app-tabbar')?.getBoundingClientRect().height ?? 52;
+      const offset = rawKeyboard > 0 ? Math.max(0, rawKeyboard - tabbarHeight) : 0;
+      document.documentElement.style.setProperty('--app-keyboard', `${offset}px`);
+    };
+    onResize();
     vv.addEventListener('resize', onResize);
+    vv.addEventListener('scroll', onResize);
     return () => {
       vv.removeEventListener('resize', onResize);
+      vv.removeEventListener('scroll', onResize);
       document.documentElement.style.removeProperty('--app-keyboard');
     };
-  }, []);
+  }, [isTop]);
 
   const closed = data?.status === 'closed';
   const send = (event: FormEvent) => {
@@ -276,6 +314,7 @@ export function TicketThread() {
       {data && !closed && (
         <form className="app-composer" onSubmit={send}>
           <textarea
+            ref={textareaRef}
             className="app-input"
             rows={1}
             placeholder="Message"

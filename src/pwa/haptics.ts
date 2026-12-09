@@ -23,13 +23,23 @@ function getIosSwitch(): HTMLLabelElement {
   return label;
 }
 
+function isIosTouch(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
 export function haptic(kind: 'light' | 'success' | 'warning' = 'light'): void {
   try {
     if (typeof navigator.vibrate === 'function') {
       navigator.vibrate(kind === 'light' ? 8 : kind === 'success' ? [10, 40, 10] : [20, 60, 20]);
       return;
     }
-    getIosSwitch().click();
+    if (isIosTouch()) {
+      getIosSwitch().click();
+    }
   } catch {
     // Haptics are best effort.
   }
