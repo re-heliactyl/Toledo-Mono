@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Archive, Download, Ellipsis, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { formatBytes } from '../data';
 import { useAction } from '../hooks';
 import { Screen } from '../nav/Screen';
 import { ActionSheet, ConfirmSheet, PromptSheet } from '../nav/Sheet';
+import { useIsTopScreen } from '../nav/Stack';
 import { BarButton, EmptyPanel, RowAction, Section, SkeletonPanel, Status } from '../ui';
 import { backupDownloadUrl, createBackup, deleteBackup, fetchBackups, restoreBackup, type Backup } from './api';
 import { formatDate, serverKey, useServerId } from './shared';
@@ -16,18 +17,48 @@ const STATUS: Record<Backup['status'], { label: string; tone: 'success' | 'warni
   failed: { label: 'Failed', tone: 'danger' },
 };
 
+function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
+  useEffect(() => {
+    const sync = () => setVisible(document.visibilityState === 'visible');
+    const hide = () => setVisible(false);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', sync);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', sync);
+    };
+  }, []);
+  return visible;
+}
+
+function defaultBackupName(): string {
+  return new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
 export function ServerBackups() {
   const id = useServerId();
+  const isTop = useIsTopScreen();
+  const visible = usePageVisible();
   const key = serverKey(id, 'backups');
   const { data, isError } = useQuery({
     queryKey: key,
     queryFn: () => fetchBackups(id),
-    // Follow backups in progress.
-    refetchInterval: (query) => (query.state.data?.items.some((b) => b.status === 'creating' || b.status === 'restoring') ? 4000 : false),
+    // Follow backups in progress while this screen is visible.
+    refetchInterval: (query) =>
+      isTop && visible && query.state.data?.items.some((b) => b.status === 'creating' || b.status === 'restoring') ? 4000 : false,
   });
   const [naming, setNaming] = useState(false);
+  const [defaultName, setDefaultName] = useState('');
   const [menuFor, setMenuFor] = useState<Backup | null>(null);
   const [confirm, setConfirm] = useState<{ kind: 'restore' | 'delete'; backup: Backup } | null>(null);
+
+  const openCreate = () => {
+    setDefaultName(defaultBackupName());
+    setNaming(true);
+  };
 
   const create = useAction((name: string) => createBackup(id, name), { success: 'Backup started', error: 'Failed to create the backup', invalidate: [key] });
   const restore = useAction((backupId: string) => restoreBackup(id, backupId), { success: 'Restore started', error: 'Failed to restore the backup', invalidate: [key] });
@@ -42,7 +73,7 @@ export function ServerBackups() {
       subtitle={data ? (data.limit > 0 ? `${data.count} of ${data.limit} backup slots used` : `${data.count} backups`) : undefined}
       actions={
         !atLimit && data?.limit !== 0 ? (
-          <BarButton label="Create backup" onClick={() => setNaming(true)}>
+          <BarButton label="Create backup" onClick={openCreate}>
             <Plus size={21} />
           </BarButton>
         ) : undefined
@@ -58,7 +89,7 @@ export function ServerBackups() {
             title="No backups yet"
             text="A backup saves all of your server's files so you can restore them later."
             action={
-              <button className="app-button app-button--primary" onClick={() => setNaming(true)}>
+              <button className="app-button app-button--primary" onClick={openCreate}>
                 <Plus size={16} /> Create backup
               </button>
             }
@@ -100,7 +131,7 @@ export function ServerBackups() {
         label="Name"
         placeholder="Before updating plugins"
         hint="Optional, helps you find it later"
-        initialValue={new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+        initialValue={defaultName}
         confirmLabel="Create backup"
         onConfirm={(name) => create.mutateAsync(name)}
       />

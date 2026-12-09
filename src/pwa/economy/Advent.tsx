@@ -7,6 +7,7 @@ import { useAction } from '../hooks';
 import { haptic } from '../haptics';
 import { Screen } from '../nav/Screen';
 import { Sheet } from '../nav/Sheet';
+import { useIsTopScreen } from '../nav/Stack';
 import { EmptyPanel, Section, SkeletonPanel } from '../ui';
 import { fetchAdvent, openAdventDay, type AdventDay } from './api';
 import { formatCountdown } from './shared';
@@ -20,15 +21,44 @@ interface Reveal {
   nothing: boolean;
 }
 
+function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
+  useEffect(() => {
+    const sync = () => setVisible(document.visibilityState === 'visible');
+    const hide = () => setVisible(false);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', sync);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', sync);
+    };
+  }, []);
+  return visible;
+}
+
 export function AdventCalendar() {
-  const { data, isError } = useQuery({ queryKey: adventKey, queryFn: fetchAdvent, refetchInterval: 60_000 });
+  const isTop = useIsTopScreen();
+  const visible = usePageVisible();
+  const active = isTop && visible;
+  const { data, isError } = useQuery({ queryKey: adventKey, queryFn: fetchAdvent, refetchInterval: active ? 60_000 : false });
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const nextUnlockMs = data?.nextUnlockAt ? new Date(data.nextUnlockAt).getTime() : null;
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    if (!active || nextUnlockMs === null) return;
+    const current = Date.now();
+    setNow(current);
+    if (nextUnlockMs <= current) return;
+    const timer = window.setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (nextUnlockMs <= t) window.clearInterval(timer);
+    }, 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [active, nextUnlockMs]);
 
   const open = useAction((day: number) => openAdventDay(day), {
     error: "Couldn't open this box",

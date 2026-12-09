@@ -55,6 +55,14 @@
   -webkit-user-select: none;
 }
 
+.app .app-mono,
+.app .app-fact-value,
+.app .app-error,
+.app .app-banner {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 :where(.app) *,
 :where(.app) *::before,
 :where(.app) *::after {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -24,6 +24,7 @@ import { useServerSocket } from '../socket';
 import { useAction } from '../hooks';
 import { Screen } from '../nav/Screen';
 import { ActionSheet, ConfirmSheet } from '../nav/Sheet';
+import { useIsTopScreen } from '../nav/Stack';
 import { BarButton, copyText, describeState, EmptyPanel, Section, SkeletonPanel, Status, UsageBar } from '../ui';
 import { useDashboard } from '../queries';
 import { fetchMinecraftStatus, fetchRenewal, renewServer, writeFile } from './api';
@@ -100,11 +101,30 @@ function RenewalCard({ id }: { id: string }) {
   );
 }
 
+function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
+  useEffect(() => {
+    const sync = () => setVisible(document.visibilityState === 'visible');
+    const hide = () => setVisible(false);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', sync);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', sync);
+    };
+  }, []);
+  return visible;
+}
+
 function PlayersCard({ id }: { id: string }) {
+  const isTop = useIsTopScreen();
+  const visible = usePageVisible();
   const { data } = useQuery({
     queryKey: serverKey(id, 'minecraft'),
     queryFn: () => fetchMinecraftStatus(id),
-    refetchInterval: 30_000,
+    refetchInterval: isTop && visible ? 30_000 : false,
     retry: false,
   });
   if (!data || !data.online) return null;

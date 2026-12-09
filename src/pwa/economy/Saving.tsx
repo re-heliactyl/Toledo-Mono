@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, PiggyBank, Plus } from 'lucide-react';
 import { dashboardKey } from '../queries';
@@ -6,6 +6,7 @@ import { useAction } from '../hooks';
 import { haptic } from '../haptics';
 import { Screen } from '../nav/Screen';
 import { ConfirmSheet, Sheet } from '../nav/Sheet';
+import { useIsTopScreen } from '../nav/Stack';
 import { BarButton, EmptyPanel, Section, SkeletonPanel } from '../ui';
 import { claimStake, createStake, fetchSaving, type SavingPlan, type Stake } from './api';
 import { AmountChips, economyKey, formatCoins, formatDay } from './shared';
@@ -17,8 +18,35 @@ function lockLabel(plan: SavingPlan): string {
   return plan.lockDays > 0 ? `${plan.lockDays}-day lock` : 'Withdraw anytime';
 }
 
+function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
+  useEffect(() => {
+    const sync = () => setVisible(document.visibilityState === 'visible');
+    const hide = () => setVisible(false);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', sync);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', sync);
+    };
+  }, []);
+  return visible;
+}
+
 export function Saving() {
-  const { data, isError } = useQuery({ queryKey: savingKey, queryFn: fetchSaving, refetchInterval: 60_000 });
+  const isTop = useIsTopScreen();
+  const visible = usePageVisible();
+  const activeScreen = isTop && visible;
+  const { data, isError } = useQuery({
+    queryKey: savingKey,
+    queryFn: fetchSaving,
+    refetchInterval: (query) =>
+      activeScreen && query.state.data?.enabled !== false && (query.state.data?.stakes.some((s) => s.status === 'active') ?? false)
+        ? 60_000
+        : false,
+  });
   const [creating, setCreating] = useState(false);
   const [withdrawing, setWithdrawing] = useState<Stake | null>(null);
 

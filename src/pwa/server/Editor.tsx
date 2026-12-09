@@ -5,7 +5,7 @@ import { LoaderCircle } from 'lucide-react';
 import { useAction } from '../hooks';
 import { Screen } from '../nav/Screen';
 import { ConfirmSheet } from '../nav/Sheet';
-import { useStack } from '../nav/Stack';
+import { useIsTopScreen, useStack } from '../nav/Stack';
 import { EmptyPanel, Loading } from '../ui';
 import { parentPath, readFile, writeFile } from './api';
 import { serverKey, useServerId } from './shared';
@@ -16,7 +16,9 @@ export function FileEditor() {
   const file = params.get('file') ?? '';
   const name = file.split('/').pop() || 'File';
   const stack = useStack();
+  const isTop = useIsTopScreen();
   const queryClient = useQueryClient();
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
   const folder = `/server/${encodeURIComponent(id)}/files?path=${encodeURIComponent(parentPath(file))}`;
 
   const { data, isError } = useQuery({
@@ -31,6 +33,27 @@ export function FileEditor() {
   useEffect(() => {
     if (data !== undefined && text === null) setText(data);
   }, [data, text]);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv || !isTop) {
+      setKeyboardOffset(0);
+      return;
+    }
+    const onResize = () => {
+      const rawKeyboard = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      const tabbarHeight = document.querySelector<HTMLElement>('.app-tabbar')?.getBoundingClientRect().height ?? 52;
+      setKeyboardOffset(rawKeyboard > 0 ? Math.max(0, rawKeyboard - tabbarHeight) : 0);
+    };
+    onResize();
+    vv.addEventListener('resize', onResize);
+    vv.addEventListener('scroll', onResize);
+    return () => {
+      vv.removeEventListener('resize', onResize);
+      vv.removeEventListener('scroll', onResize);
+      setKeyboardOffset(0);
+    };
+  }, [isTop]);
 
   const dirty = text !== null && data !== undefined && text !== data;
   useEffect(() => {
@@ -68,6 +91,7 @@ export function FileEditor() {
       ) : (
         <textarea
           className="app-editor"
+          style={keyboardOffset > 0 ? { marginBottom: keyboardOffset } : undefined}
           value={text}
           onChange={(e) => setText(e.target.value)}
           spellCheck={false}
