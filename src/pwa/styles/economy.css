@@ -1,0 +1,541 @@
+/* ───────────── Balance ───────────── */
+
+.app-balance {
+  padding: 20px 16px 16px;
+  text-align: center;
+}
+
+.app-balance-label {
+  font-size: 12px;
+  color: var(--app-text-muted);
+}
+
+.app-balance-value {
+  margin-top: 4px;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-balance-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--app-text-muted);
+}
+
+.app-quick {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.app-quick-btn {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--app-text-secondary);
+}
+
+.app-quick-btn > span {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  background: var(--app-elevated);
+  color: var(--app-text);
+  transition: transform var(--app-fast) var(--app-ease), background-color var(--app-fast) var(--app-ease);
+}
+
+.app-quick-btn:active > span {
+  transform: scale(0.92);
+  background: var(--app-hover);
+}
+
+/* ───────────── Amounts, prices & leaderboard ───────────── */
+
+.app-amount {
+  flex: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--app-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-amount--in {
+  color: var(--app-text);
+}
+
+.app-price {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-price s,
+.app-pack-head s {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--app-text-dim);
+}
+
+.app-row-gain {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--app-success);
+}
+
+.app-row-trail {
+  flex: none;
+  color: var(--app-text-dim);
+}
+
+.app-row-meta--wrap {
+  white-space: normal;
+}
+
+.app-row--me {
+  background: var(--app-elevated);
+}
+
+.app-rank {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-rank--top {
+  background: var(--app-accent);
+  color: var(--app-accent-fg);
+}
+
+/* ───────────── Forms inside sheets ───────────── */
+
+.app-form--flat {
+  padding: 0;
+}
+
+.app-field--spaced {
+  margin-top: 14px;
+}
+
+.app-input--large {
+  height: 56px;
+  font-size: 28px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-chips--inline {
+  padding: 10px 0 0;
+  border-top: 0;
+  flex-wrap: wrap;
+}
+
+.app-sheet-message--center {
+  text-align: center;
+}
+
+.app-terms-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  margin-top: 14px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--app-text-secondary);
+}
+
+.app-terms-check .app-check {
+  margin: 0 8px 0 0;
+}
+
+/* ───────────── Quantity stepper ───────────── */
+
+.app-stepper {
+  display: grid;
+  grid-template-columns: 52px 1fr 52px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 4px;
+}
+
+.app-stepper > button {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 26px;
+  background: var(--app-elevated);
+  color: var(--app-text);
+  transition: transform var(--app-fast) var(--app-ease);
+}
+
+.app-stepper > button:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+.app-stepper > button:disabled {
+  opacity: 0.3;
+}
+
+.app-stepper > div {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.app-stepper strong {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-stepper span {
+  font-size: 13px;
+  color: var(--app-text-muted);
+}
+
+/* ───────────── Packs ───────────── */
+
+.app-pack {
+  padding: 16px;
+}
+
+.app-pack--active {
+  border-color: var(--app-border-strong);
+}
+
+.app-pack-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.app-pack-head h3 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.app-pack-head p {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--app-text-muted);
+}
+
+.app-pack ul {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.app-pack li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--app-text-secondary);
+}
+
+.app-pack li svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--app-text);
+}
+
+.app-pack-note {
+  font-size: 12.5px;
+  color: var(--app-text-muted);
+}
+
+/* ───────────── Daily reward ───────────── */
+
+.app-daily {
+  padding: 16px;
+  overflow: hidden;
+}
+
+.app-daily-streak {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.app-daily-streak small {
+  font-weight: 400;
+  color: var(--app-text-muted);
+}
+
+.app-daily-body {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 18px 0 4px;
+  text-align: center;
+}
+
+.app-daily-body p {
+  font-size: 13px;
+  color: var(--app-text-muted);
+}
+
+.app-daily-body .app-button {
+  margin-top: 14px;
+}
+
+.app-daily-amount {
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-daily-next {
+  font-size: 30px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-daily-moon {
+  color: var(--app-text-muted);
+  margin-bottom: 6px;
+}
+
+.app-daily-warning {
+  margin-top: 8px;
+  color: var(--app-warning) !important;
+}
+
+.app-burst {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.app-burst span {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 3px;
+  background: var(--app-text);
+}
+
+.app-burst span:nth-child(3n) {
+  background: var(--app-warning);
+}
+
+/* ───────────── Advent calendar ───────────── */
+
+.app-advent {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  perspective: 600px;
+}
+
+.app-advent-tile {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-panel);
+  background: var(--app-card);
+  color: var(--app-text-dim);
+  overflow: hidden;
+}
+
+.app-advent-day {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-advent-icon {
+  margin-top: 8px;
+}
+
+.app-advent-reward {
+  margin-top: 10px;
+  font-size: 10.5px;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--app-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  animation: app-fade var(--app-base) var(--app-ease) both;
+}
+
+.app-advent-tile--available {
+  border-color: var(--app-text);
+  background: var(--app-elevated);
+  color: var(--app-text);
+  animation: app-glow 2s ease-in-out infinite;
+}
+
+.app-advent-tile--opened {
+  color: var(--app-text-muted);
+}
+
+.app-advent-tile--missed {
+  opacity: 0.4;
+}
+
+@keyframes app-glow {
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-text) 8%, transparent); }
+}
+
+.app-reveal {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px 4px 4px;
+  text-align: center;
+}
+
+.app-reveal-icon {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 8px;
+  border-radius: 36px;
+  background: var(--app-accent);
+  color: var(--app-accent-fg);
+}
+
+.app-reveal h3 {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.app-reveal p {
+  margin-bottom: 14px;
+  font-size: 13.5px;
+  color: var(--app-text-muted);
+}
+
+/* ───────────── AFK ───────────── */
+
+.app-afk {
+  position: relative;
+  width: min(240px, 70vw);
+  aspect-ratio: 1;
+  margin: 8px auto 0;
+}
+
+.app-afk-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.app-afk-track,
+.app-afk-progress {
+  fill: none;
+  stroke-width: 8;
+}
+
+.app-afk-track {
+  stroke: var(--app-elevated);
+}
+
+.app-afk-progress {
+  stroke: var(--app-text);
+  stroke-linecap: round;
+}
+
+.app-afk-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+}
+
+.app-afk-center strong {
+  font-size: 36px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-afk-center span {
+  font-size: 12.5px;
+  color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-afk-status {
+  margin: 16px 0 12px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--app-text-muted);
+}
+
+.app-afk-status--stopped {
+  color: var(--app-text-secondary);
+}
+
+/* ───────────── Result page (payment, disabled features) ───────────── */
+
+.app-result {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 28px 18px 18px;
+  text-align: center;
+}
+
+.app-result h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.app-result p {
+  margin-bottom: 10px;
+  font-size: 13.5px;
+  color: var(--app-text-muted);
+}
+
+.app-result-icon {
+  margin-bottom: 6px;
+  color: var(--app-text-muted);
+}
+
+.app-result-icon--ok { color: var(--app-success); }
+.app-result-icon--error { color: var(--app-danger); }

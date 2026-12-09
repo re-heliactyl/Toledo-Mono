@@ -17,6 +17,7 @@ import { ThemeProvider } from './hooks/useTheme'
 import { SeasonalProvider } from './hooks/useSeasonal'
 import { isUserBannedError, redirectToBannedPage } from './lib/api'
 import { registerServiceWorker } from './lib/push'
+import { isStandaloneApp } from './pwa/standalone'
 import './index.css'
 
 const queryClient = new QueryClient({
@@ -42,25 +43,29 @@ axios.interceptors.response.use(
 
 registerServiceWorker()
 
-ReactDOM.createRoot(document.getElementById('heliactyl')).render(
-  <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter 
-        basename="/"
-        future={{
-          v7_startTransition: true,
-          v7_relativeSplatPath: true
-        }}
-      >
-        <SettingsProvider>
-          <ThemeProvider>
-            <SeasonalProvider>
-              <App />
-              <Toaster theme="dark" richColors position="bottom-right" />
-            </SeasonalProvider>
-          </ThemeProvider>
-        </SettingsProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
-  </React.StrictMode>
-)
+if (isStandaloneApp()) {
+  void import('./pwa/main').then(({ mountPwa }) => mountPwa(document.getElementById('heliactyl')))
+} else {
+  ReactDOM.createRoot(document.getElementById('heliactyl')).render(
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter 
+          basename="/"
+          future={{
+            v7_startTransition: true,
+            v7_relativeSplatPath: true
+          }}
+        >
+          <SettingsProvider>
+            <ThemeProvider>
+              <SeasonalProvider>
+                <App />
+                <Toaster theme="dark" richColors position="bottom-right" />
+              </SeasonalProvider>
+            </ThemeProvider>
+          </SettingsProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </React.StrictMode>
+  )
+}
