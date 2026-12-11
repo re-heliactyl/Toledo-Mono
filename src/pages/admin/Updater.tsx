@@ -1277,11 +1277,16 @@ export default function AdminUpdater() {
               <ConfirmDialog
                 trigger={
                   <Button
-                    disabled={applyMutation.isPending || isUpdating}
+                    variant={updateAvailable ? 'default' : 'outline'}
+                    disabled={
+                      applyMutation.isPending ||
+                      isUpdating ||
+                      (status !== undefined && status.gitClean === null && status.mode === 'git')
+                    }
                     className={
                       updateAvailable
                         ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                        : undefined
+                        : 'border-th-line bg-th-panel hover:bg-th-panel-2 text-th-muted hover:text-foreground'
                     }
                   >
                     {applyMutation.isPending || isUpdating ? (
@@ -1292,7 +1297,7 @@ export default function AdminUpdater() {
                     ) : (
                       <>
                         <Download className="h-4 w-4 mr-2" />
-                        Install Update
+                        {updateAvailable ? 'Install Update' : 'Reinstall / Sync'}
                       </>
                     )}
                   </Button>
@@ -1997,13 +2002,25 @@ export default function AdminUpdater() {
                     </SelectTrigger>
                     <SelectContent className="bg-th-card border-th-line">
                       <SelectItem value="auto">Auto-detect</SelectItem>
-                      <SelectItem value="git">Git Repository</SelectItem>
+                      <SelectItem value="git">
+                        Git Repository
+                        {status !== undefined && status.gitClean === null
+                          ? ' (No .git detected)'
+                          : ''}
+                      </SelectItem>
                       <SelectItem value="release">GitHub Releases</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-th-muted">
-                    Auto-detect uses Git if a .git directory exists, otherwise Releases
-                  </p>
+                  {status !== undefined && status.gitClean === null && formData.channel === 'git' ? (
+                    <p className="text-xs text-amber-400">
+                      No .git repository detected in this runtime ({status.runner}). Switch to
+                      Auto-detect or GitHub Releases.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-th-muted">
+                      Auto-detect uses Git if a .git directory exists, otherwise Releases
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
