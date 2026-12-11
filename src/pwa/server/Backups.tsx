@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Archive, Download, Ellipsis, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { formatDate } from '@/lib/format';
 import { formatBytes } from '../data';
-import { useAction } from '../hooks';
+import { useAction, usePageVisible } from '../hooks';
 import { Screen } from '../nav/Screen';
 import { ActionSheet, ConfirmSheet, PromptSheet } from '../nav/Sheet';
 import { useIsTopScreen } from '../nav/Stack';
 import { BarButton, EmptyPanel, RowAction, Section, SkeletonPanel, Status } from '../ui';
 import { backupDownloadUrl, createBackup, deleteBackup, fetchBackups, restoreBackup, type Backup } from './api';
-import { formatDate, serverKey, useServerId } from './shared';
+import { serverKey, useServerId } from './shared';
 
 const STATUS: Record<Backup['status'], { label: string; tone: 'success' | 'warning' | 'danger' | 'idle' }> = {
   creating: { label: 'Creating', tone: 'warning' },
@@ -16,23 +17,6 @@ const STATUS: Record<Backup['status'], { label: string; tone: 'success' | 'warni
   completed: { label: 'Completed', tone: 'success' },
   failed: { label: 'Failed', tone: 'danger' },
 };
-
-function usePageVisible(): boolean {
-  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
-  useEffect(() => {
-    const sync = () => setVisible(document.visibilityState === 'visible');
-    const hide = () => setVisible(false);
-    document.addEventListener('visibilitychange', sync);
-    window.addEventListener('pagehide', hide);
-    window.addEventListener('pageshow', sync);
-    return () => {
-      document.removeEventListener('visibilitychange', sync);
-      window.removeEventListener('pagehide', hide);
-      window.removeEventListener('pageshow', sync);
-    };
-  }, []);
-  return visible;
-}
 
 function defaultBackupName(): string {
   return new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -104,7 +88,7 @@ export function ServerBackups() {
                 <div className="app-row-main">
                   <div className="app-row-name">{backup.name}</div>
                   <div className="app-row-meta">
-                    {[formatDate(backup.createdAt), backup.size ? formatBytes(backup.size) : null].filter(Boolean).join(' · ')}
+                    {[formatDate(backup.createdAt, { locale: 'en-GB', format: { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } }), backup.size ? formatBytes(backup.size) : null].filter(Boolean).join(' · ')}
                   </div>
                 </div>
                 {backup.status !== 'completed' && <Status info={STATUS[backup.status]} />}

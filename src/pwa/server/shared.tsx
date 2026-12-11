@@ -56,13 +56,6 @@ export function Sparkline({ values, max }: { values: number[]; max?: number }) {
   );
 }
 
-export function formatDate(iso: string | null): string {
-  if (!iso) return '—';
-  const time = Date.parse(iso);
-  if (!Number.isFinite(time)) return '—';
-  return new Date(time).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-}
-
 export function formatRemaining(iso: string | null): string {
   if (!iso) return '';
   const ms = Date.parse(iso) - Date.now();

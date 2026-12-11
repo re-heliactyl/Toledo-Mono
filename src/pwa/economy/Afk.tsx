@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { LoaderCircle, Moon, Sun } from 'lucide-react';
 import { haptic } from '../haptics';
+import { usePageVisible } from '../hooks';
 import { Screen } from '../nav/Screen';
 import { useIsTopScreen } from '../nav/Stack';
 import { Section } from '../ui';
@@ -37,27 +38,6 @@ function describeClose(code: number, dailyCap: number): { reason: string; retry:
     default:
       return { reason: 'The connection dropped.', retry: true };
   }
-}
-
-/**
- * True while the app is on screen. Locking the phone, switching apps or going to
- * the home screen all make it false, and AFK must stop for each of them.
- */
-function usePageVisible(): boolean {
-  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
-  useEffect(() => {
-    const sync = () => setVisible(document.visibilityState === 'visible');
-    const hide = () => setVisible(false);
-    document.addEventListener('visibilitychange', sync);
-    window.addEventListener('pagehide', hide);
-    window.addEventListener('pageshow', sync);
-    return () => {
-      document.removeEventListener('visibilitychange', sync);
-      window.removeEventListener('pagehide', hide);
-      window.removeEventListener('pageshow', sync);
-    };
-  }, []);
-  return visible;
 }
 
 /** Keeps the phone awake while AFK runs, so iOS doesn't suspend the page. */

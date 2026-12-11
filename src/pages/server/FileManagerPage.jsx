@@ -92,17 +92,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { toast } from "@/hooks/use-toast";
-import { formatBytes } from '@/lib/format';
+import { formatBytes, formatDate } from '@/lib/format';
 
 // Utility functions
-const formatDate = (dateString) => {
-  const date = new Date(dateString);
-  return new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(date);
-};
-
 const getFileLanguage = (filename) => {
   const ext = filename.split('.').pop()?.toLowerCase();
   const languageMap = {
@@ -1215,7 +1207,7 @@ const FileManagerPage = () => {
                                   <span className="text-sm">{getDisplayedSize(file)}</span>
                                 </TableCell>
                                 <TableCell className="hidden md:table-cell text-neutral-400 pr-6">
-                                  <span className="text-sm">{formatDate(file.modified_at)}</span>
+                                  <span className="text-sm">{formatDate(file.modified_at, { locale: 'en-US', format: { dateStyle: 'medium', timeStyle: 'short' } })}</span>
                                 </TableCell>
                                 <TableCell className="hidden lg:table-cell pr-6">
                                   <code className="text-xs bg-neutral-800/70 px-2.5 py-1.5 rounded font-mono text-neutral-400 whitespace-nowrap">

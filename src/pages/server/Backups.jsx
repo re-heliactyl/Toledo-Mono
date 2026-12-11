@@ -10,7 +10,7 @@ import { Trash2, Plus, RefreshCw, Download, RotateCcw } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useToast } from '@/hooks/use-toast';
-import { formatBytes } from '@/lib/format';
+import { formatBytes, formatDate } from '@/lib/format';
 import { getApiErrorMessage, showApiErrorToast } from '@/lib/api';
 
 const BackupsPage = () => {
@@ -126,10 +126,6 @@ const BackupsPage = () => {
     return 'Failed';
   };
 
-  const formatDate = (date) => {
-    return date ? new Date(date).toLocaleString() : 'N/A';
-  };
-
   useEffect(() => {
     fetchBackups({ silent: false });
     const interval = setInterval(() => fetchBackups({ silent: true }), 60000);
@@ -202,7 +198,7 @@ const BackupsPage = () => {
                         <TableRow key={getBackupKey(backup)}>
                           <TableCell>{backup.attributes.name || 'Backup'}</TableCell>
                           <TableCell>{bytes === 0 ? (statusLabel === 'Failed' ? '0 B' : 'Pending') : formatBytes(bytes)}</TableCell>
-                          <TableCell>{formatDate(backup.attributes.created_at)}</TableCell>
+                          <TableCell>{formatDate(backup.attributes.created_at, { fallback: 'N/A' })}</TableCell>
                           <TableCell>
                             <div className="flex items-center">
                               {(statusLabel === 'Creating' || statusLabel === 'Restoring') && (

@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, PiggyBank, Plus } from 'lucide-react';
 import { dashboardKey } from '../queries';
-import { useAction } from '../hooks';
+import { useAction, usePageVisible } from '../hooks';
 import { haptic } from '../haptics';
 import { Screen } from '../nav/Screen';
 import { ConfirmSheet, Sheet } from '../nav/Sheet';
@@ -16,23 +16,6 @@ const savingKey = economyKey('saving');
 
 function lockLabel(plan: SavingPlan): string {
   return plan.lockDays > 0 ? `${plan.lockDays}-day lock` : 'Withdraw anytime';
-}
-
-function usePageVisible(): boolean {
-  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
-  useEffect(() => {
-    const sync = () => setVisible(document.visibilityState === 'visible');
-    const hide = () => setVisible(false);
-    document.addEventListener('visibilitychange', sync);
-    window.addEventListener('pagehide', hide);
-    window.addEventListener('pageshow', sync);
-    return () => {
-      document.removeEventListener('visibilitychange', sync);
-      window.removeEventListener('pagehide', hide);
-      window.removeEventListener('pageshow', sync);
-    };
-  }, []);
-  return visible;
 }
 
 export function Saving() {

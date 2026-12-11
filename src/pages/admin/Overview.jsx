@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
+import { formatDate } from '@/lib/format';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -242,10 +243,6 @@ function BackupsDialog({ isOpen, onClose }) {
     } catch (err) {
       toast({ variant: "destructive", title: "Error", description: 'Failed to reboot dashboard' });
     }
-  };
-
-  const formatDate = (timestamp) => {
-    return new Date(timestamp).toLocaleString();
   };
 
   if (showRebootPrompt) {

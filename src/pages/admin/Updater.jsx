@@ -121,11 +121,6 @@ export default function AdminUpdater() {
     saveMutation.mutate(dataToSave);
   };
 
-  const formatDate = (timestamp) => {
-    if (!timestamp) return 'Never';
-    return new Date(timestamp).toLocaleString();
-  };
-
   if (configLoading) {
     return (
       <div className="p-8">

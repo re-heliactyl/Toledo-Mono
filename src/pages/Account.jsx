@@ -5,6 +5,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { AppearanceSettings } from '@/components/AppearanceSettings';
 import TwoFactorAuth from './TwoFactorAuth';
 import { useToast } from '@/hooks/use-toast';
+import { formatRelativeDate } from '@/lib/format';
 
 const AccountPage = () => {
   const navigate = useNavigate();
@@ -180,18 +181,6 @@ const AccountPage = () => {
     } finally {
       setDisconnecting(null);
     }
-  };
-
-  const formatDate = (ts) => {
-    if (!ts) return 'Unknown';
-    const d = new Date(ts);
-    const now = new Date();
-    const diffMs = now - d;
-    const diffMins = Math.floor(diffMs / 60000);
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffMins < 1440) return `${Math.floor(diffMins / 60)}h ago`;
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
 
   const truncateUA = (ua) => {
@@ -704,7 +693,7 @@ const AccountPage = () => {
                               )}
                               <span className="flex items-center gap-1" title="Last Active">
                                 <Clock className="w-3 h-3 text-th-muted" />
-                                Last active: {formatDate(session.lastActivity || session.createdAt)}
+                                Last active: {formatRelativeDate(session.lastActivity || session.createdAt, { fallback: 'Unknown', locale: 'en-US', format: { month: 'short', day: 'numeric' } })}
                               </span>
                             </div>
                           </div>

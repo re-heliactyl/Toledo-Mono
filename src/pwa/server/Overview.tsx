@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { formatBytes, formatGb, ratio, sendPowerSignal, type PowerSignal } from '../data';
 import { useServerSocket } from '../socket';
-import { useAction } from '../hooks';
+import { useAction, usePageVisible } from '../hooks';
 import { Screen } from '../nav/Screen';
 import { ActionSheet, ConfirmSheet } from '../nav/Sheet';
 import { useIsTopScreen } from '../nav/Stack';
@@ -99,23 +99,6 @@ function RenewalCard({ id }: { id: string }) {
       </div>
     </Section>
   );
-}
-
-function usePageVisible(): boolean {
-  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
-  useEffect(() => {
-    const sync = () => setVisible(document.visibilityState === 'visible');
-    const hide = () => setVisible(false);
-    document.addEventListener('visibilitychange', sync);
-    window.addEventListener('pagehide', hide);
-    window.addEventListener('pageshow', sync);
-    return () => {
-      document.removeEventListener('visibilitychange', sync);
-      window.removeEventListener('pagehide', hide);
-      window.removeEventListener('pageshow', sync);
-    };
-  }, []);
-  return visible;
 }
 
 function PlayersCard({ id }: { id: string }) {

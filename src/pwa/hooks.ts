@@ -47,3 +47,24 @@ export function useDebouncedValue<T>(value: T, delayMs = 200): T {
 
   return debounced;
 }
+
+/**
+ * True while the app is on screen. Locking the phone, switching apps, or going
+ * to the home screen all flip it to false so polling/AFK work can pause.
+ */
+export function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
+  useEffect(() => {
+    const sync = () => setVisible(document.visibilityState === 'visible');
+    const hide = () => setVisible(false);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', sync);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', sync);
+    };
+  }, []);
+  return visible;
+}

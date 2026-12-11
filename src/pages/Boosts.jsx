@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
+import { formatDate as formatDateBase } from '@/lib/format';
 import axios from 'axios';
 import {
   Zap,
@@ -194,11 +195,7 @@ export default function ServerBoostsPage() {
   };
 
   // Format timestamp to readable date
-  const formatDate = (timestamp) => {
-    if (!timestamp) return 'Unknown';
-    const date = new Date(timestamp);
-    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
-  };
+  const formatDate = (timestamp) => formatDateBase(timestamp, { fallback: 'Unknown' });
 
   // Format remaining time
   const formatTimeRemaining = (endTime) => {

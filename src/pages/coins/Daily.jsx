@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
+import { formatDate } from '@/lib/format';
 import axios from 'axios';
 import {
   Gift,
@@ -127,12 +128,6 @@ export default function DailyRewardsPage() {
   };
 
   // Format timestamp to readable date
-  const formatDate = (timestamp) => {
-    if (!timestamp) return 'Never';
-    const date = new Date(timestamp);
-    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
-  };
-
   // Days until format
   const getDaysUntil = (days) => {
     if (days === 1) return 'Tomorrow';
@@ -356,7 +351,7 @@ export default function DailyRewardsPage() {
                     </div>
 
                     <div className="text-sm text-th-muted">
-                      <p>Last claimed: {formatDate(claimStatus.lastClaimTimestamp)}</p>
+                      <p>Last claimed: {formatDate(claimStatus.lastClaimTimestamp, { fallback: 'Never' })}</p>
                     </div>
 
                     <button

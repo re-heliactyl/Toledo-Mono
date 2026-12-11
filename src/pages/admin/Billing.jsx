@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import axios from 'axios';
+import { formatDate as formatDateBase } from '@/lib/format';
 import {
   BadgePercent,
   CalendarClock,
@@ -51,7 +52,7 @@ const STATE_STYLES = {
 };
 
 const eur = (value) => `${Number(value || 0).toFixed(2)} €`;
-const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' }) : '—');
+const formatDate = (iso) => formatDateBase(iso, { locale: 'en-GB', format: { year: 'numeric', month: 'short', day: 'numeric' } });
 
 function timeAgo(iso) {
   if (!iso) return '';

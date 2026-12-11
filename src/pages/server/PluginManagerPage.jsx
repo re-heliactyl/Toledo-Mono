@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
+import { formatDate as formatDateBase } from '@/lib/format';
 import {
   Download, Search, RefreshCw, Star, Loader2, Gem,
   Filter, ExternalLink, Package, Check, Info,
@@ -386,15 +387,11 @@ const PluginsPage = () => {
   }, []);
 
   // Format date for display
-  const formatDate = (dateString) => {
-    if (!dateString) return 'Unknown';
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    }).format(date);
-  };
+  const formatDate = (dateString) => formatDateBase(dateString, {
+    fallback: 'Unknown',
+    locale: 'en-US',
+    format: { year: 'numeric', month: 'short', day: 'numeric' },
+  });
 
   // Check if a plugin is already installed
   // Check if a plugin is already installed
