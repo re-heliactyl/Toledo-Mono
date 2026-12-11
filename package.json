@@ -9,7 +9,7 @@
         "watch": "vite build --watch",
         "preview": "vite preview",
         "typecheck": "tsc --noEmit",
-        "api:generate": "openapi-typescript ../openapi.json -o src/lib/api/schema.d.ts"
+        "api:generate": "openapi-typescript ../server-toledo/openapi.json -o src/lib/api/schema.d.ts"
     },
     "dependencies": {
         "@hookform/resolvers": "^6.0.2",
