@@ -1,5 +1,5 @@
+import { apiClient, unwrapApiResponse } from '@/lib/api';
 import { asNumber, asRecord, asRecordList, asString } from '../data';
-import { encodePathSegment, httpGet, httpSend } from '../http';
 
 export interface SavingPlan {
   id: string;
@@ -32,9 +32,9 @@ export interface Saving {
 
 export async function fetchSaving(): Promise<Saving> {
   const [summaryRaw, plansRaw, stakesRaw] = await Promise.all([
-    httpGet('/staking/summary'),
-    httpGet('/staking/plans'),
-    httpGet('/staking/stakes'),
+    apiClient.GET('/api/staking/summary').then((r) => unwrapApiResponse(r, 'Failed to load staking summary')),
+    apiClient.GET('/api/staking/plans').then((r) => unwrapApiResponse(r, 'Failed to load staking plans')),
+    apiClient.GET('/api/staking/stakes').then((r) => unwrapApiResponse(r, 'Failed to load stakes')),
   ]);
   const summary = asRecord(summaryRaw);
   const plans = Object.values(asRecord(plansRaw)).map((item) => {
@@ -74,5 +74,14 @@ export async function fetchSaving(): Promise<Saving> {
   };
 }
 
-export const createStake = (planId: string, amount: number) => httpSend('post', '/staking/stakes', { planId, amount });
-export const claimStake = (stakeId: string) => httpSend('post', `/staking/stakes/${encodePathSegment(stakeId)}/claim`);
+export const createStake = async (planId: string, amount: number): Promise<unknown> => {
+  const result = await apiClient.POST('/api/staking/stakes', { body: { planId, amount } });
+  return unwrapApiResponse(result, 'Failed to create stake');
+};
+
+export const claimStake = async (stakeId: string): Promise<unknown> => {
+  const result = await apiClient.POST('/api/staking/stakes/{stakeId}/claim', {
+    params: { path: { stakeId } },
+  });
+  return unwrapApiResponse(result, 'Failed to claim stake');
+};

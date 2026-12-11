@@ -1,6 +1,5 @@
 import { apiClient, unwrapApiResponse } from '@/lib/api';
 import { asNumber, asRecord, asRecordList, asString } from '../data';
-import { httpGet, httpSend } from '../http';
 import type { RankEntry } from './billingApi';
 
 /* ───────────── Daily rewards ───────────── */
@@ -18,7 +17,8 @@ export interface DailyStatus {
 }
 
 export async function fetchDaily(): Promise<DailyStatus> {
-  const d = asRecord(await httpGet('/daily-rewards/status'));
+  const result = await apiClient.GET('/api/daily-rewards/status');
+  const d = asRecord(unwrapApiResponse(result, 'Failed to load daily rewards'));
   return {
     canClaim: d.canClaim === true,
     currentStreak: asNumber(d.currentStreak),
@@ -40,7 +40,8 @@ export interface DailyClaim {
 }
 
 export async function claimDaily(): Promise<DailyClaim> {
-  const d = asRecord(await httpSend('post', '/daily-rewards/claim'));
+  const result = await apiClient.POST('/api/daily-rewards/claim');
+  const d = asRecord(unwrapApiResponse(result, 'Failed to claim daily reward'));
   return {
     reward: asNumber(d.reward),
     streak: asNumber(d.streak),
@@ -58,10 +59,16 @@ export const PROTECTION_LEVELS: { level: ProtectionLevel; days: number; price: n
   { level: 'gold', days: 7, price: 500 },
 ];
 
-export const buyProtection = (level: ProtectionLevel) => httpSend('post', '/daily-rewards/protection', { level });
+export const buyProtection = async (level: ProtectionLevel): Promise<unknown> => {
+  const result = await apiClient.POST('/api/daily-rewards/protection', { body: { level } });
+  return unwrapApiResponse(result, 'Failed to buy streak protection');
+};
 
 export async function fetchStreakLeaderboard(): Promise<RankEntry[]> {
-  const raw = await httpGet('/daily-rewards/leaderboard', { limit: 10 });
+  const result = await apiClient.GET('/api/daily-rewards/leaderboard', {
+    params: { query: { limit: 10 } },
+  });
+  const raw = unwrapApiResponse(result, 'Failed to load streak leaderboard');
   return asRecordList(raw).map((item, index) => {
     const e = asRecord(item);
     return { rank: index + 1, username: asString(e.username), value: asNumber(e.currentStreak) };
@@ -128,6 +135,7 @@ export async function openAdventDay(day: number): Promise<{ label: string; type:
 /* ───────────── AFK ───────────── */
 
 export async function fetchAfkConfig(): Promise<{ enabled: boolean; dailyCap: number }> {
-  const raw = asRecord(await httpGet('/afk/config'));
+  const result = await apiClient.GET('/api/afk/config');
+  const raw = asRecord(unwrapApiResponse(result, 'Failed to load AFK config'));
   return { enabled: raw.enabled !== false, dailyCap: asNumber(raw.dailyCap) };
 }

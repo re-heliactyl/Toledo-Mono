@@ -1,6 +1,5 @@
 import { apiClient, unwrapApiResponse } from '@/lib/api';
 import { asNumber, asRecord, asRecordList, asString } from '../data';
-import { encodePathSegment, httpSend } from '../http';
 
 export type TicketPriority = 'low' | 'medium' | 'high' | 'urgent';
 export type TicketCategory = 'technical' | 'billing' | 'general' | 'abuse';
@@ -78,5 +77,10 @@ export const replyTicket = async (id: string, content: string): Promise<unknown>
   return unwrapApiResponse(result, 'Failed to send reply');
 };
 
-export const setTicketStatus = (id: string, status: 'open' | 'closed') =>
-  httpSend('patch', `/tickets/${encodePathSegment(id)}/status`, { status });
+export const setTicketStatus = async (id: string, status: 'open' | 'closed'): Promise<unknown> => {
+  const result = await apiClient.PATCH('/api/tickets/{id}/status', {
+    params: { path: { id } },
+    body: { status },
+  });
+  return unwrapApiResponse(result, 'Failed to update ticket status');
+};

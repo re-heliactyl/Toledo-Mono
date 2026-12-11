@@ -1,12 +1,11 @@
 import { api, apiClient, unwrapApiResponse } from '@/lib/api';
 import { asNumber, asRecord, asRecordList, asString } from '../data';
-import { encodePathSegment } from '../http';
 
 /*
  * Server file management, archive, permission, and upload/download endpoints.
  */
 
-const base = (id: string) => `/server/${encodePathSegment(id)}`;
+const base = (id: string) => `/server/${encodeURIComponent(id)}`;
 
 export interface FileEntry {
   name: string;
@@ -139,7 +138,7 @@ export const chmodFiles = async (id: string, paths: string[], permissions: strin
 };
 
 export function downloadUrl(id: string, file: string): string {
-  return `/api${base(id)}/files/download/raw?file=${encodePathSegment(file)}`;
+  return `/api${base(id)}/files/download/raw?file=${encodeURIComponent(file)}`;
 }
 
 export async function uploadFiles(

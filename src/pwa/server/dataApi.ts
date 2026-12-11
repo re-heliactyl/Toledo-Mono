@@ -1,6 +1,5 @@
 import { apiClient, unwrapApiResponse } from '@/lib/api';
 import { asNumber, asRecord, asRecordList, asString } from '../data';
-import { encodePathSegment } from '../http';
 
 /*
  * Server data endpoints: backups, databases, and subusers.
@@ -64,7 +63,7 @@ export const deleteBackup = async (id: string, backupId: string): Promise<unknow
 };
 
 export const backupDownloadUrl = (id: string, backupId: string) =>
-  `/api/server/${encodePathSegment(id)}/backups/${encodePathSegment(backupId)}/download/stream`;
+  `/api/server/${encodeURIComponent(id)}/backups/${encodeURIComponent(backupId)}/download/stream`;
 
 /* ───────────── Databases ───────────── */
 

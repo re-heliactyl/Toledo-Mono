@@ -1,6 +1,5 @@
 import { apiClient, unwrapApiResponse } from '@/lib/api';
 import { asNumber, asRecord, asRecordList, asString } from '../data';
-import { httpGet } from '../http';
 
 /*
  * Server configuration, startup variables, lifecycle settings, catalog, and creation endpoints.
@@ -159,7 +158,7 @@ export async function fetchCatalog(): Promise<Catalog> {
     apiClient.GET('/api/v5/eggs').then((r) => unwrapApiResponse(r, 'Failed to load software')),
     apiClient.GET('/api/v5/locations').then((r) => unwrapApiResponse(r, 'Failed to load locations')),
     apiClient.GET('/api/v5/nodes').then((r) => unwrapApiResponse(r, 'Failed to load nodes')),
-    httpGet('/bundles/status').catch(() => ({})),
+    apiClient.GET('/api/bundles/status').then((r) => unwrapApiResponse(r)).catch(() => ({})),
   ]);
   const asList = (value: unknown) => (Array.isArray(value) ? value : asRecordList(asRecord(value).data));
   const b = asRecord(bundles);

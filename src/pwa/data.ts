@@ -1,5 +1,4 @@
 import { apiClient, unwrapApiResponse } from '@/lib/api';
-import { httpGet } from './http';
 import { disablePush, setAppBadge } from './push';
 
 /* ───────────── Narrowing helpers ───────────── */
@@ -150,7 +149,7 @@ export function clearCachedDashboard(): void {
 
 export async function fetchDashboard(): Promise<Dashboard> {
   const [initData, resources] = await Promise.all([
-    httpGet('/v5/init'),
+    apiClient.GET('/api/v5/init').then((r) => unwrapApiResponse(r, 'Failed to load dashboard')),
     apiClient.GET('/api/v5/resources').then((r) => unwrapApiResponse(r)),
   ]);
 

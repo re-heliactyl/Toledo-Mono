@@ -370,7 +370,10 @@ function NewBoostSheet({ open, onClose, balance }: { open: boolean; onClose: () 
   const startValid = !later || (Number.isFinite(startMs) && startMs > Date.now());
 
   const submit = useAction(
-    () => (later ? scheduleBoost(server, type?.id ?? '', duration, startMs) : applyBoost(server, type?.id ?? '', duration)),
+    () => {
+      if (!type) return Promise.reject(new Error('Select a boost type'));
+      return later ? scheduleBoost(server, type.id, duration, startMs) : applyBoost(server, type.id, duration);
+    },
     {
       success: () => (later ? 'Boost scheduled' : 'Boost applied, your server has more power now'),
       error: "Couldn't apply the boost",

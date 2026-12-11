@@ -1,6 +1,5 @@
 import { apiClient, unwrapApiResponse } from '@/lib/api';
 import { asNumber, asRecord, asRecordList, asString, parseServer, type ServerSummary } from '../data';
-import { httpGet, httpSend } from '../http';
 
 /* ───────────── Store ───────────── */
 
@@ -25,7 +24,7 @@ const RESOURCE_TYPES: ResourceType[] = ['ram', 'disk', 'cpu', 'servers'];
 
 export async function fetchStore(): Promise<StoreInfo> {
   const [configRaw, ownedRaw] = await Promise.all([
-    httpGet('/store/config'),
+    apiClient.GET('/api/store/config').then((r) => unwrapApiResponse(r, 'Failed to load store config')),
     apiClient.GET('/api/store/resources').then((r) => unwrapApiResponse(r, 'Failed to load store resources')),
   ]);
   const config = asRecord(configRaw);
@@ -52,9 +51,16 @@ export const buyResource = async (type: ResourceType, amount: number): Promise<u
 /* ───────────── Boosts ───────────── */
 
 export type BoostDuration = '1h' | '3h' | '6h' | '12h' | '24h';
+export type BoostTypeId = 'cpu' | 'memory' | 'storage' | 'performance' | 'extreme';
+
+const BOOST_TYPE_IDS: readonly BoostTypeId[] = ['cpu', 'memory', 'storage', 'performance', 'extreme'];
+
+function isBoostTypeId(value: string): value is BoostTypeId {
+  return (BOOST_TYPE_IDS as readonly string[]).includes(value);
+}
 
 export interface BoostType {
-  id: string;
+  id: BoostTypeId;
   name: string;
   description: string;
   prices: Partial<Record<BoostDuration, number>>;
@@ -85,19 +91,21 @@ export interface Boosts {
 
 export async function fetchBoosts(): Promise<Boosts> {
   const [typesRaw, activeRaw, scheduledRaw] = await Promise.all([
-    httpGet('/boosts/types'),
-    httpGet('/boosts/active'),
-    httpGet('/boosts/scheduled'),
+    apiClient.GET('/api/boosts/types').then((r) => unwrapApiResponse(r, 'Failed to load boost types')),
+    apiClient.GET('/api/boosts/active').then((r) => unwrapApiResponse(r, 'Failed to load active boosts')),
+    apiClient.GET('/api/boosts/scheduled').then((r) => unwrapApiResponse(r, 'Failed to load scheduled boosts')),
   ]);
-  const types = Object.values(asRecord(typesRaw)).map((item) => {
+  const types: BoostType[] = Object.values(asRecord(typesRaw)).flatMap((item) => {
     const t = asRecord(item);
+    const id = asString(t.id);
+    if (!isBoostTypeId(id)) return [];
     const prices = asRecord(t.prices);
-    return {
-      id: asString(t.id),
+    return [{
+      id,
       name: asString(t.name),
       description: asString(t.description),
       prices: Object.fromEntries(Object.entries(prices).map(([k, v]) => [k, asNumber(v)])) as Partial<Record<BoostDuration, number>>,
-    };
+    }];
   });
   // Active boosts come grouped by server, then by boost id.
   const active = Object.values(asRecord(activeRaw)).flatMap((byId) =>
@@ -138,16 +146,42 @@ export async function fetchBoostableServers(): Promise<{ id: string; name: strin
   });
 }
 
-export const applyBoost = (serverId: string, boostType: string, duration: BoostDuration) =>
-  httpSend('post', '/boosts/apply', { serverId, boostType, duration, tosAccepted: true });
+export const applyBoost = async (serverId: string, boostType: BoostTypeId, duration: BoostDuration): Promise<unknown> => {
+  const result = await apiClient.POST('/api/boosts/apply', {
+    body: { serverId, boostType, duration, tosAccepted: true },
+  });
+  return unwrapApiResponse(result, 'Failed to apply boost');
+};
 
-export const scheduleBoost = (serverId: string, boostType: string, duration: BoostDuration, startTime: number) =>
-  httpSend('post', '/boosts/schedule', { serverId, boostType, duration, startTime, tosAccepted: true });
+export const scheduleBoost = async (
+  serverId: string,
+  boostType: BoostTypeId,
+  duration: BoostDuration,
+  startTime: number
+): Promise<unknown> => {
+  const result = await apiClient.POST('/api/boosts/schedule', {
+    body: { serverId, boostType, duration, startTime, tosAccepted: true },
+  });
+  return unwrapApiResponse(result, 'Failed to schedule boost');
+};
 
-export const extendBoost = (serverId: string, boostId: string, additionalDuration: BoostDuration) =>
-  httpSend('post', '/boosts/extend', { serverId, boostId, additionalDuration, tosAccepted: true });
+export const extendBoost = async (
+  serverId: string,
+  boostId: string,
+  additionalDuration: BoostDuration
+): Promise<unknown> => {
+  const result = await apiClient.POST('/api/boosts/extend', {
+    body: { serverId, boostId, additionalDuration, tosAccepted: true },
+  });
+  return unwrapApiResponse(result, 'Failed to extend boost');
+};
 
-export const cancelBoost = (serverId: string, boostId: string) => httpSend('post', '/boosts/cancel', { serverId, boostId });
+export const cancelBoost = async (serverId: string, boostId: string): Promise<unknown> => {
+  const result = await apiClient.POST('/api/boosts/cancel', { body: { serverId, boostId } });
+  return unwrapApiResponse(result, 'Failed to cancel boost');
+};
 
-export const cancelScheduledBoost = (scheduledBoostId: string) =>
-  httpSend('post', '/boosts/cancel-scheduled', { scheduledBoostId });
+export const cancelScheduledBoost = async (scheduledBoostId: string): Promise<unknown> => {
+  const result = await apiClient.POST('/api/boosts/cancel-scheduled', { body: { scheduledBoostId } });
+  return unwrapApiResponse(result, 'Failed to cancel scheduled boost');
+};

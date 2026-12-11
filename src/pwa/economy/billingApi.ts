@@ -1,6 +1,5 @@
 import { apiClient, unwrapApiResponse } from '@/lib/api';
 import { asNumber, asRecord, asRecordList, asString } from '../data';
-import { encodePathSegment, httpGet, httpSend } from '../http';
 
 /** Leaves the app for a Stripe checkout page; Stripe sends the user back to /billing/…-success. */
 function redirectTo(raw: unknown): void {
@@ -25,7 +24,8 @@ export interface WalletInfo {
 }
 
 export async function fetchWallet(): Promise<WalletInfo> {
-  const raw = asRecord(await httpGet('/v5/billing/info'));
+  const result = await apiClient.GET('/api/v5/billing/info');
+  const raw = asRecord(unwrapApiResponse(result, 'Failed to load wallet'));
   const balances = asRecord(raw.balances);
   return {
     coins: asNumber(balances.coins),
@@ -63,7 +63,8 @@ export interface PackStatus {
 const PACK_TYPES: PackType[] = ['auto_renew', 'upgraded_pack', 'god_pack'];
 
 export async function fetchPacks(): Promise<PackStatus> {
-  const raw = asRecord(await httpGet('/bundles/status'));
+  const result = await apiClient.GET('/api/bundles/status');
+  const raw = asRecord(unwrapApiResponse(result, 'Failed to load packs'));
   const prices = asRecord(raw.prices);
   const active = asRecord(raw.activePacks);
   return {
@@ -96,7 +97,10 @@ export async function fetchPackPromotions(): Promise<Partial<Record<PackType, nu
 }
 
 export async function topUp(amountEur: number): Promise<void> {
-  redirectTo(await httpSend('post', '/v5/billing/checkout', { amount_eur: amountEur, tosAccepted: true }));
+  const result = await apiClient.POST('/api/v5/billing/checkout', {
+    body: { amount_eur: amountEur, tosAccepted: true },
+  });
+  redirectTo(unwrapApiResponse(result, 'Failed to start checkout'));
 }
 
 export const buyCoins = async (amount: number): Promise<unknown> => {
@@ -114,19 +118,30 @@ export async function subscribePack(type: PackType): Promise<void> {
 }
 
 export async function openBillingPortal(): Promise<void> {
-  redirectTo(await httpGet('/bundles/portal'));
+  const result = await apiClient.GET('/api/bundles/portal');
+  redirectTo(unwrapApiResponse(result, 'Failed to open billing portal'));
 }
 
-export const transferCoins = (recipient: string, amount: number) =>
-  httpSend('post', '/v5/billing/transfer-coins', { recipientEmail: recipient, amount });
+export const transferCoins = async (recipient: string, amount: number): Promise<unknown> => {
+  const result = await apiClient.POST('/api/v5/billing/transfer-coins', {
+    body: { recipientEmail: recipient, amount },
+  });
+  return unwrapApiResponse(result, 'Failed to transfer coins');
+};
 
 export async function verifyCheckout(sessionId: string, subscription: boolean): Promise<string> {
   try {
     if (subscription) {
-      const raw = asRecord(await httpGet('/bundles/verify-checkout', { session_id: sessionId }));
+      const result = await apiClient.GET('/api/bundles/verify-checkout', {
+        params: { query: { session_id: sessionId } },
+      });
+      const raw = asRecord(unwrapApiResponse(result, 'Failed to verify checkout'));
       return `Your ${packName(asString(raw.type) as PackType)} is now active.`;
     }
-    await httpGet('/v5/billing/verify-checkout', { session_id: sessionId });
+    const result = await apiClient.GET('/api/v5/billing/verify-checkout', {
+      params: { query: { session_id: sessionId } },
+    });
+    unwrapApiResponse(result, 'Failed to verify checkout');
     return 'Your payment went through and your balance has been updated.';
   } catch (error) {
     const message = asString(asRecord(asRecord(asRecord(error).response).data).error);
@@ -221,7 +236,7 @@ export async function fetchInvoices(): Promise<Invoice[]> {
   });
 }
 
-export const invoiceUrl = (id: string) => `/api/v5/billing/invoices/${encodePathSegment(id)}/download`;
+export const invoiceUrl = (id: string) => `/api/v5/billing/invoices/${encodeURIComponent(id)}/download`;
 
 export interface RankEntry {
   rank: number;
@@ -231,7 +246,8 @@ export interface RankEntry {
 }
 
 export async function fetchCoinLeaderboard(): Promise<{ entries: RankEntry[]; me: RankEntry & { inTop: boolean } }> {
-  const raw = asRecord(await httpGet('/v5/billing/leaderboard'));
+  const result = await apiClient.GET('/api/v5/billing/leaderboard');
+  const raw = asRecord(unwrapApiResponse(result, 'Failed to load leaderboard'));
   const me = asRecord(raw.userRank);
   return {
     entries: asRecordList(raw.leaderboard).map((item) => {
