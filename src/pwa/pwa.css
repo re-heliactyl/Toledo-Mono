@@ -3,6 +3,7 @@
  * Imports are ordered to preserve exact cascade and specificity.
  */
 
+@import '../styles/themes.css';
 @import './styles/tokens.css';
 @import './styles/shell.css';
 @import './styles/components.css';

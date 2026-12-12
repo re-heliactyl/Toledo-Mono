@@ -6,6 +6,21 @@
  * Tokens follow the desktop "Obsidian" palette; status colours are for state only.
  */
 
+/* Base dark foreground tokens and page canvas for standalone mode (index.css is desktop-only). */
+:root,
+.dark {
+  --foreground: 0 0% 98%;
+  --destructive-foreground: 0 0% 98%;
+}
+
+html,
+body {
+  margin: 0;
+  background-color: rgb(var(--th-canvas));
+  color: hsl(var(--foreground));
+  color-scheme: dark;
+}
+
 .app {
   --app-canvas: rgb(var(--th-canvas));
   --app-sidebar: rgb(var(--th-abyss));
