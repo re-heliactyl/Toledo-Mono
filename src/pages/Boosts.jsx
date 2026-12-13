@@ -22,10 +22,12 @@ import {
   Rocket
 } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
+import { TosModal, useTosGate } from '@/components/TosModal';
 
 export default function ServerBoostsPage() {
   const queryClient = useQueryClient();
   const { settings } = useSettings();
+  const { tosOpen, withTosGate, handleTosAccept, handleTosCancel } = useTosGate();
   const [activeTab, setActiveTab] = useState('active');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -167,7 +169,7 @@ export default function ServerBoostsPage() {
   };
 
   // Extend boost
-  const handleExtendBoost = async () => {
+  const _doExtendBoost = async () => {
     if (!confirmDialog || !confirmDialog.boost || !confirmDialog.additionalDuration) return;
 
     try {
@@ -192,6 +194,10 @@ export default function ServerBoostsPage() {
     } finally {
       setIsExtending(false);
     }
+  };
+
+  const handleExtendBoost = () => {
+    withTosGate(() => _doExtendBoost());
   };
 
   // Format timestamp to readable date
@@ -872,6 +878,7 @@ export default function ServerBoostsPage() {
           </div>
         </div>
       )}
+      <TosModal open={tosOpen} onAccept={handleTosAccept} onCancel={handleTosCancel} />
     </div>
   );
 }

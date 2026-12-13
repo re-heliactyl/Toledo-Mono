@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import { formatDate } from '@/lib/format';
+import { TosModal, useTosGate } from '@/components/TosModal';
 import axios from 'axios';
 import {
   Gift,
@@ -24,6 +25,7 @@ import {
 
 export default function DailyRewardsPage() {
   const queryClient = useQueryClient();
+  const { tosOpen, withTosGate, handleTosAccept, handleTosCancel } = useTosGate();
   const [activeTab, setActiveTab] = useState('claim');
   const [isClaiming, setIsClaiming] = useState(false);
   const [claimResult, setClaimResult] = useState(null);
@@ -108,7 +110,7 @@ export default function DailyRewardsPage() {
   };
 
   // Purchase protection
-  const handlePurchaseProtection = async (level) => {
+  const _doPurchaseProtection = async (level) => {
     try {
       setPurchasingProtection(true);
       setError('');
@@ -125,6 +127,10 @@ export default function DailyRewardsPage() {
     } finally {
       setPurchasingProtection(false);
     }
+  };
+
+  const handlePurchaseProtection = (level) => {
+    withTosGate(() => _doPurchaseProtection(level));
   };
 
   // Format timestamp to readable date
@@ -768,6 +774,7 @@ export default function DailyRewardsPage() {
           </div>
         </div>
       )}
+      <TosModal open={tosOpen} onAccept={handleTosAccept} onCancel={handleTosCancel} />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Check, ExternalLink, FileText } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useSettings } from '@/hooks/useSettings';
 
 export const SESSION_TOS_KEY = 'ov_tos_accepted';
 
@@ -67,8 +68,26 @@ export function useTosGate() {
   };
 }
 
+function resolveLegalUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function TosModal({ open, onAccept, onCancel }) {
+  const { settings } = useSettings();
   const [checked, setChecked] = useState(false);
+
+  const hostName = typeof settings?.name === 'string' && settings.name.trim()
+    ? settings.name.trim()
+    : 'this platform';
+  const legal = settings?.legal && typeof settings.legal === 'object' ? settings.legal : null;
+  const tosUrl = resolveLegalUrl(legal?.tosUrl ?? settings?.tosUrl);
+  const termsOfSaleUrl = resolveLegalUrl(legal?.termsOfSaleUrl ?? settings?.termsOfSaleUrl);
 
   useEffect(() => {
     if (open) setChecked(false);
@@ -80,42 +99,48 @@ export function TosModal({ open, onAccept, onCancel }) {
         <DialogHeader>
           <DialogTitle className="text-base">Accept Terms & Conditions</DialogTitle>
           <DialogDescription className="text-th-muted text-xs mt-1">
-            Required before any purchase on Overnode Hosting
+            Required before any purchase on {hostName}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 py-2">
           <p className="text-sm text-th-muted leading-relaxed">
             Before proceeding with a purchase (credit or coins), you must accept
-            the Terms of Service and Terms of Sale of Overnode Hosting.
+            the Terms of Service and Terms of Sale of {hostName}.
           </p>
 
-          <div className="flex flex-col gap-2">
-            <a
-              href="https://overnode.fr/hosting-cgu.html"
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-between p-3 rounded-lg border border-th-line hover:border-white/20 hover:bg-white/5 transition-all group"
-            >
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-th-muted" />
-                <span className="text-sm font-medium">Terms of Service (ToS)</span>
-              </div>
-              <ExternalLink className="w-3.5 h-3.5 text-th-muted group-hover:text-white transition-colors" />
-            </a>
-            <a
-              href="https://overnode.fr/hosting-cgv.html"
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-between p-3 rounded-lg border border-th-line hover:border-white/20 hover:bg-white/5 transition-all group"
-            >
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-th-muted" />
-                <span className="text-sm font-medium">Terms of Sale</span>
-              </div>
-              <ExternalLink className="w-3.5 h-3.5 text-th-muted group-hover:text-white transition-colors" />
-            </a>
-          </div>
+          {(tosUrl || termsOfSaleUrl) && (
+            <div className="flex flex-col gap-2">
+              {tosUrl && (
+                <a
+                  href={tosUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between p-3 rounded-lg border border-th-line hover:border-white/20 hover:bg-white/5 transition-all group"
+                >
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-th-muted" />
+                    <span className="text-sm font-medium">Terms of Service (ToS)</span>
+                  </div>
+                  <ExternalLink className="w-3.5 h-3.5 text-th-muted group-hover:text-white transition-colors" />
+                </a>
+              )}
+              {termsOfSaleUrl && (
+                <a
+                  href={termsOfSaleUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between p-3 rounded-lg border border-th-line hover:border-white/20 hover:bg-white/5 transition-all group"
+                >
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-th-muted" />
+                    <span className="text-sm font-medium">Terms of Sale</span>
+                  </div>
+                  <ExternalLink className="w-3.5 h-3.5 text-th-muted group-hover:text-white transition-colors" />
+                </a>
+              )}
+            </div>
+          )}
 
           {/* Big easy-click checkbox row — entire row is clickable */}
           <button
