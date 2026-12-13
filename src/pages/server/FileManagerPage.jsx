@@ -136,6 +136,10 @@ const FOLDER_SIZE_CONCURRENCY = 2;
 
 const FileManagerPage = () => {
   const { id } = useParams();
+  return <ServerFileManager key={id} id={id} />;
+};
+
+const ServerFileManager = ({ id }) => {
 
   // Core state
   const [files, setFiles] = useState([]);
@@ -151,7 +155,19 @@ const FileManagerPage = () => {
 
   // Selection state
   const [selectedFile, setSelectedFile] = useState(null);
-  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [directoryContext, setDirectoryContext] = useState(null);
+  const directoryContextRef = useRef(null);
+  const [selection, setSelection] = useState({ context: null, names: [] });
+  const selectedFiles = selection.context === directoryContext ? selection.names : [];
+  const setSelectedFiles = (update) => {
+    if (!directoryContext || directoryContextRef.current !== directoryContext) return;
+    setSelection(previous => ({
+      context: directoryContext,
+      names: typeof update === 'function'
+        ? update(previous.context === directoryContext ? previous.names : [])
+        : update,
+    }));
+  };
 
   // Dialog states
   const [showNewDialog, setShowNewDialog] = useState(false);
@@ -181,6 +197,7 @@ const FileManagerPage = () => {
 
   useEffect(() => {
     return () => {
+      directoryContextRef.current = null;
       if (uploadXhrRef.current) {
         uploadXhrRef.current.abort();
         uploadXhrRef.current = null;
@@ -250,16 +267,30 @@ const FileManagerPage = () => {
   }, [files, folderSizes, joinPaths, currentPath]);
 
   // File operations
-  const fetchFiles = useCallback(async (directory = '/') => {
+  const fetchFiles = useCallback(async (directory = '/', expectedContext) => {
+    if (expectedContext !== undefined && directoryContextRef.current !== expectedContext) return;
+    const normalizedPath = normalizePath(directory);
+    const context = { serverId: id, path: normalizedPath };
+    directoryContextRef.current = context;
+    setDirectoryContext(null);
+    setSelection({ context: null, names: [] });
+    setShowArchiveDialog(false);
+    setFiles([]);
+    setFolderSizes({});
+    setLoadingFolderSizes({});
+    setCurrentPath(normalizedPath);
+    setBreadcrumbs(normalizedPath === '/'
+      ? ['/']
+      : ['/', ...normalizedPath.split('/').filter(Boolean)]);
     setIsLoading(true);
     setError(null);
     try {
-      const normalizedPath = normalizePath(directory);
       const response = await fetch(`/api/server/${id}/files/list?directory=${encodeURIComponent(normalizedPath)}`);
 
       if (!response.ok) throw new Error(`Failed to fetch files: ${response.statusText}`);
 
       const data = await response.json();
+      if (directoryContextRef.current !== context) return;
 
       if (data.object === 'list') {
         // Sort: Folders first, then files. Alphabetical within groups.
@@ -270,22 +301,15 @@ const FileManagerPage = () => {
           return a.is_file ? 1 : -1;
         });
         
-        setFolderSizes({});
-        setLoadingFolderSizes({});
         setFiles(sortedFiles);
-        setCurrentPath(normalizedPath);
-
-        const newBreadcrumbs = normalizedPath === '/'
-          ? ['/']
-          : ['/', ...normalizedPath.split('/').filter(Boolean)];
-        setBreadcrumbs(newBreadcrumbs);
+        setDirectoryContext(context);
       } else {
         throw new Error('Invalid response format');
       }
     } catch (err) {
-      handleError(err, 'Failed to fetch files');
+      if (directoryContextRef.current === context) handleError(err, 'Failed to fetch files');
     } finally {
-      setIsLoading(false);
+      if (directoryContextRef.current === context) setIsLoading(false);
     }
   }, [id, normalizePath, handleError]);
 
@@ -474,7 +498,7 @@ const FileManagerPage = () => {
 
       handleSuccess(`${newItemType === 'folder' ? 'Folder' : 'File'} created successfully`);
       forceFolderSizeRefreshRef.current = true;
-      fetchFiles(normalizedPath);
+      fetchFiles(normalizedPath, directoryContext);
       setShowNewDialog(false);
       setNewItemName('');
       setNewItemType(null);
@@ -504,7 +528,7 @@ const FileManagerPage = () => {
 
       handleSuccess('File renamed successfully');
       forceFolderSizeRefreshRef.current = true;
-      fetchFiles(normalizedPath);
+      fetchFiles(normalizedPath, directoryContext);
       setShowRenameDialog(false);
       setRenameData({ oldName: '', newName: '' });
     } catch (err) {
@@ -512,48 +536,47 @@ const FileManagerPage = () => {
     }
   };
 
-  const handleFileDelete = async (files) => {
+  const handleFileDelete = async (files, context = directoryContext) => {
     const fileList = Array.isArray(files) ? files : [files];
+    if (!context || directoryContextRef.current !== context || fileList.length === 0) return;
 
     try {
-      const normalizedPath = normalizePath(currentPath);
-      const response = await fetch(`/api/server/${id}/files/delete`, {
+      const response = await fetch(`/api/server/${context.serverId}/files/delete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ root: normalizedPath, files: fileList })
+        body: JSON.stringify({ root: context.path, files: fileList })
       });
 
       if (!response.ok) throw new Error(`Failed to delete files: ${response.statusText}`);
+      if (directoryContextRef.current !== context) return;
 
       handleSuccess(fileList.length > 1 ? `${fileList.length} files deleted` : 'File deleted successfully');
       forceFolderSizeRefreshRef.current = true;
-      fetchFiles(normalizedPath);
-      setSelectedFiles([]);
+      fetchFiles(context.path, context);
     } catch (err) {
-      handleError(err, 'Failed to delete file(s)');
+      if (directoryContextRef.current === context) handleError(err, 'Failed to delete file(s)');
     }
   };
 
-  const handleArchive = async (files) => {
+  const handleArchive = async (files, context = directoryContext) => {
     const fileList = Array.isArray(files) ? files : [files];
+    if (!context || directoryContextRef.current !== context || fileList.length === 0) return;
 
     try {
-      const normalizedPath = normalizePath(currentPath);
-      const response = await fetch(`/api/server/${id}/files/compress`, {
+      const response = await fetch(`/api/server/${context.serverId}/files/compress`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ root: normalizedPath, files: fileList })
+        body: JSON.stringify({ root: context.path, files: fileList })
       });
 
       if (!response.ok) throw new Error(`Failed to create archive: ${response.statusText}`);
+      if (directoryContextRef.current !== context) return;
 
       handleSuccess('Files archived successfully');
       forceFolderSizeRefreshRef.current = true;
-      fetchFiles(normalizedPath);
-      setShowArchiveDialog(false);
-      setSelectedFiles([]);
+      fetchFiles(context.path, context);
     } catch (err) {
-      handleError(err, 'Failed to archive files');
+      if (directoryContextRef.current === context) handleError(err, 'Failed to archive files');
     }
   };
 
@@ -570,7 +593,7 @@ const FileManagerPage = () => {
 
       handleSuccess('File unarchived successfully');
       forceFolderSizeRefreshRef.current = true;
-      fetchFiles(normalizedPath);
+      fetchFiles(normalizedPath, directoryContext);
     } catch (err) {
       handleError(err, 'Failed to unarchive file');
     }
@@ -704,7 +727,7 @@ const FileManagerPage = () => {
 
       handleSuccess(`${files.length} file(s) uploaded successfully`);
       forceFolderSizeRefreshRef.current = true;
-      fetchFiles(normalizedPath);
+      fetchFiles(normalizedPath, directoryContext);
       setShowUploadDialog(false);
       setUploadProgress(0);
       setUploadingFiles([]);
@@ -716,7 +739,7 @@ const FileManagerPage = () => {
       setShowUploadDialog(false);
       setUploadingFiles([]);
     }
-  }, [currentPath, normalizePath, id, handleSuccess, fetchFiles, handleError]);
+  }, [currentPath, directoryContext, normalizePath, id, handleSuccess, fetchFiles, handleError]);
 
   // Navigation
   const handleNavigateToPath = useCallback((path) => {
@@ -1318,7 +1341,7 @@ const FileManagerPage = () => {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => handleArchive(selectedFiles)}
+                          onClick={() => handleArchive(selectedFiles, selection.context)}
                           className="h-8 sm:h-8 px-2 sm:px-3"
                         >
                           <Archive className="h-3.5 w-3.5 sm:h-4 sm:w-4 sm:mr-1.5" />
@@ -1333,7 +1356,7 @@ const FileManagerPage = () => {
                       description={`Are you sure you want to delete ${selectedFiles.length} file(s)? This action cannot be undone.`}
                       confirmText="Delete"
                       variant="destructive"
-                      onConfirm={() => handleFileDelete(selectedFiles)}
+                      onConfirm={() => handleFileDelete(selectedFiles, selection.context)}
                       trigger={
                         <Button
                           variant="ghost"
@@ -1546,7 +1569,7 @@ const FileManagerPage = () => {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setShowArchiveDialog(false)}>Cancel</Button>
-              <Button onClick={() => handleArchive(selectedFiles)}>
+              <Button onClick={() => handleArchive(selectedFiles, selection.context)}>
                 <Archive className="mr-2 h-4 w-4" />
                 Create Archive
               </Button>
