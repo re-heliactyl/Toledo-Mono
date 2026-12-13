@@ -9,6 +9,7 @@ import { Banned, SignIn, TwoFactor } from './screens/SignIn';
 import { notificationsKey, useNotifications } from './queries';
 import { resyncPush, setAppBadge } from './push';
 import { NotificationPrompt } from './NotificationPrompt';
+import { sessionQueryKey, useSessionUserId } from '@/lib/sessionCache';
 
 // Lazy-loaded PWA route/page screens (code-split per screen)
 const Home = lazy(() => import('./screens/Home').then((m) => ({ default: m.Home })));
@@ -147,10 +148,11 @@ function SignedIn() {
 
 export function PwaApp() {
   const { settings } = useSettings();
+  const userId = useSessionUserId();
   const { data: session } = useQuery({
-    queryKey: ['pwa', 'session'],
+    queryKey: sessionQueryKey,
     queryFn: fetchSessionStatus,
-    staleTime: 5 * 60_000,
+    staleTime: 0,
   });
 
   useEffect(() => {
@@ -158,11 +160,11 @@ export function PwaApp() {
   }, [settings?.name]);
 
   let content;
-  if (!session) content = <Loading />;
+  if (!session || session === 'signing_out') content = <Loading />;
   else if (session === 'banned') content = <Banned />;
   else if (session === 'two_factor') content = <TwoFactor />;
   else if (session === 'signed_out') content = <SignIn />;
-  else content = <SignedIn />;
+  else content = userId ? <SignedIn key={userId} /> : <Loading />;
 
   return <div className="app">{content}</div>;
 }

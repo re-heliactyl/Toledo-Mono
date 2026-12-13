@@ -1,5 +1,6 @@
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { clearTosAcceptance } from '@/components/TosModal';
+import { logoutSession } from '@/lib/sessionCache';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -347,8 +348,8 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
   function handleLogout() {
     try {
-      axios.post('/api/user/logout')
-        .then(() => {
+      logoutSession(() => axios.post('/api/user/logout'))
+        .finally(() => {
           clearTosAcceptance();
           resetThemeSession();
           navigate('/auth');

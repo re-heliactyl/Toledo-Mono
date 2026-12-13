@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, RefreshCw, Info } from 'lucide-react';
 import { useSettings } from './hooks/useSettings';
 import { resyncPush } from './lib/push';
+import { assertSessionCurrent, bindSessionUser, clearPrivateSession, getSessionSignal, isSigningOut as isSessionSigningOut, useIsSigningOut, useSessionUserId } from './lib/sessionCache';
 import {
   Card,
   CardContent,
@@ -264,18 +265,25 @@ const ProtectedRoute = ({ children }) => {
   const [isChecking, setIsChecking] = useState(true);
   const [requires2FA, setRequires2FA] = useState(false);
   const navigate = useNavigate();
+  const sessionUserId = useSessionUserId();
+  const isSigningOut = useIsSigningOut();
 
   useEffect(() => {
     const checkAuth = async () => {
+      if (isSessionSigningOut()) return;
+      const signal = getSessionSignal();
       try {
         const response = await fetch('/api/v5/state', {
           credentials: 'include',
+          signal,
         });
+        assertSessionCurrent(signal);
 
         if (!response.ok) {
           if (response.status === 403) {
             const errorData = await response.json().catch(() => null);
             if (errorData?.code === 'USER_BANNED') {
+              clearPrivateSession('banned');
               navigate('/banned', { replace: true });
               return;
             }
@@ -284,12 +292,15 @@ const ProtectedRoute = ({ children }) => {
         }
 
         const data = await response.json();
+        assertSessionCurrent(signal);
         if (data.banned) {
+          clearPrivateSession('banned');
           navigate('/banned', { replace: true });
           return;
         }
 
         if (data.twoFactorPending) {
+          clearPrivateSession('two_factor');
           setRequires2FA(true);
           navigate('/auth/2fa', {
             state: {
@@ -299,14 +310,21 @@ const ProtectedRoute = ({ children }) => {
           return;
         }
 
+        if (data.authenticated === false || !bindSessionUser(data.user?.id)) {
+          throw new Error('Unauthorized');
+        }
         setIsChecking(false);
       } catch (error) {
+        if (signal.aborted) return;
+        clearPrivateSession();
         console.error('Auth check failed:', error);
         window.location.href = '/auth';
       }
     };
 
     checkAuth();
+    window.addEventListener('focus', checkAuth);
+    return () => window.removeEventListener('focus', checkAuth);
   }, []);
 
   if (isChecking) {
@@ -321,7 +339,10 @@ const ProtectedRoute = ({ children }) => {
     return null; // Will redirect to 2FA page
   }
 
-  return children;
+  if (isSigningOut) return <PageFallback />;
+  if (!sessionUserId) return <Navigate to="/auth" replace />;
+
+  return <React.Fragment key={sessionUserId}>{children}</React.Fragment>;
 };
 
 export default function App() {

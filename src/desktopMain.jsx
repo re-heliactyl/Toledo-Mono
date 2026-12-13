@@ -16,6 +16,7 @@ import { SettingsProvider } from './hooks/useSettings'
 import { ThemeProvider } from './hooks/useTheme'
 import { SeasonalProvider } from './hooks/useSeasonal'
 import { isUserBannedError, redirectToBannedPage } from './lib/api'
+import { initializeSessionCache } from './lib/sessionCache'
 import './index.css'
 
 const queryClient = new QueryClient({
@@ -27,6 +28,7 @@ const queryClient = new QueryClient({
     },
   },
 })
+initializeSessionCache(queryClient)
 
 axios.interceptors.response.use(
   (response) => response,

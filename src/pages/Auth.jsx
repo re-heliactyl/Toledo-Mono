@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Fingerprint, AlertCircle, RefreshCw } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
+import { clearPrivateSession } from '@/lib/sessionCache';
 
 // Discord icon component
 const DiscordIcon = ({ className }) => (
@@ -59,6 +60,7 @@ const AuthPage = () => {
 
   // Check if already logged in and if browser supports WebAuthn
   useEffect(() => {
+    clearPrivateSession();
     // Check if passkeys are supported
     const checkPasskeySupport = async () => {
       try {
@@ -155,6 +157,7 @@ const AuthPage = () => {
 
   const handleDiscordLogin = () => {
     setIsLoading(true);
+    clearPrivateSession();
     try {
       window.location.href = '/auth/discord/login';
     } catch (err) {
@@ -200,6 +203,7 @@ const AuthPage = () => {
     try {
       setIsPasskeyLoading(true);
       setErrorMessage("");
+      clearPrivateSession();
 
       // 1. Get authentication options from server
       const optionsResponse = await fetch('/auth/passkey/options');

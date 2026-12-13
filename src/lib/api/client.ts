@@ -1,6 +1,7 @@
 import createClient, { type Middleware } from 'openapi-fetch';
 import createQueryClient from 'openapi-react-query';
 import type { paths, components, operations } from './schema';
+import { assertSessionCurrent, getSessionSignal, handleSessionResponse, isLogoutRequest } from '../sessionCache';
 
 export type { paths, components, operations };
 
@@ -82,9 +83,20 @@ export class ApiClientError extends Error {
 }
 
 const responseMethodMap = new WeakMap<Response, string>();
+const requestSessionSignals = new WeakMap<Request, AbortSignal>();
 
 const banRedirectMiddleware: Middleware = {
+  onRequest({ request }) {
+    if (isLogoutRequest(request.url)) return request;
+    const signal = getSessionSignal();
+    const scopedRequest = new Request(request, { signal: AbortSignal.any([request.signal, signal]) });
+    requestSessionSignals.set(scopedRequest, signal);
+    return scopedRequest;
+  },
   async onResponse({ request, response }) {
+    const signal = requestSessionSignals.get(request);
+    if (signal) assertSessionCurrent(signal);
+    handleSessionResponse(response.status);
     responseMethodMap.set(response, request.method.toUpperCase());
 
     if (response.status === 403) {

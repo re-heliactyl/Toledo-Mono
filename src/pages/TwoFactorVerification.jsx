@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Shield, AlertCircle, RefreshCw } from 'lucide-react';
+import { clearPrivateSession } from '@/lib/sessionCache';
 
 const TwoFactorVerification = () => {
   const [verificationCode, setVerificationCode] = useState('');
@@ -11,6 +12,7 @@ const TwoFactorVerification = () => {
   const location = useLocation();
 
   useEffect(() => {
+    clearPrivateSession('two_factor');
     const timer = setInterval(() => {
       setCountdown(prev => {
         if (prev <= 1) {
@@ -66,6 +68,7 @@ const TwoFactorVerification = () => {
   };
 
   const handleCancel = () => {
+    clearPrivateSession();
     // Sign out and redirect to login page
     fetch('/auth/logout', { method: 'POST' })
       .finally(() => {

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Bell, ChevronRight, LifeBuoy, LogOut } from 'lucide-react';
 import { signOut } from '../data';
@@ -9,14 +8,11 @@ import { ConfirmSheet } from '../nav/Sheet';
 import { Section, SkeletonPanel } from '../ui';
 
 export function Account() {
-  const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const { data } = useDashboard();
 
   const leave = async () => {
     await signOut();
-    queryClient.clear();
-    await queryClient.invalidateQueries({ queryKey: ['pwa', 'session'] });
   };
 
   return (

@@ -1,5 +1,16 @@
 import { apiClient, unwrapApiResponse } from '@/lib/api';
 import { disablePush, setAppBadge } from './push';
+import {
+  assertSessionCurrent,
+  bindSessionUser,
+  clearDashboardCache,
+  clearPrivateSession,
+  dashboardCacheKey,
+  getSessionSignal,
+  getSessionUserId,
+  isSigningOut,
+  logoutSession,
+} from '@/lib/sessionCache';
 
 /* ───────────── Narrowing helpers ───────────── */
 
@@ -24,7 +35,7 @@ export function asRecordList(value: unknown): unknown[] {
 
 /* ───────────── Types ───────────── */
 
-export type SessionStatus = 'authenticated' | 'two_factor' | 'signed_out' | 'banned';
+export type SessionStatus = 'authenticated' | 'two_factor' | 'signed_out' | 'signing_out' | 'banned';
 
 export interface ServerSummary {
   /** Identifier used by the server API routes. */
@@ -114,47 +125,57 @@ function quota(limits: UnknownRecord, current: UnknownRecord, key: string): Quot
 /* ───────────── Requests ───────────── */
 
 export async function fetchSessionStatus(): Promise<SessionStatus> {
+  if (isSigningOut()) return 'signing_out';
   const result = await apiClient.GET('/api/v5/state');
   if (result.response.status === 403) {
     const body = asRecord(result.error);
-    return body.code === 'USER_BANNED' ? 'banned' : 'signed_out';
+    const status = body.code === 'USER_BANNED' ? 'banned' : 'signed_out';
+    clearPrivateSession(status);
+    return status;
   }
-  if (!result.response.ok) return 'signed_out';
+  if (!result.response.ok) {
+    clearPrivateSession();
+    return 'signed_out';
+  }
 
   const data = asRecord(result.data);
-  if (data.banned === true) return 'banned';
-  if (data.twoFactorPending === true) return 'two_factor';
-  return data.authenticated === false ? 'signed_out' : 'authenticated';
+  if (data.banned === true || data.twoFactorPending === true || data.authenticated === false) {
+    const status = data.banned === true ? 'banned' : data.twoFactorPending === true ? 'two_factor' : 'signed_out';
+    clearPrivateSession(status);
+    return status;
+  }
+  return bindSessionUser(asRecord(data.user).id) ? 'authenticated' : 'signed_out';
 }
 
-const DASHBOARD_CACHE_KEY = 'pwa_dashboard_cache';
-
-/** Last dashboard seen on this device, so the app opens instantly while it refreshes. */
-export function readCachedDashboard(): Dashboard | undefined {
+export function readCachedDashboard(identity: string | null): Dashboard | undefined {
+  if (!identity || identity !== getSessionUserId()) return undefined;
   try {
-    const raw = localStorage.getItem(DASHBOARD_CACHE_KEY);
-    return raw ? (JSON.parse(raw) as Dashboard) : undefined;
+    const raw = localStorage.getItem(dashboardCacheKey);
+    const cached = raw ? asRecord(JSON.parse(raw)) : null;
+    if (cached?.userId === identity) return cached as unknown as Dashboard;
+    clearDashboardCache();
+    return undefined;
   } catch {
     return undefined;
   }
 }
 
-export function clearCachedDashboard(): void {
-  try {
-    localStorage.removeItem(DASHBOARD_CACHE_KEY);
-  } catch {
-    // Storage unavailable.
-  }
-}
-
 export async function fetchDashboard(): Promise<Dashboard> {
+  const identity = getSessionUserId();
+  const signal = getSessionSignal();
+  if (!identity) throw new Error('Sign in to load the dashboard');
   const [initData, resources] = await Promise.all([
-    apiClient.GET('/api/v5/init').then((r) => unwrapApiResponse(r, 'Failed to load dashboard')),
-    apiClient.GET('/api/v5/resources').then((r) => unwrapApiResponse(r)),
+    apiClient.GET('/api/v5/init', { signal }).then((r) => unwrapApiResponse(r, 'Failed to load dashboard')),
+    apiClient.GET('/api/v5/resources', { signal }).then((r) => unwrapApiResponse(r)),
   ]);
+  assertSessionCurrent(signal);
 
   const init = asRecord(initData);
   const user = asRecord(init.user);
+  if (asString(user.id) !== identity || identity !== getSessionUserId()) {
+    clearPrivateSession();
+    throw new Error('Session changed. Sign in again.');
+  }
   const res = asRecord(resources);
   const limits = asRecord(res.limits);
   const current = asRecord(res.current);
@@ -180,7 +201,7 @@ export async function fetchDashboard(): Promise<Dashboard> {
     servers: [...owned, ...shared],
   };
   try {
-    localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify(dashboard));
+    localStorage.setItem(dashboardCacheKey, JSON.stringify(dashboard));
   } catch {
     // Storage full or unavailable: the cache is only an optimisation.
   }
@@ -243,11 +264,11 @@ export async function markNotificationsRead(): Promise<void> {
 }
 
 export async function signOut(): Promise<void> {
-  clearCachedDashboard();
-  // The next account on this device must not receive this one's notifications.
-  await disablePush().catch(() => undefined);
-  setAppBadge(0);
-  await apiClient.POST('/api/user/logout').catch(() => undefined);
+  await logoutSession(async () => {
+    await disablePush().catch(() => undefined);
+    setAppBadge(0);
+    await apiClient.POST('/api/user/logout').catch(() => undefined);
+  });
 }
 
 /* ───────────── Formatting ───────────── */

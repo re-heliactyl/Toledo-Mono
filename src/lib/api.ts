@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { configureSessionAxios } from './sessionCache';
 import {
   resolveErrorDetails,
   type ErrorContext,
@@ -35,6 +36,7 @@ export const api = axios.create({
   baseURL: '/api',
   withCredentials: true,
 });
+configureSessionAxios(api);
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;

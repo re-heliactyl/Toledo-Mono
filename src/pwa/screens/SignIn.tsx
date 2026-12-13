@@ -4,6 +4,7 @@ import { Fingerprint, LoaderCircle } from 'lucide-react';
 import { useSettings } from '@/hooks/useSettings';
 import { signOut } from '../data';
 import { base64UrlToBytes } from '../encoding';
+import { clearPrivateSession } from '@/lib/sessionCache';
 
 function Brand() {
   const { settings } = useSettings();
@@ -98,12 +99,14 @@ export function SignIn() {
 
   const discord = () => {
     setPending('discord');
+    clearPrivateSession();
     window.location.href = '/auth/discord/login';
   };
 
   const passkey = async () => {
     setPending('passkey');
     setError(null);
+    clearPrivateSession();
     try {
       await signInWithPasskey();
       await queryClient.invalidateQueries({ queryKey: ['pwa', 'session'] });
@@ -169,7 +172,6 @@ export function TwoFactor() {
 
   const cancel = async () => {
     await signOut();
-    await queryClient.invalidateQueries({ queryKey: ['pwa', 'session'] });
   };
 
   return (

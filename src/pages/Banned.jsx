@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 import { useSettings } from '../hooks/useSettings';
+import { clearPrivateSession } from '@/lib/sessionCache';
 
 function formatBanDate(value) {
   if (!value) {
@@ -109,6 +110,7 @@ export default function BannedPage() {
   const handleLogout = async () => {
     try {
       setIsLoggingOut(true);
+      clearPrivateSession();
       await axios.post('/api/user/logout');
     } catch (error) {
       console.error('Failed to logout from banned page:', error);
