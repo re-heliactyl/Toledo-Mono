@@ -1,17 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
-import axios from 'axios';
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
-import { Trash2, Plus, RefreshCw, Download, RotateCcw } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { useToast } from '@/hooks/use-toast';
 import { formatBytes, formatDate } from '@/lib/format';
-import { getApiErrorMessage, showApiErrorToast } from '@/lib/api';
+import { apiClient, unwrapApiResponse, getApiErrorMessage, showApiErrorToast } from '@/lib/api';
 
 const BackupsPage = () => {
   const { id } = useParams();
@@ -37,12 +27,14 @@ const BackupsPage = () => {
       setLoading(true);
     }
     try {
-      const response = await axios.get(`/api/server/${id}/backups`);
-      const list = Array.isArray(response.data?.data) ? response.data.data : [];
+      const data = unwrapApiResponse(await apiClient.GET('/api/server/{id}/backups', {
+        params: { path: { id } },
+      }));
+      const list = Array.isArray(data?.data) ? data.data : [];
       setBackups(list);
-      setBackupCount(response.data?.meta?.backup_count ?? list.length);
-      if (typeof response.data?.meta?.backup_limit === 'number') {
-        setBackupLimit(response.data.meta.backup_limit);
+      setBackupCount(data?.meta?.backup_count ?? list.length);
+      if (typeof data?.meta?.backup_limit === 'number') {
+        setBackupLimit(data.meta.backup_limit);
       }
       setLoading(false);
     } catch (err) {
@@ -56,7 +48,10 @@ const BackupsPage = () => {
     setCreateLoading(true);
     try {
       const payload = newBackupName.trim() ? { name: newBackupName.trim() } : {};
-      await axios.post(`/api/server/${id}/backups`, payload);
+      unwrapApiResponse(await apiClient.POST('/api/server/{id}/backups', {
+        params: { path: { id } },
+        body: payload,
+      }));
       await fetchBackups({ silent: true });
       setNewBackupName('');
       setIsCreateModalOpen(false);
@@ -75,7 +70,9 @@ const BackupsPage = () => {
   const handleDeleteBackup = async (backup) => {
     const backupKey = getBackupKey(backup);
     try {
-      await axios.delete(`/api/server/${id}/backups/${backupKey}`);
+      unwrapApiResponse(await apiClient.DELETE('/api/server/{id}/backups/{backupId}', {
+        params: { path: { id, backupId: backupKey } },
+      }));
       await fetchBackups({ silent: true });
       toast({
         title: "Success",
@@ -90,8 +87,10 @@ const BackupsPage = () => {
   const handleDownloadBackup = async (backup) => {
     const backupKey = getBackupKey(backup);
     try {
-      const response = await axios.get(`/api/server/${id}/backups/${backupKey}/download`);
-      window.open(response.data.attributes.url, '_blank');
+      const data = unwrapApiResponse(await apiClient.GET('/api/server/{id}/backups/{backupId}/download', {
+        params: { path: { id, backupId: backupKey } },
+      }));
+      window.open(data.attributes.url, '_blank');
     } catch (err) {
       showApiErrorToast(toast, err, 'Failed to generate backup download link.');
       console.error('Failed to generate download link:', err);
@@ -101,7 +100,9 @@ const BackupsPage = () => {
   const handleRestoreBackup = async (backup) => {
     const backupKey = getBackupKey(backup);
     try {
-      await axios.post(`/api/server/${id}/backups/${backupKey}/restore`);
+      unwrapApiResponse(await apiClient.POST('/api/server/{id}/backups/{backupId}/restore', {
+        params: { path: { id, backupId: backupKey } },
+      }));
       toast({
         title: "Restore Started",
         description: `Restoring backup "${backup.attributes.name || backupKey}". Your server may restart during restore.`,

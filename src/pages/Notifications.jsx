@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from '@/lib/queryKeys';
-import axios from "axios";
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import {
   Bell,
   CheckCheck,
@@ -88,16 +88,15 @@ export default function Notifications() {
 
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["notifications", page, unreadOnly],
-    queryFn: async () => {
-      const response = await axios.get("/api/v5/notifications", {
-        params: {
+    queryFn: async () => unwrapApiResponse(await apiClient.GET("/api/v5/notifications", {
+      params: {
+        query: {
           page,
           limit,
           unreadOnly: unreadOnly ? "true" : "false"
         }
-      });
-      return response.data;
-    },
+      }
+    })),
     placeholderData: keepPreviousData
   });
 
@@ -116,14 +115,14 @@ export default function Notifications() {
 
     try {
       setIsMarkingAll(true);
-      const res = await axios.post("/api/v5/notifications/read-all");
+      const data = unwrapApiResponse(await apiClient.POST("/api/v5/notifications/read-all"));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.user.notificationsList }),
         queryClient.invalidateQueries({ queryKey: queryKeys.user.unread })
       ]);
       toast({
         title: "All notifications read",
-        description: `Marked ${res.data?.updatedCount || 0} notifications as read.`
+        description: `Marked ${data?.updatedCount || 0} notifications as read.`
       });
     } catch (error) {
       toast({
@@ -140,7 +139,9 @@ export default function Notifications() {
     if (e) e.stopPropagation();
     try {
       setActionInProgressId(id);
-      await axios.post(`/api/v5/notifications/${id}/read`);
+      unwrapApiResponse(await apiClient.POST("/api/v5/notifications/{id}/read", {
+        params: { path: { id } }
+      }));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.user.notificationsList }),
         queryClient.invalidateQueries({ queryKey: queryKeys.user.unread })
@@ -163,7 +164,9 @@ export default function Notifications() {
   const handleDelete = async (id) => {
     try {
       setActionInProgressId(id);
-      await axios.delete(`/api/v5/notifications/${id}`);
+      unwrapApiResponse(await apiClient.DELETE("/api/v5/notifications/{id}", {
+        params: { path: { id } }
+      }));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.user.notificationsList }),
         queryClient.invalidateQueries({ queryKey: queryKeys.user.unread })
@@ -185,8 +188,9 @@ export default function Notifications() {
 
   const handleItemClick = (item) => {
     if (!item.read) {
-      axios
-        .post(`/api/v5/notifications/${item.id}/read`)
+      apiClient
+        .POST("/api/v5/notifications/{id}/read", { params: { path: { id: item.id } } })
+        .then((res) => unwrapApiResponse(res))
         .then(() => {
           queryClient.invalidateQueries({ queryKey: ["notifications"] });
           queryClient.invalidateQueries({ queryKey: queryKeys.user.unread });

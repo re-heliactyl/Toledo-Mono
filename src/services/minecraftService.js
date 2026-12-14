@@ -1,16 +1,13 @@
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 
 // Function to get Minecraft server status
 export const fetchServerStatus = async (serverAddress) => {
   try {
-    // Using a custom User-Agent as required by the API
-    const response = await axios.get(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-      headers: {
-        'User-Agent': 'Heliactyl-Admin-Panel/1.0'
-      }
-    });
-
-    return response.data;
+    const response = await fetch(`https://api.mcsrvstat.us/3/${encodeURIComponent(serverAddress)}`);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    return await response.json();
   } catch (error) {
     console.error('Error fetching Minecraft server status:', error);
     return {
@@ -31,7 +28,10 @@ export const getPlayerHeadUrl = (uuid) => {
 // Execute server command
 export const executeServerCommand = async (serverId, command) => {
   try {
-    await axios.post(`/api/server/${serverId}/command`, { command });
+    unwrapApiResponse(await apiClient.POST('/api/server/{id}/command', {
+      params: { path: { id: serverId } },
+      body: { command },
+    }));
     return true;
   } catch (error) {
     console.error('Error executing server command:', error);

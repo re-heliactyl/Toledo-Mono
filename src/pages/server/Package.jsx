@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
 import { Check, Cpu, HardDrive, Info, MemoryStick, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -26,7 +26,9 @@ export default function ServerPackagePage() {
     queryKey: ['server', id],
     queryFn: async () => {
       try {
-        const { data } = await axios.get(`/api/v5/server/${id}`);
+        const data = unwrapApiResponse(await apiClient.GET('/api/v5/server/{id}', {
+          params: { path: { id } },
+        }));
         return data?.attributes;
       } catch (error) {
         console.error('Failed to fetch server:', error);
@@ -38,10 +40,7 @@ export default function ServerPackagePage() {
   // Get user resources
   const { data: resources, isLoading: resourcesLoading } = useQuery({
     queryKey: ['resources'],
-    queryFn: async () => {
-      const { data } = await axios.get('/api/v5/resources');
-      return data;
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/v5/resources'))
   });
 
   // Set initial values from server limits
@@ -85,11 +84,14 @@ export default function ServerPackagePage() {
       }
 
       // Use identifier instead of id
-      await axios.patch(`/api/v5/servers/${serverIdentifier}`, {
-        ram: parseInt(ram),
-        disk: parseInt(disk),
-        cpu: parseInt(cpu)
-      });
+      unwrapApiResponse(await apiClient.PATCH('/api/v5/servers/{idOrIdentifier}', {
+        params: { path: { idOrIdentifier: serverIdentifier } },
+        body: {
+          ram: parseInt(ram),
+          disk: parseInt(disk),
+          cpu: parseInt(cpu)
+        }
+      }));
 
       toast({
         title: "Success",
@@ -102,7 +104,7 @@ export default function ServerPackagePage() {
       toast({
         variant: "destructive",
         title: "Error",
-        description: err.response?.data?.error || err.message,
+        description: getApiErrorMessage(err, err.message),
       });
     } finally {
       setIsUpdating(false);

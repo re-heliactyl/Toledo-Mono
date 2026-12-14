@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { AlertTriangle, Home, LogOut, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -6,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useSettings } from '../hooks/useSettings';
 import { clearPrivateSession } from '@/lib/sessionCache';
-import { apiClient } from '@/lib/api/client';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 
 function formatBanDate(value) {
   if (!value) {
@@ -109,7 +108,7 @@ export default function BannedPage() {
     try {
       setIsLoggingOut(true);
       clearPrivateSession();
-      await axios.post('/api/user/logout');
+      unwrapApiResponse(await apiClient.POST('/api/user/logout'));
     } catch (error) {
       console.error('Failed to logout from banned page:', error);
     } finally {

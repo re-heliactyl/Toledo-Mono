@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -28,8 +28,10 @@ const AllocationsPage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/server/${id}/allocations`);
-      setAllocations(response.data);
+      const data = unwrapApiResponse(await apiClient.GET('/api/server/{id}/allocations', {
+        params: { path: { id } },
+      }));
+      setAllocations(data ?? []);
     } catch (err) {
       setError('Failed to fetch allocations. Please try again later.');
       console.error(err);
@@ -67,11 +69,14 @@ const AllocationsPage = () => {
   const handleAddAllocation = async () => {
     setCreateLoading(true);
     try {
-      const response = await axios.post(`/api/server/${id}/allocations`, {});
-      setAllocations([...allocations, response.data]);
+      const data = unwrapApiResponse(await apiClient.POST('/api/server/{id}/allocations', {
+        params: { path: { id } },
+        body: {},
+      }));
+      setAllocations([...allocations, data]);
       toast({ title: "Success", description: "Allocation created successfully." });
     } catch (err) {
-      const errorDetail = err.response?.data?.details?.errors?.[0]?.detail;
+      const errorDetail = err?.data?.details?.errors?.[0]?.detail;
       toast({ 
         variant: "destructive", 
         title: "Error", 
@@ -85,11 +90,13 @@ const AllocationsPage = () => {
   const handleDeleteAllocation = async (allocation) => {
     setDeleteLoading(true);
     try {
-      await axios.delete(`/api/server/${id}/allocations/${allocation.id}`);
+      unwrapApiResponse(await apiClient.DELETE('/api/server/{id}/allocations/{allocationId}', {
+        params: { path: { id, allocationId: allocation.id } },
+      }));
       setAllocations(allocations.filter(a => a.id !== allocation.id));
       toast({ title: "Success", description: "Allocation deleted successfully." });
     } catch (err) {
-      const errorDetail = err.response?.data?.details?.errors?.[0]?.detail;
+      const errorDetail = err?.data?.details?.errors?.[0]?.detail;
       toast({ 
         variant: "destructive", 
         title: "Error", 
@@ -103,7 +110,9 @@ const AllocationsPage = () => {
   const handleSetPrimary = async (allocation) => {
     setPrimaryLoading(true);
     try {
-      await axios.post(`/api/server/${id}/allocations/${allocation.id}/set-primary`);
+      unwrapApiResponse(await apiClient.POST('/api/server/{id}/allocations/{allocationId}/set-primary', {
+        params: { path: { id, allocationId: allocation.id } },
+      }));
       setAllocations(allocations.map(a => ({
         ...a,
         is_primary: a.id === allocation.id

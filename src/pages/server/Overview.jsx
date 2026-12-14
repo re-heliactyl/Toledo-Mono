@@ -21,7 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import { parseSkyportStats } from '@/lib/skyportStats';
-import axios from "axios";
+import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
 import {
   AlertTriangle,
   Check,
@@ -326,18 +326,14 @@ export default function ConsolePage() {
 
   const { data: userData } = useQuery({
     queryKey: queryKeys.user.root,
-    queryFn: async () => {
-      const { data } = await axios.get('/api/remote/user');
-      return data;
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/remote/user'))
   });
 
   const { data: serverData, error: serverError, isLoading: isLoadingServer } = useQuery({
     queryKey: queryKeys.servers.detail(id),
-    queryFn: async () => {
-      const { data } = await axios.get(`/api/v5/server/${id}`);
-      return data;
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/v5/server/{id}', {
+      params: { path: { id } },
+    }))
   });
 
   const server = serverData?.attributes ?? null;
@@ -346,16 +342,13 @@ export default function ConsolePage() {
   const { data: renewalStatus, error: renewalError, isLoading: isRenewalLoading } = useQuery({
     queryKey: queryKeys.servers.renewal(id),
     queryFn: async () => {
-      try {
-        const { data } = await axios.get(`/api/server/${id}/renewal/status`);
-        return data;
-      } catch (error) {
-        if (error?.response?.status === 404) {
-          return null;
-        }
-
-        throw error;
+      const result = await apiClient.GET('/api/server/{id}/renewal/status', {
+        params: { path: { id } },
+      });
+      if (result.response.status === 404) {
+        return null;
       }
+      return unwrapApiResponse(result);
     },
     refetchInterval: 30000,
     retry: 1,
@@ -363,10 +356,9 @@ export default function ConsolePage() {
   });
 
   const renewServer = useMutation({
-    mutationFn: async () => {
-      const { data } = await axios.post(`/api/server/${id}/renewal/renew`);
-      return data;
-    },
+    mutationFn: async () => unwrapApiResponse(await apiClient.POST('/api/server/{id}/renewal/renew', {
+      params: { path: { id } },
+    })),
     onSuccess: async (data) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.servers.renewal(id) });
       toast({
@@ -432,13 +424,12 @@ export default function ConsolePage() {
   const writeFile = async (path, content) => {
     try {
       const cleanPath = String(path || '').replace(/\/+/g, '/').replace(/\/+$/, '');
-      const response = await fetch(`/api/server/${id}/files/write?file=${encodeURIComponent(cleanPath)}`, {
-        method: 'POST',
+      unwrapApiResponse(await apiClient.POST('/api/server/{id}/files/write', {
+        params: { path: { id }, query: { file: cleanPath } },
+        body: content,
         headers: { 'Content-Type': 'text/plain' },
-        body: content
-      });
-
-      if (!response.ok) throw new Error(`Failed to write file: ${response.statusText}`);
+        bodySerializer: (body) => body,
+      }));
       return true;
     } catch (error) {
       toast({ title: "Error", description: `Failed to write to ${path}: ${error.message}`, variant: "destructive" });
@@ -456,7 +447,9 @@ export default function ConsolePage() {
 
   const refreshToken = useCallback(async () => {
     try {
-      const { data } = await axios.get(`/api/server/${id}/websocket`);
+      const data = unwrapApiResponse(await apiClient.GET('/api/server/{id}/websocket', {
+        params: { path: { id } },
+      }));
       socketRef.current?.send(JSON.stringify({
         event: "auth",
         args: [data.data.token]
@@ -733,7 +726,9 @@ export default function ConsolePage() {
         setConnectionError(null);
         setIsConnecting(true);
 
-        const { data } = await axios.get(`/api/server/${id}/websocket`);
+        const data = unwrapApiResponse(await apiClient.GET('/api/server/{id}/websocket', {
+          params: { path: { id } },
+        }));
 
         if (!mounted.current || intentionalCloseRef.current) {
           connectionInFlightRef.current = false;
@@ -871,11 +866,14 @@ export default function ConsolePage() {
 
   const sendPowerAction = async (action) => {
     try {
-      await axios.post(`/api/server/${id}/power`, { signal: action });
+      unwrapApiResponse(await apiClient.POST('/api/server/{id}/power', {
+        params: { path: { id } },
+        body: { signal: action },
+      }));
     } catch (error) {
       toast({
         title: 'Action failed',
-        description: error?.response?.data?.error || 'Failed to update server power state.',
+        description: getApiErrorMessage(error, 'Failed to update server power state.'),
         variant: 'destructive'
       });
     }
@@ -886,14 +884,17 @@ export default function ConsolePage() {
     if (!command.trim()) return;
 
     try {
-      await axios.post(`/api/server/${id}/command`, { command });
+      unwrapApiResponse(await apiClient.POST('/api/server/{id}/command', {
+        params: { path: { id } },
+        body: { command },
+      }));
       setCommandHistory(prev => [command, ...prev.slice(0, 99)]);
       setCommand("");
       setHistoryIndex(-1);
     } catch (error) {
       toast({
         title: 'Command failed',
-        description: error?.response?.data?.error || 'Failed to send command to the server.',
+        description: getApiErrorMessage(error, 'Failed to send command to the server.'),
         variant: 'destructive'
       });
     }

@@ -1,19 +1,59 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState, type ButtonHTMLAttributes, type ComponentType, type HTMLAttributes, type ReactNode } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, RefreshCw, Info } from 'lucide-react';
 import { useSettings } from './hooks/useSettings';
 import { resyncPush } from './lib/push';
-import { assertSessionCurrent, bindSessionUser, clearPrivateSession, getSessionSignal, isSigningOut as isSessionSigningOut, useIsSigningOut, useSessionUserId } from './lib/sessionCache';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+  assertSessionCurrent,
+  bindSessionUser,
+  clearPrivateSession,
+  getSessionSignal,
+  isSigningOut as isSessionSigningOut,
+  useIsSigningOut,
+  useSessionUserId,
+} from './lib/sessionCache';
+import {
+  Card as RawCard,
+  CardContent as RawCardContent,
+  CardDescription as RawCardDescription,
+  CardHeader as RawCardHeader,
+  CardTitle as RawCardTitle,
 } from "@/components/ui/card";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Button } from "@/components/ui/button";
+import {
+  Accordion as RawAccordion,
+  AccordionContent as RawAccordionContent,
+  AccordionItem as RawAccordionItem,
+  AccordionTrigger as RawAccordionTrigger,
+} from "@/components/ui/accordion";
+import { Button as RawButton } from "@/components/ui/button";
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
+  size?: 'default' | 'sm' | 'lg' | 'icon';
+  asChild?: boolean;
+}
+
+interface AccordionProps extends HTMLAttributes<HTMLDivElement> {
+  type?: 'single' | 'multiple';
+  collapsible?: boolean;
+}
+
+interface AccordionItemProps extends HTMLAttributes<HTMLDivElement> {
+  value: string;
+}
+
+const Card = RawCard as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
+const CardContent = RawCardContent as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
+const CardDescription = RawCardDescription as unknown as ComponentType<HTMLAttributes<HTMLParagraphElement>>;
+const CardHeader = RawCardHeader as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
+const CardTitle = RawCardTitle as unknown as ComponentType<HTMLAttributes<HTMLHeadingElement>>;
+const Accordion = RawAccordion as unknown as ComponentType<AccordionProps>;
+const AccordionContent = RawAccordionContent as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
+const AccordionItem = RawAccordionItem as unknown as ComponentType<AccordionItemProps>;
+const AccordionTrigger = RawAccordionTrigger as unknown as ComponentType<HTMLAttributes<HTMLButtonElement>>;
+const Button = RawButton as unknown as ComponentType<ButtonProps>;
 
 // MainLayout stays eager — it's the app shell rendered on every protected route
 import MainLayout from '@/components/layouts/MainLayout';
@@ -72,8 +112,21 @@ const PageFallback = () => (
   </div>
 );
 
-class ErrorBoundary extends React.Component {
-  constructor(props) {
+interface ErrorBoundaryProps {
+  siteName?: string;
+  children: ReactNode;
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+  error: Error | null;
+  countdown: number;
+}
+
+class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  private countdownInterval: ReturnType<typeof setInterval> | null = null;
+
+  constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = {
       hasError: false,
@@ -82,47 +135,53 @@ class ErrorBoundary extends React.Component {
     };
   }
 
-  static getDerivedStateFromError(error) {
+  static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
     return {
       hasError: true,
       error: error
     };
   }
 
-  componentDidCatch(error, errorInfo) {
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
     console.error('Error caught by boundary:', error, errorInfo);
   }
 
-  componentDidUpdate(prevProps, prevState) {
+  componentDidUpdate(_prevProps: ErrorBoundaryProps, prevState: ErrorBoundaryState): void {
     if (this.state.hasError && !prevState.hasError) {
       this.startCountdown();
     }
   }
 
-  startCountdown = () => {
+  startCountdown = (): void => {
+    if (this.countdownInterval !== null) {
+      clearInterval(this.countdownInterval);
+    }
     this.countdownInterval = setInterval(() => {
       this.setState(state => ({
         countdown: state.countdown - 1
       }), () => {
         if (this.state.countdown === 0) {
-          clearInterval(this.countdownInterval);
+          if (this.countdownInterval !== null) {
+            clearInterval(this.countdownInterval);
+            this.countdownInterval = null;
+          }
           window.location.reload();
         }
       });
     }, 1000);
-  }
+  };
 
-  componentWillUnmount() {
-    if (this.countdownInterval) {
+  componentWillUnmount(): void {
+    if (this.countdownInterval !== null) {
       clearInterval(this.countdownInterval);
     }
   }
 
-  handleRefreshNow = () => {
+  handleRefreshNow = (): void => {
     window.location.reload();
-  }
+  };
 
-  render() {
+  render(): ReactNode {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -185,7 +244,7 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-const getDomainHostname = (domainStr) => {
+const getDomainHostname = (domainStr: string | undefined | null): string | null => {
   if (!domainStr || typeof domainStr !== 'string') return null;
   const trimmed = domainStr.trim();
   if (!trimmed) return null;
@@ -199,7 +258,7 @@ const getDomainHostname = (domainStr) => {
   }
 };
 
-const getApexDomain = (hostname) => {
+const getApexDomain = (hostname: string | undefined | null): string | null => {
   if (!hostname || typeof hostname !== 'string') return null;
   const parts = hostname.toLowerCase().split('.');
   if (parts.length <= 1) return null;
@@ -261,7 +320,7 @@ const RootRedirect = () => {
 };
 
 // Protected Route
-const ProtectedRoute = ({ children }) => {
+const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   const [isChecking, setIsChecking] = useState(true);
   const [requires2FA, setRequires2FA] = useState(false);
   const navigate = useNavigate();
@@ -273,26 +332,30 @@ const ProtectedRoute = ({ children }) => {
       if (isSessionSigningOut()) return;
       const signal = getSessionSignal();
       try {
-        const response = await fetch('/api/v5/state', {
-          credentials: 'include',
-          signal,
-        });
+        const result = await apiClient.GET('/api/v5/state', { signal });
         assertSessionCurrent(signal);
 
-        if (!response.ok) {
-          if (response.status === 403) {
-            const errorData = await response.json().catch(() => null);
-            if (errorData?.code === 'USER_BANNED') {
-              clearPrivateSession('banned');
-              navigate('/banned', { replace: true });
-              return;
-            }
+        if (!result.response.ok) {
+          const rawError: unknown = result.error;
+          const errCode =
+            typeof rawError === 'object' &&
+            rawError !== null &&
+            'code' in rawError
+              ? (rawError as { code?: unknown }).code
+              : undefined;
+          if (result.response.status === 403 && errCode === 'USER_BANNED') {
+            clearPrivateSession('banned');
+            navigate('/banned', { replace: true });
+            return;
           }
           throw new Error('Unauthorized');
         }
 
-        const data = await response.json();
+        const data = unwrapApiResponse(result);
         assertSessionCurrent(signal);
+        if (!data) {
+          throw new Error('Unauthorized');
+        }
         if (data.banned) {
           clearPrivateSession('banned');
           navigate('/banned', { replace: true });
@@ -310,7 +373,12 @@ const ProtectedRoute = ({ children }) => {
           return;
         }
 
-        if (data.authenticated === false || !bindSessionUser(data.user?.id)) {
+        const rawUser: unknown = data.user;
+        const userId =
+          typeof rawUser === 'object' && rawUser !== null && 'id' in rawUser
+            ? (rawUser as { id?: string | number }).id
+            : undefined;
+        if (data.authenticated === false || !bindSessionUser(userId)) {
           throw new Error('Unauthorized');
         }
         setIsChecking(false);
@@ -322,7 +390,7 @@ const ProtectedRoute = ({ children }) => {
       }
     };
 
-    checkAuth();
+    void checkAuth();
     window.addEventListener('focus', checkAuth);
     return () => window.removeEventListener('focus', checkAuth);
   }, []);
@@ -361,9 +429,10 @@ export default function App() {
     void resyncPush();
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
 
-    const onMessage = (event) => {
-      const msg = event.data;
-      if (!msg || typeof msg !== 'object') return;
+    const onMessage = (event: MessageEvent<unknown>): void => {
+      const raw: unknown = event.data;
+      if (!raw || typeof raw !== 'object') return;
+      const msg = raw as { type?: unknown; path?: unknown };
       if (msg.type === 'push') {
         void queryClient.invalidateQueries({ queryKey: ['notifications'] });
       } else if (msg.type === 'navigate' && typeof msg.path === 'string' && msg.path.startsWith('/')) {

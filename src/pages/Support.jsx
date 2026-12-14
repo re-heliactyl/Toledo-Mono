@@ -19,7 +19,7 @@ import {
   AlertCircle,
   Bell
 } from 'lucide-react';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 
@@ -59,10 +59,7 @@ const CreateTicketDialog = ({ isOpen, onClose }) => {
   const [error, setError] = useState('');
 
   const createMutation = useMutation({
-    mutationFn: async (data) => {
-      const response = await axios.post('/api/tickets', data);
-      return response.data;
-    },
+    mutationFn: async (data) => unwrapApiResponse(await apiClient.POST('/api/tickets', { body: data })),
     onSuccess: () => {
       queryClient.invalidateQueries(['user-tickets']);
       queryClient.invalidateQueries(['ticket-counts']);
@@ -75,11 +72,7 @@ const CreateTicketDialog = ({ isOpen, onClose }) => {
       });
     },
     onError: (err) => {
-      const details = err.response?.data?.details;
-      let message = err.response?.data?.error || 'Failed to create ticket';
-      if (details && Array.isArray(details)) {
-        message = `${message}: ${details.map(d => d.message || d).join(', ')}`;
-      }
+      const message = getApiErrorMessage(err, 'Failed to create ticket');
       setError(message);
       toast({
         title: "Error",
@@ -215,10 +208,9 @@ const ViewTicketDialog = ({ isOpen, onClose, ticketId }) => {
 
   const { data: ticket, isLoading, dataUpdatedAt } = useQuery({
     queryKey: ['ticket', ticketId],
-    queryFn: async () => {
-      const response = await axios.get(`/api/tickets/${ticketId}`);
-      return response.data;
-    },
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/tickets/{id}', {
+      params: { path: { id: ticketId } },
+    })),
     enabled: !!ticketId,
     refetchInterval: 5000, // Auto-refresh every 5 seconds when viewing a ticket
     refetchIntervalInBackground: true
@@ -246,10 +238,10 @@ const ViewTicketDialog = ({ isOpen, onClose, ticketId }) => {
   }, [ticket?.messages, lastMessageCount]);
 
   const replyMutation = useMutation({
-    mutationFn: async (content) => {
-      const response = await axios.post(`/api/tickets/${ticketId}/messages`, { content });
-      return response.data;
-    },
+    mutationFn: async (content) => unwrapApiResponse(await apiClient.POST('/api/tickets/{id}/messages', {
+      params: { path: { id: ticketId } },
+      body: { content },
+    })),
     onSuccess: () => {
       queryClient.invalidateQueries(['ticket', ticketId]);
       queryClient.invalidateQueries(['user-tickets']);
@@ -262,17 +254,17 @@ const ViewTicketDialog = ({ isOpen, onClose, ticketId }) => {
     onError: (err) => {
       toast({
         title: "Error",
-        description: err.response?.data?.error || "Failed to send reply.",
+        description: getApiErrorMessage(err, "Failed to send reply."),
         variant: "destructive",
       });
     }
   });
 
   const closeMutation = useMutation({
-    mutationFn: async () => {
-      const response = await axios.patch(`/api/tickets/${ticketId}/status`, { status: 'closed' });
-      return response.data;
-    },
+    mutationFn: async () => unwrapApiResponse(await apiClient.PATCH('/api/tickets/{id}/status', {
+      params: { path: { id: ticketId } },
+      body: { status: 'closed' },
+    })),
     onSuccess: () => {
       queryClient.invalidateQueries(['ticket', ticketId]);
       queryClient.invalidateQueries(['user-tickets']);
@@ -285,7 +277,7 @@ const ViewTicketDialog = ({ isOpen, onClose, ticketId }) => {
     onError: (err) => {
       toast({
         title: "Error",
-        description: err.response?.data?.error || "Failed to close ticket.",
+        description: getApiErrorMessage(err, "Failed to close ticket."),
         variant: "destructive",
       });
     }
@@ -439,19 +431,15 @@ export default function Support() {
 
   const { data: counts } = useQuery({
     queryKey: ['ticket-counts'],
-    queryFn: async () => {
-      const response = await axios.get('/api/tickets/count');
-      return response.data;
-    },
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/tickets/count')),
     refetchInterval: 10000 // Refresh counts every 10 seconds
   });
 
   const { data: ticketsData, isLoading } = useQuery({
     queryKey: ['user-tickets', currentPage],
-    queryFn: async () => {
-      const response = await axios.get(`/api/tickets?page=${currentPage}&per_page=${perPage}`);
-      return response.data;
-    },
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/tickets', {
+      params: { query: { page: currentPage, per_page: perPage } },
+    })),
     refetchInterval: 10000 // Refresh ticket list every 10 seconds
   });
 

@@ -14,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import axios from "axios";
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 
 const QUERY_INTERVAL = 60000; // 1 minute, matching mcsrvstat.us cache time
 
@@ -93,7 +93,9 @@ export default function PlayersPage() {
   const queryServer = useCallback(async () => {
     try {
       // Use the proxy endpoint to avoid CORS issues
-      const { data: status } = await axios.get(`/api/v5/server/${id}/minecraft-status`);
+      const status = unwrapApiResponse(await apiClient.GET('/api/v5/server/{id}/minecraft-status', {
+        params: { path: { id } },
+      }));
 
       if (mounted.current) {
         setServerState(status);
@@ -135,7 +137,9 @@ export default function PlayersPage() {
 
     const connectWebSocket = async () => {
       try {
-        const { data } = await axios.get(`/api/server/${id}/websocket`);
+        const data = unwrapApiResponse(await apiClient.GET('/api/server/{id}/websocket', {
+          params: { path: { id } },
+        }));
         if (!mounted.current) return;
 
         const ws = new WebSocket(data.data.socket);

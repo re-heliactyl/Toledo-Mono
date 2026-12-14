@@ -1,6 +1,6 @@
 import { createContext, useContext, useRef, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 
 export interface PublicSettingsFeatures {
   adventCalendar?: boolean;
@@ -47,7 +47,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const { data, isLoading, isError } = useQuery<PublicSettings>({
     queryKey: ['settings'],
     queryFn: async () => {
-      const { data: fresh } = await axios.get<PublicSettings>('/api/v5/settings');
+      const fresh = (unwrapApiResponse(await apiClient.GET('/api/v5/settings')) ?? {}) as PublicSettings;
       lastUsableRef.current = fresh;
       try {
         localStorage.setItem('site_settings', JSON.stringify(fresh));

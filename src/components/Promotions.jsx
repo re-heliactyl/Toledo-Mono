@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
 import { BadgePercent, Check, Copy, Loader2, Tag, X } from 'lucide-react';
+import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
 
 const TARGET_LABELS = {
   auto_renew: 'Auto Renew',
@@ -13,7 +13,7 @@ const TARGET_LABELS = {
 export function usePromotions() {
   return useQuery({
     queryKey: ['promotions'],
-    queryFn: async () => (await axios.get('/api/v5/promotions')).data,
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/v5/promotions')),
     staleTime: 60000,
     retry: false,
   });
@@ -110,12 +110,11 @@ export function PromoCodeInput({ applied, onApplied, compact = false }) {
     setLoading(true);
     setError('');
     try {
-      const { data } = await axios.post('/api/v5/discounts/quote', { code: value });
+      const data = unwrapApiResponse(await apiClient.POST('/api/v5/discounts/quote', { body: { code: value } }));
       onApplied(data);
       setCode('');
     } catch (err) {
-      const data = err.response?.data;
-      setError(data?.details?.[0]?.message || data?.error || 'Invalid promo code');
+      setError(getApiErrorMessage(err, 'Invalid promo code'));
     } finally {
       setLoading(false);
     }

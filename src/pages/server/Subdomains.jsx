@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -34,8 +34,10 @@ const SubdomainsPage = () => {
   const fetchSubdomains = async () => {
     setLoading(true);
     try {
-      const response = await axios.get(`/api/v5/server/${id}/subdomains`);
-      setSubdomains(response.data.subdomains || response.data);
+      const data = unwrapApiResponse(await apiClient.GET('/api/v5/server/{id}/subdomains', {
+        params: { path: { id } },
+      }));
+      setSubdomains(data?.subdomains || data || []);
     } catch (err) {
       console.error(err);
       toast({ 
@@ -50,10 +52,10 @@ const SubdomainsPage = () => {
 
   const fetchDomains = async () => {
     try {
-      const response = await axios.get('/api/v5/subdomains/domains');
-      setDomains(response.data);
-      if (response.data.length > 0) {
-        const defaultDomain = response.data.find(d => d.isDefault) || response.data[0];
+      const data = unwrapApiResponse(await apiClient.GET('/api/v5/subdomains/domains')) ?? [];
+      setDomains(data);
+      if (data.length > 0) {
+        const defaultDomain = data.find(d => d.isDefault) || data[0];
         setSelectedDomain(defaultDomain.domain);
       }
     } catch (err) {
@@ -66,20 +68,22 @@ const SubdomainsPage = () => {
     
     setCreateLoading(true);
     try {
-      const response = await axios.post(`/api/v5/server/${id}/subdomains`, {
-        subdomain: newSubdomain.trim(),
-        domainName: selectedDomain
-      });
-      setSubdomains([...subdomains, response.data]);
+      const data = unwrapApiResponse(await apiClient.POST('/api/v5/server/{id}/subdomains', {
+        params: { path: { id } },
+        body: {
+          subdomain: newSubdomain.trim(),
+          domainName: selectedDomain
+        },
+      }));
+      setSubdomains([...subdomains, data]);
       toast({ title: "Success", description: "Subdomain created successfully." });
       setDialogOpen(false);
       setNewSubdomain('');
     } catch (err) {
-      const errorDetail = err.response?.data?.error || err.response?.data?.message;
       toast({ 
         variant: "destructive", 
         title: "Error", 
-        description: errorDetail || "Failed to create subdomain." 
+        description: getApiErrorMessage(err, "Failed to create subdomain.") 
       });
     } finally {
       setCreateLoading(false);
@@ -89,15 +93,16 @@ const SubdomainsPage = () => {
   const handleDelete = async (subdomain) => {
     setDeleteLoading(subdomain.id);
     try {
-      await axios.delete(`/api/v5/server/${id}/subdomains/${subdomain.id}`);
+      unwrapApiResponse(await apiClient.DELETE('/api/v5/server/{id}/subdomains/{subdomainId}', {
+        params: { path: { id, subdomainId: subdomain.id } },
+      }));
       setSubdomains(subdomains.filter(s => s.id !== subdomain.id));
       toast({ title: "Success", description: "Subdomain deleted successfully." });
     } catch (err) {
-      const errorDetail = err.response?.data?.error || err.response?.data?.message;
       toast({ 
         variant: "destructive", 
         title: "Error", 
-        description: errorDetail || "Failed to delete subdomain." 
+        description: getApiErrorMessage(err, "Failed to delete subdomain.") 
       });
     } finally {
       setDeleteLoading(null);

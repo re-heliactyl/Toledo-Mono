@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, Clock, Gift, RefreshCw, Snowflake, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -274,7 +274,7 @@ export default function AdventCalendarPage() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ADVENT_QUERY_KEY,
-    queryFn: async () => (await axios.get('/api/v5/advent-calendar')).data,
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/v5/advent-calendar')),
     enabled: featureEnabled,
     refetchInterval: 30 * 1000,
   });
@@ -286,7 +286,7 @@ export default function AdventCalendarPage() {
   }, [now, nextUnlockMs, refetch]);
 
   const openMutation = useMutation({
-    mutationFn: async (day) => (await axios.post('/api/v5/advent-calendar/open', { day })).data,
+    mutationFn: async (day) => unwrapApiResponse(await apiClient.POST('/api/v5/advent-calendar/open', { body: { day } })),
     onMutate: () => setError(''),
     onSuccess: (payload) => {
       // Mark the box opened right away so its door swings, then reveal the reward.
@@ -301,7 +301,7 @@ export default function AdventCalendarPage() {
       queryClient.invalidateQueries({ queryKey: ['notifications-unread'] });
     },
     onError: (err) => {
-      setError(err.response?.data?.error || 'Failed to open the box');
+      setError(getApiErrorMessage(err, 'Failed to open the box'));
       queryClient.invalidateQueries({ queryKey: ADVENT_QUERY_KEY });
     },
   });

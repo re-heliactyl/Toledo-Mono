@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -29,18 +29,18 @@ const LogsPage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/server/${id}/logs`, {
-        params: { page, limit }
-      });
+      const data = unwrapApiResponse(await apiClient.GET('/api/server/{id}/logs', {
+        params: { path: { id }, query: { page, limit } }
+      }));
 
       // Handle the API response structure
-      if (response.data && Array.isArray(response.data.data)) {
-        setLogs(response.data.data);
-        if (response.data.pagination) {
-          setPagination(response.data.pagination);
+      if (data && Array.isArray(data.data)) {
+        setLogs(data.data);
+        if (data.pagination) {
+          setPagination(data.pagination);
         }
       } else {
-        console.error('Unexpected API response format:', response.data);
+        console.error('Unexpected API response format:', data);
         setError('Received unexpected data format from the server.');
       }
     } catch (err) {

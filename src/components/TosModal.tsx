@@ -1,19 +1,39 @@
-import { Button } from "@/components/ui/button";
+import { Button as RawButton } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+  Dialog as RawDialog,
+  DialogContent as RawDialogContent,
+  DialogDescription as RawDialogDescription,
+  DialogFooter as RawDialogFooter,
+  DialogHeader as RawDialogHeader,
+  DialogTitle as RawDialogTitle,
 } from "@/components/ui/dialog";
 import { Check, ExternalLink, FileText } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type HTMLAttributes, type ReactNode } from 'react';
 import { useSettings } from '@/hooks/useSettings';
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
+  size?: 'default' | 'sm' | 'lg' | 'icon';
+  asChild?: boolean;
+}
+
+interface DialogProps {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children?: ReactNode;
+}
+
+const Button = RawButton as unknown as ComponentType<ButtonProps>;
+const Dialog = RawDialog as unknown as ComponentType<DialogProps>;
+const DialogContent = RawDialogContent as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
+const DialogDescription = RawDialogDescription as unknown as ComponentType<HTMLAttributes<HTMLParagraphElement>>;
+const DialogFooter = RawDialogFooter as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
+const DialogHeader = RawDialogHeader as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
+const DialogTitle = RawDialogTitle as unknown as ComponentType<HTMLAttributes<HTMLHeadingElement>>;
 
 export const SESSION_TOS_KEY = 'ov_tos_accepted';
 
-export function clearTosAcceptance() {
+export function clearTosAcceptance(): void {
   try {
     sessionStorage.removeItem(SESSION_TOS_KEY);
   } catch {
@@ -21,11 +41,18 @@ export function clearTosAcceptance() {
   }
 }
 
-export function useTosGate() {
-  const [tosOpen, setTosOpen] = useState(false);
-  const pendingActionRef = useRef(null);
+export interface UseTosGateReturn {
+  tosOpen: boolean;
+  withTosGate: (action: () => void) => void;
+  handleTosAccept: () => void;
+  handleTosCancel: () => void;
+}
 
-  const withTosGate = (action) => {
+export function useTosGate(): UseTosGateReturn {
+  const [tosOpen, setTosOpen] = useState(false);
+  const pendingActionRef = useRef<(() => void) | null>(null);
+
+  const withTosGate = (action: () => void): void => {
     let accepted = false;
     try {
       accepted = sessionStorage.getItem(SESSION_TOS_KEY) === 'true';
@@ -41,7 +68,7 @@ export function useTosGate() {
     }
   };
 
-  const handleTosAccept = () => {
+  const handleTosAccept = (): void => {
     try {
       sessionStorage.setItem(SESSION_TOS_KEY, 'true');
     } catch {
@@ -55,7 +82,7 @@ export function useTosGate() {
     }
   };
 
-  const handleTosCancel = () => {
+  const handleTosCancel = (): void => {
     setTosOpen(false);
     pendingActionRef.current = null;
   };
@@ -68,7 +95,7 @@ export function useTosGate() {
   };
 }
 
-function resolveLegalUrl(value) {
+function resolveLegalUrl(value: unknown): string | null {
   if (typeof value !== 'string' || !value.trim()) return null;
   try {
     const parsed = new URL(value.trim());
@@ -78,14 +105,22 @@ function resolveLegalUrl(value) {
   }
 }
 
-export function TosModal({ open, onAccept, onCancel }) {
+export interface TosModalProps {
+  open: boolean;
+  onAccept: () => void;
+  onCancel: () => void;
+}
+
+export function TosModal({ open, onAccept, onCancel }: TosModalProps) {
   const { settings } = useSettings();
   const [checked, setChecked] = useState(false);
 
   const hostName = typeof settings?.name === 'string' && settings.name.trim()
     ? settings.name.trim()
     : 'this platform';
-  const legal = settings?.legal && typeof settings.legal === 'object' ? settings.legal : null;
+  const legal = settings?.legal && typeof settings.legal === 'object'
+    ? (settings.legal as Record<string, unknown>)
+    : null;
   const tosUrl = resolveLegalUrl(legal?.tosUrl ?? settings?.tosUrl);
   const termsOfSaleUrl = resolveLegalUrl(legal?.termsOfSaleUrl ?? settings?.termsOfSaleUrl);
 

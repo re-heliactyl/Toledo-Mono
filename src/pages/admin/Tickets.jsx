@@ -12,6 +12,7 @@ import { Pagination } from '@/components/Pagination';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useSettings } from '@/hooks/useSettings';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import {
   MessageSquare,
   RefreshCw,
@@ -489,27 +490,24 @@ export default function AdminSupportDashboard() {
 
   const { data: stats } = useQuery({
     queryKey: ['ticket-stats'],
-    queryFn: async () => {
-      const response = await fetch('/api/tickets/stats');
-      return response.json();
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/tickets/stats')),
   });
 
   const { data: ticketsData, refetch: refetchTickets } = useQuery({
     queryKey: ['tickets', currentPage, perPage, filters],
     queryFn: async () => {
-      const params = new URLSearchParams({
+      const query = {
         page: currentPage.toString(),
-        per_page: perPage.toString()
-      });
-      
-      if (filters.priority !== 'all') params.append('priority', filters.priority);
-      if (filters.category !== 'all') params.append('category', filters.category);
-      if (filters.status !== 'all') params.append('status', filters.status);
-      if (filters.search) params.append('query', filters.search);
-      
-      const response = await fetch(`/api/tickets/all?${params}`);
-      return response.json();
+        per_page: perPage.toString(),
+      };
+      if (filters.priority !== 'all') query.priority = filters.priority;
+      if (filters.category !== 'all') query.category = filters.category;
+      if (filters.status !== 'all') query.status = filters.status;
+      if (filters.search) query.query = filters.search;
+
+      return unwrapApiResponse(await apiClient.GET('/api/tickets/all', {
+        params: { query },
+      }));
     }
   });
 
@@ -544,24 +542,23 @@ export default function AdminSupportDashboard() {
 
   const { data: selectedTicket, isLoading: loadingSelectedTicket } = useQuery({
     queryKey: ['ticket', selectedTicketId],
-    queryFn: async () => {
-      const response = await fetch(`/api/tickets/${selectedTicketId}`);
-      if (!response.ok) throw new Error('Failed to fetch ticket');
-      return response.json();
-    },
+    queryFn: async () => unwrapApiResponse(
+      await apiClient.GET('/api/tickets/{id}', {
+        params: { path: { id: selectedTicketId } },
+      }),
+      'Failed to fetch ticket'
+    ),
     enabled: !!selectedTicketId
   });
 
   const statusMutation = useMutation({
-    mutationFn: async ({ ticketId, status }) => {
-      const response = await fetch(`/api/tickets/${ticketId}/status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status })
-      });
-      if (!response.ok) throw new Error('Failed to update status');
-      return response.json();
-    },
+    mutationFn: async ({ ticketId, status }) => unwrapApiResponse(
+      await apiClient.PATCH('/api/tickets/{id}/status', {
+        params: { path: { id: ticketId } },
+        body: { status },
+      }),
+      'Failed to update status'
+    ),
     onSuccess: (_, { status }) => {
       queryClient.invalidateQueries({ queryKey: ['tickets'] });
       queryClient.invalidateQueries({ queryKey: ['ticket'] });
@@ -581,15 +578,13 @@ export default function AdminSupportDashboard() {
   });
 
   const priorityMutation = useMutation({
-    mutationFn: async ({ ticketId, priority }) => {
-      const response = await fetch(`/api/tickets/${ticketId}/priority`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ priority })
-      });
-      if (!response.ok) throw new Error('Failed to update priority');
-      return response.json();
-    },
+    mutationFn: async ({ ticketId, priority }) => unwrapApiResponse(
+      await apiClient.PATCH('/api/tickets/{id}/priority', {
+        params: { path: { id: ticketId } },
+        body: { priority },
+      }),
+      'Failed to update priority'
+    ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tickets'] });
       queryClient.invalidateQueries({ queryKey: ['ticket'] });
@@ -608,15 +603,13 @@ export default function AdminSupportDashboard() {
   });
 
   const replyMutation = useMutation({
-    mutationFn: async (content) => {
-      const response = await fetch(`/api/tickets/${selectedTicketId}/messages`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content })
-      });
-      if (!response.ok) throw new Error('Failed to send reply');
-      return response.json();
-    },
+    mutationFn: async (content) => unwrapApiResponse(
+      await apiClient.POST('/api/tickets/{id}/messages', {
+        params: { path: { id: selectedTicketId } },
+        body: { content },
+      }),
+      'Failed to send reply'
+    ),
     onSuccess: () => {
       setReplyContent('');
       queryClient.invalidateQueries({ queryKey: ['ticket', selectedTicketId] });
@@ -636,13 +629,12 @@ export default function AdminSupportDashboard() {
   });
 
   const archiveMutation = useMutation({
-    mutationFn: async (ticketId) => {
-      const response = await fetch(`/api/tickets/${ticketId}/archive`, {
-        method: 'POST'
-      });
-      if (!response.ok) throw new Error('Failed to archive ticket');
-      return response.json();
-    },
+    mutationFn: async (ticketId) => unwrapApiResponse(
+      await apiClient.POST('/api/tickets/{id}/archive', {
+        params: { path: { id: ticketId } },
+      }),
+      'Failed to archive ticket'
+    ),
     onSuccess: () => {
       setSelectedTicketId(null);
       queryClient.invalidateQueries({ queryKey: ['tickets'] });

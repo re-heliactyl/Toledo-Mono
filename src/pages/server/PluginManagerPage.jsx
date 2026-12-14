@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -97,9 +97,9 @@ const PluginsPage = () => {
   // Load platforms
   const fetchPlatforms = async () => {
     try {
-      const response = await axios.get('/api/plugins/platforms');
-      setPlatforms(response.data.platforms);
-      setSelectedPlatform(response.data.default);
+      const data = unwrapApiResponse(await apiClient.GET('/api/plugins/platforms'));
+      setPlatforms(data.platforms);
+      setSelectedPlatform(data.default);
     } catch (err) {
       console.error('Failed to fetch platforms:', err);
     }
@@ -108,10 +108,10 @@ const PluginsPage = () => {
   // Load categories for the selected platform
   const fetchCategories = async (platform) => {
     try {
-      const response = await axios.get('/api/plugins/categories', {
-        params: { platform }
-      });
-      setCategories(response.data);
+      const data = unwrapApiResponse(await apiClient.GET('/api/plugins/categories', {
+        params: { query: { platform } }
+      }));
+      setCategories(data);
     } catch (err) {
       console.error('Failed to fetch categories:', err);
     }
@@ -120,9 +120,11 @@ const PluginsPage = () => {
   const scanForPlugins = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`/api/plugins/scan/${id}`);
-      if (response.data.success) {
-        setInstalledPlugins(Array.isArray(response.data.plugins) ? response.data.plugins : []);
+      const data = unwrapApiResponse(await apiClient.GET('/api/plugins/scan/{serverId}', {
+        params: { path: { serverId: id } }
+      }));
+      if (data.success) {
+        setInstalledPlugins(Array.isArray(data.plugins) ? data.plugins : []);
         toast({
           title: "Scan Successful",
           description: "Installed plugins list has been updated."
@@ -148,8 +150,10 @@ const PluginsPage = () => {
         return;
       }
 
-      const response = await axios.get(`/api/plugins/installed/${id}`);
-      setInstalledPlugins(Array.isArray(response.data) ? response.data : []);
+      const data = unwrapApiResponse(await apiClient.GET('/api/plugins/installed/{serverId}', {
+        params: { path: { serverId: id } }
+      }));
+      setInstalledPlugins(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to fetch installed plugins:', err);
       setInstalledPlugins([]);
@@ -162,7 +166,7 @@ const PluginsPage = () => {
     setError(null);
 
     try {
-      const params = {
+      const query = {
         platform: selectedPlatform,
         page,
         size: 20,
@@ -170,23 +174,29 @@ const PluginsPage = () => {
       };
 
       if (selectedCategory) {
-        params.category = selectedCategory;
+        query.category = selectedCategory;
       }
 
-      const endpoint = searchQuery ? '/api/plugins/search' : '/api/plugins/list';
+      let data;
       if (searchQuery) {
-        params.query = searchQuery;
-      }
-
-      const response = await axios.get(endpoint, { params });
-
-      if (loadMore) {
-        setPlugins(prev => [...prev, ...response.data]);
+        query.query = searchQuery;
+        data = unwrapApiResponse(await apiClient.GET('/api/plugins/search', {
+          params: { query }
+        }));
       } else {
-        setPlugins(response.data);
+        data = unwrapApiResponse(await apiClient.GET('/api/plugins/list', {
+          params: { query }
+        }));
       }
 
-      setHasMorePages(response.data.length === 20); // If we got fewer than requested, no more pages
+      const list = data ?? [];
+      if (loadMore) {
+        setPlugins(prev => [...prev, ...list]);
+      } else {
+        setPlugins(list);
+      }
+
+      setHasMorePages(list.length === 20); // If we got fewer than requested, no more pages
       setPage(page);
     } catch (err) {
       setError('Failed to fetch plugins. Please try again later.');
@@ -256,10 +266,10 @@ const PluginsPage = () => {
   // Fetch plugin details
   const fetchPluginDetails = async (pluginId, platform) => {
     try {
-      const response = await axios.get(`/api/plugins/details/${pluginId}`, {
-        params: { platform }
-      });
-      setPluginDetails(response.data);
+      const data = unwrapApiResponse(await apiClient.GET('/api/plugins/details/{pluginId}', {
+        params: { path: { pluginId }, query: { platform } }
+      }));
+      setPluginDetails(data);
     } catch (err) {
       console.error('Failed to fetch plugin details:', err);
     }
@@ -280,15 +290,18 @@ const PluginsPage = () => {
     setModalView('install');
 
     try {
-      const response = await axios.post(`/api/plugins/install/${id}`, {
-        pluginId: String(pluginId),
-        platform
-      });
+      const data = unwrapApiResponse(await apiClient.POST('/api/plugins/install/{serverId}', {
+        params: { path: { serverId: id } },
+        body: {
+          pluginId: String(pluginId),
+          platform
+        }
+      }));
 
       setInstallStatus({
         success: true,
-        message: response.data.message,
-        pluginName: response.data.pluginName
+        message: data.message,
+        pluginName: data.pluginName
       });
 
       // Update installed plugins list
@@ -296,17 +309,18 @@ const PluginsPage = () => {
       setModalView('success');
       toast({
         title: "Installation Successful",
-        description: response.data.message || `${response.data.pluginName} has been installed.`
+        description: data.message || `${data.pluginName} has been installed.`
       });
     } catch (err) {
+      const errorMessage = getApiErrorMessage(err, 'Failed to install plugin.');
       setInstallStatus({
         success: false,
-        message: err.response?.data?.error || 'Failed to install plugin.'
+        message: errorMessage
       });
       setModalView('error');
       toast({
         title: "Installation Failed",
-        description: err.response?.data?.error || 'Failed to install plugin.',
+        description: errorMessage,
         variant: "destructive"
       });
       console.error(err);
@@ -330,12 +344,13 @@ const PluginsPage = () => {
   const handleUntrackPlugin = async (pluginId, platform, pluginName) => {
     setUntrackingPluginId(pluginId);
     try {
-      await axios.delete(`/api/plugins/untrack/${id}`, {
-        data: {
+      unwrapApiResponse(await apiClient.DELETE('/api/plugins/untrack/{serverId}', {
+        params: { path: { serverId: id } },
+        body: {
           pluginId: String(pluginId),
           platform: String(platform)
         }
-      });
+      }));
       
       // Update installed plugins list
       await fetchInstalledPlugins();
@@ -348,7 +363,7 @@ const PluginsPage = () => {
       console.error('Failed to untrack plugin:', err);
       toast({
         title: "Removal Failed",
-        description: err.response?.data?.error || "Could not untrack the plugin.",
+        description: getApiErrorMessage(err, "Could not untrack the plugin."),
         variant: "destructive"
       });
     } finally {

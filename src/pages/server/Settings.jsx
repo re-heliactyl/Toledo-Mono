@@ -19,10 +19,9 @@ import {
   Tabs, TabsContent, TabsList, TabsTrigger,
 } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { showApiErrorToast } from '@/lib/api';
+import { apiClient, unwrapApiResponse, showApiErrorToast } from '@/lib/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
-import axios from 'axios';
 import {
   AlertTriangle,
   Loader2,
@@ -60,10 +59,9 @@ const SettingsPage = () => {
   // Fetch server details
   const { data: serverData, isLoading: isLoadingServer } = useQuery({
     queryKey: queryKeys.servers.detail(id),
-    queryFn: async () => {
-      const { data } = await axios.get(`/api/v5/server/${id}`);
-      return data;
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/v5/server/{id}', {
+      params: { path: { id } },
+    }))
   });
 
   const isOwner = !isLoadingServer && (serverData?.meta?.isOwner ?? false);
@@ -71,10 +69,9 @@ const SettingsPage = () => {
   // Fetch startup variables
   const { data: startupData, isLoading: isLoadingStartup } = useQuery({
     queryKey: queryKeys.servers.startup(id),
-    queryFn: async () => {
-      const { data } = await axios.get(`/api/server/${id}/variables`);
-      return data;
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/server/{id}/variables', {
+      params: { path: { id } },
+    }))
   });
 
   const rawStartupCommand = startupData?.meta?.raw_startup_command || '';
@@ -102,7 +99,10 @@ const SettingsPage = () => {
   const updateVariables = useMutation({
     mutationFn: async (variables) => {
       const updates = Object.entries(variables).map(([key, value]) =>
-        axios.put(`/api/server/${id}/variables`, { key, value })
+        apiClient.PUT('/api/server/{id}/variables', {
+          params: { path: { id } },
+          body: { key, value },
+        }).then((res) => unwrapApiResponse(res))
       );
       await Promise.all(updates);
     },
@@ -383,17 +383,19 @@ const SettingsPage = () => {
       if (config.updateCommand) {
         tasks.push({
           label: 'startup command',
-          promise: axios.patch(`/api/server/${id}/startup-command`, {
-            startup_command: config.startup_command,
-          }),
+          promise: apiClient.PATCH('/api/server/{id}/startup-command', {
+            params: { path: { id } },
+            body: { startup_command: config.startup_command },
+          }).then((res) => unwrapApiResponse(res)),
         });
       }
       if (config.updateImage) {
         tasks.push({
           label: 'Docker image',
-          promise: axios.patch(`/api/server/${id}/docker-image`, {
-            docker_image: config.docker_image,
-          }),
+          promise: apiClient.PATCH('/api/server/{id}/docker-image', {
+            params: { path: { id } },
+            body: { docker_image: config.docker_image },
+          }).then((res) => unwrapApiResponse(res)),
         });
       }
       const results = await Promise.allSettled(tasks.map((t) => t.promise));
@@ -430,7 +432,9 @@ const SettingsPage = () => {
   // Reinstall server mutation
   const reinstallServer = useMutation({
     mutationFn: async () => {
-      await axios.post(`/api/server/${id}/reinstall`);
+      unwrapApiResponse(await apiClient.POST('/api/server/{id}/reinstall', {
+        params: { path: { id } },
+      }));
     },
     onSuccess: () => {
       toast({ title: "Success", description: "Server reinstallation initiated" });
@@ -444,7 +448,9 @@ const SettingsPage = () => {
   const deleteServer = useMutation({
     mutationFn: async () => {
       const serverId = serverData?.attributes?.identifier || id;
-      await axios.delete(`/api/v5/servers/${serverId}`);
+      unwrapApiResponse(await apiClient.DELETE('/api/v5/servers/{idOrIdentifier}', {
+        params: { path: { idOrIdentifier: serverId } },
+      }));
     },
     onSuccess: () => {
       toast({ title: "Success", description: "Server deleted successfully" });
@@ -458,7 +464,10 @@ const SettingsPage = () => {
   // Rename server mutation
   const renameServer = useMutation({
     mutationFn: async (name) => {
-      await axios.post(`/api/server/${id}/rename`, { name });
+      unwrapApiResponse(await apiClient.POST('/api/server/{id}/rename', {
+        params: { path: { id } },
+        body: { name },
+      }));
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.servers.detail(id) });

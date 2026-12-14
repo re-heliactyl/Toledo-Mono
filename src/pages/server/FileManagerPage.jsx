@@ -1,5 +1,6 @@
 import { Editor } from '@monaco-editor/react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import {
   AlertTriangle,
   Archive,
@@ -285,11 +286,12 @@ const ServerFileManager = ({ id }) => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/server/${id}/files/list?directory=${encodeURIComponent(normalizedPath)}`);
-
-      if (!response.ok) throw new Error(`Failed to fetch files: ${response.statusText}`);
-
-      const data = await response.json();
+      const data = unwrapApiResponse(
+        await apiClient.GET('/api/server/{id}/files/list', {
+          params: { path: { id }, query: { directory: normalizedPath } },
+        }),
+        'Failed to fetch files'
+      );
       if (directoryContextRef.current !== context) return;
 
       if (data.object === 'list') {
@@ -342,20 +344,18 @@ const ServerFileManager = ({ id }) => {
     let cancelled = false;
 
     const fetchFolderSize = async (folder) => {
-      const searchParams = new URLSearchParams({ directory: folder.path });
-
-      if (shouldForceRefresh) {
-        searchParams.set('refresh', '1');
-      }
-
       try {
-        const response = await fetch(`/api/server/${id}/files/folder-size?${searchParams.toString()}`);
-
-        if (!response.ok) {
-          throw new Error(`Failed to calculate folder size for ${folder.name}`);
-        }
-
-        const data = await response.json();
+        const data = unwrapApiResponse(
+          await apiClient.GET('/api/server/{id}/files/folder-size', {
+            params: {
+              path: { id },
+              query: shouldForceRefresh
+                ? { directory: folder.path, refresh: '1' }
+                : { directory: folder.path },
+            },
+          }),
+          `Failed to calculate folder size for ${folder.name}`
+        );
 
         if (cancelled || folderSizeRequestRef.current !== requestId) {
           return;
@@ -418,15 +418,13 @@ const ServerFileManager = ({ id }) => {
     try {
       setIsLoading(true);
       const filePath = joinFilePath(currentPath, file.name);
-      const response = await fetch(`/api/server/${id}/files/contents?file=${encodeURIComponent(filePath)}`);
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => null);
-        const errorText = errorData?.error || errorData?.message || response.statusText;
-        throw new Error(errorText || 'Failed to fetch file contents');
-      }
-
-      const content = await response.text();
+      const content = unwrapApiResponse(
+        await apiClient.GET('/api/server/{id}/files/contents', {
+          params: { path: { id }, query: { file: filePath } },
+          parseAs: 'text',
+        }),
+        'Failed to fetch file contents'
+      ) ?? '';
       setEditorLanguage(getFileLanguage(file.name));
       setEditorContent(content);
       setSelectedFile(file);
@@ -444,19 +442,15 @@ const ServerFileManager = ({ id }) => {
     try {
       setIsSaving(true);
       const filePath = joinFilePath(currentPath, selectedFile.name);
-      const response = await fetch(`/api/server/${id}/files/write?file=${encodeURIComponent(filePath)}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain',
-        },
-        body: editorContent
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => null);
-        const errorText = errorData?.error || errorData?.message || response.statusText;
-        throw new Error(errorText || 'Failed to save file');
-      }
+      unwrapApiResponse(
+        await apiClient.POST('/api/server/{id}/files/write', {
+          params: { path: { id }, query: { file: filePath } },
+          body: editorContent,
+          headers: { 'Content-Type': 'text/plain' },
+          bodySerializer: (body) => body,
+        }),
+        'Failed to save file'
+      );
 
       handleSuccess('File saved successfully');
       setIsEditorDirty(false);
@@ -478,22 +472,24 @@ const ServerFileManager = ({ id }) => {
       const normalizedPath = normalizePath(currentPath);
 
       if (newItemType === 'folder') {
-        const response = await fetch(`/api/server/${id}/files/create-folder`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ root: normalizedPath, name: newItemName })
-        });
-
-        if (!response.ok) throw new Error(`Failed to create folder: ${response.statusText}`);
+        unwrapApiResponse(
+          await apiClient.POST('/api/server/{id}/files/create-folder', {
+            params: { path: { id } },
+            body: { root: normalizedPath, name: newItemName },
+          }),
+          'Failed to create folder'
+        );
       } else {
         const filePath = joinFilePath(currentPath, newItemName);
-        const response = await fetch(`/api/server/${id}/files/write?file=${encodeURIComponent(filePath)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: ''
-        });
-
-        if (!response.ok) throw new Error(`Failed to create file: ${response.statusText}`);
+        unwrapApiResponse(
+          await apiClient.POST('/api/server/{id}/files/write', {
+            params: { path: { id }, query: { file: filePath } },
+            body: '',
+            headers: { 'Content-Type': 'text/plain' },
+            bodySerializer: (body) => body,
+          }),
+          'Failed to create file'
+        );
       }
 
       handleSuccess(`${newItemType === 'folder' ? 'Folder' : 'File'} created successfully`);
@@ -515,16 +511,16 @@ const ServerFileManager = ({ id }) => {
 
     try {
       const normalizedPath = normalizePath(currentPath);
-      const response = await fetch(`/api/server/${id}/files/rename`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          root: normalizedPath,
-          files: [{ from: renameData.oldName, to: renameData.newName }]
-        })
-      });
-
-      if (!response.ok) throw new Error(`Failed to rename file: ${response.statusText}`);
+      unwrapApiResponse(
+        await apiClient.PUT('/api/server/{id}/files/rename', {
+          params: { path: { id } },
+          body: {
+            root: normalizedPath,
+            files: [{ from: renameData.oldName, to: renameData.newName }],
+          },
+        }),
+        'Failed to rename file'
+      );
 
       handleSuccess('File renamed successfully');
       forceFolderSizeRefreshRef.current = true;
@@ -541,13 +537,13 @@ const ServerFileManager = ({ id }) => {
     if (!context || directoryContextRef.current !== context || fileList.length === 0) return;
 
     try {
-      const response = await fetch(`/api/server/${context.serverId}/files/delete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ root: context.path, files: fileList })
-      });
-
-      if (!response.ok) throw new Error(`Failed to delete files: ${response.statusText}`);
+      unwrapApiResponse(
+        await apiClient.POST('/api/server/{id}/files/delete', {
+          params: { path: { id: context.serverId } },
+          body: { root: context.path, files: fileList },
+        }),
+        'Failed to delete files'
+      );
       if (directoryContextRef.current !== context) return;
 
       handleSuccess(fileList.length > 1 ? `${fileList.length} files deleted` : 'File deleted successfully');
@@ -563,13 +559,13 @@ const ServerFileManager = ({ id }) => {
     if (!context || directoryContextRef.current !== context || fileList.length === 0) return;
 
     try {
-      const response = await fetch(`/api/server/${context.serverId}/files/compress`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ root: context.path, files: fileList })
-      });
-
-      if (!response.ok) throw new Error(`Failed to create archive: ${response.statusText}`);
+      unwrapApiResponse(
+        await apiClient.POST('/api/server/{id}/files/compress', {
+          params: { path: { id: context.serverId } },
+          body: { root: context.path, files: fileList },
+        }),
+        'Failed to create archive'
+      );
       if (directoryContextRef.current !== context) return;
 
       handleSuccess('Files archived successfully');
@@ -583,13 +579,13 @@ const ServerFileManager = ({ id }) => {
   const handleUnarchive = async (file) => {
     try {
       const normalizedPath = normalizePath(currentPath);
-      const response = await fetch(`/api/server/${id}/files/decompress`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ root: normalizedPath, file: file.name })
-      });
-
-      if (!response.ok) throw new Error(`Failed to unarchive file: ${response.statusText}`);
+      unwrapApiResponse(
+        await apiClient.POST('/api/server/{id}/files/decompress', {
+          params: { path: { id } },
+          body: { root: normalizedPath, file: file.name },
+        }),
+        'Failed to unarchive file'
+      );
 
       handleSuccess('File unarchived successfully');
       forceFolderSizeRefreshRef.current = true;
@@ -602,15 +598,12 @@ const ServerFileManager = ({ id }) => {
   const downloadFile = async (file) => {
     try {
       const filePath = joinFilePath(currentPath, file.name);
-
-      const response = await fetch(`/api/server/${id}/files/download?file=${encodeURIComponent(filePath)}`, {
-        method: 'GET',
-        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }
-      });
-
-      if (!response.ok) throw new Error(`Failed to get download URL: ${response.statusText}`);
-
-      const data = await response.json();
+      const data = unwrapApiResponse(
+        await apiClient.GET('/api/server/{id}/files/download', {
+          params: { path: { id }, query: { file: filePath } },
+        }),
+        'Failed to get download URL'
+      );
 
       if (data.object === 'signed_url') {
         const link = document.createElement('a');

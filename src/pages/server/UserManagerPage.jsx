@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import axios from 'axios';
+import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
 import { ChevronDown, ChevronUp, Info, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -23,7 +23,7 @@ const UsersPage = () => {
 
   const syncSubuserServers = useCallback(async () => {
     try {
-      await axios.post('/api/subuser-servers-sync');
+      unwrapApiResponse(await apiClient.POST('/api/subuser-servers-sync'));
     } catch (err) {
       console.error('Failed to sync subuser servers:', err);
     }
@@ -33,8 +33,10 @@ const UsersPage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`/api/server/${id}/users`);
-      setUsers(response.data.data);
+      const data = unwrapApiResponse(await apiClient.GET('/api/server/{id}/users', {
+        params: { path: { id } },
+      }));
+      setUsers(data?.data ?? []);
       await syncSubuserServers();
     } catch (err) {
       setError('Failed to fetch users. Please try again later.');
@@ -46,8 +48,11 @@ const UsersPage = () => {
 
   const handleAddUser = async () => {
     try {
-      const response = await axios.post(`/api/server/${id}/users`, { email: newUserEmail });
-      setUsers([...users, response.data]);
+      const data = unwrapApiResponse(await apiClient.POST('/api/server/{id}/users', {
+        params: { path: { id } },
+        body: { email: newUserEmail },
+      }));
+      setUsers([...users, data]);
       setIsAddModalOpen(false);
       setNewUserEmail('');
       await syncSubuserServers();
@@ -58,7 +63,7 @@ const UsersPage = () => {
     } catch (err) {
       toast({
         title: "Error",
-        description: err?.response?.data?.error || "Failed to add user. Please try again later.",
+        description: getApiErrorMessage(err, "Failed to add user. Please try again later."),
         variant: "destructive",
       });
       console.error(err);
@@ -66,7 +71,9 @@ const UsersPage = () => {
   };
   const handleDeleteUser = async (userId) => {
     try {
-      await axios.delete(`/api/server/${id}/users/${userId}`);
+      unwrapApiResponse(await apiClient.DELETE('/api/server/{id}/users/{userId}', {
+        params: { path: { id, userId } },
+      }));
       setUsers(users.filter(user => (user.attributes.id ?? user.attributes.uuid) !== userId));
       await syncSubuserServers();
       toast({
@@ -76,7 +83,7 @@ const UsersPage = () => {
     } catch (err) {
       toast({
         title: "Error",
-        description: err?.response?.data?.error || err?.response?.data?.message || "Failed to remove user. Please try again later.",
+        description: getApiErrorMessage(err, "Failed to remove user. Please try again later."),
         variant: "destructive",
       });
       console.error(err);

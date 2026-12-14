@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
-import axios from 'axios';
 import { CheckCircle, AlertCircle, RefreshCw, FileText, Calendar, CreditCard, ArrowRight, Package } from 'lucide-react';
+import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -28,27 +28,32 @@ export default function BillingSuccess() {
     const verifyPayment = async () => {
       try {
         if (isSubscription) {
-          const response = await axios.get(`/api/bundles/verify-checkout?session_id=${sessionId}`);
+          const data = unwrapApiResponse(await apiClient.GET('/api/bundles/verify-checkout', {
+            params: { query: { session_id: sessionId } },
+          }));
           setStatus('success');
-          setBundleType(response.data.type);
-          const typeName = response.data.type === 'auto_renew' ? 'Auto Renew' : response.data.type === 'upgraded_pack' ? 'Upgraded Pack' : 'God Pack';
+          setBundleType(data.type);
+          const typeName = data.type === 'auto_renew' ? 'Auto Renew' : data.type === 'upgraded_pack' ? 'Upgraded Pack' : 'God Pack';
           setMessage(`Your ${typeName} subscription is now active!`);
         } else {
-          const response = await axios.get(`/api/v5/billing/verify-checkout?session_id=${sessionId}`);
+          const data = unwrapApiResponse(await apiClient.GET('/api/v5/billing/verify-checkout', {
+            params: { query: { session_id: sessionId } },
+          }));
           setStatus('success');
           setMessage('Your payment has been processed successfully! Credits have been added to your account.');
-          if (response.data.transaction) {
-            setTransaction(response.data.transaction);
+          if (data.transaction) {
+            setTransaction(data.transaction);
           }
         }
       } catch (error) {
         console.error('Payment verification failed:', error);
-        if (error.response?.data?.error === 'This payment has already been processed') {
+        const errorMessage = getApiErrorMessage(error, 'Failed to verify payment. Please contact support.');
+        if (errorMessage === 'This payment has already been processed') {
             setStatus('success');
             setMessage('This payment was already processed.');
         } else {
             setStatus('error');
-            setMessage(error.response?.data?.error || 'Failed to verify payment. Please contact support.');
+            setMessage(errorMessage);
         }
       }
     };

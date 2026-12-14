@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import { formatDate as formatDateBase } from '@/lib/format';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
 import {
   Zap,
   Clock,
@@ -41,39 +41,27 @@ export default function ServerBoostsPage() {
   // Get boost types
   const { data: boostTypes, isLoading: loadingBoostTypes } = useQuery({
     queryKey: queryKeys.economy.boostTypes,
-    queryFn: async () => {
-      const response = await axios.get('/api/boosts/types');
-      return response.data;
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/boosts/types'))
   });
 
   // Get active boosts
   const { data: activeBoosts, isLoading: loadingActiveBoosts } = useQuery({
     queryKey: queryKeys.economy.activeBoosts,
-    queryFn: async () => {
-      const response = await axios.get('/api/boosts/active');
-      return response.data;
-    },
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/boosts/active')),
     refetchInterval: activeTab === 'active' ? 30000 : false, // Refetch every 30 seconds when viewing active boosts
   });
 
   // Get scheduled boosts
   const { data: scheduledBoosts, isLoading: loadingScheduledBoosts } = useQuery({
     queryKey: ['scheduled-boosts'],
-    queryFn: async () => {
-      const response = await axios.get('/api/boosts/scheduled');
-      return response.data;
-    },
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/boosts/scheduled')),
     enabled: activeTab === 'scheduled',
   });
 
   // Get boost history
   const { data: boostHistory, isLoading: loadingBoostHistory } = useQuery({
     queryKey: ['boost-history'],
-    queryFn: async () => {
-      const response = await axios.get('/api/boosts/history');
-      return response.data;
-    },
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/boosts/history')),
     enabled: activeTab === 'history',
   });
 
@@ -121,12 +109,14 @@ export default function ServerBoostsPage() {
       setIsCancelling(true);
       setError('');
 
-      const response = await axios.post('/api/boosts/cancel', {
-        serverId: confirmDialog.boost.serverId,
-        boostId: confirmDialog.boost.id
-      });
+      const data = unwrapApiResponse(await apiClient.POST('/api/boosts/cancel', {
+        body: {
+          serverId: confirmDialog.boost.serverId,
+          boostId: confirmDialog.boost.id
+        }
+      }));
 
-      setSuccess(`Successfully cancelled boost with a refund of ${response.data.refundAmount} coins`);
+      setSuccess(`Successfully cancelled boost with a refund of ${data.refundAmount} coins`);
 
       // Refresh boosts data
       queryClient.invalidateQueries(['active-boosts']);
@@ -135,7 +125,7 @@ export default function ServerBoostsPage() {
       // Close dialog
       setConfirmDialog(null);
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to cancel boost');
+      setError(getApiErrorMessage(err, 'Failed to cancel boost'));
     } finally {
       setIsCancelling(false);
     }
@@ -149,11 +139,13 @@ export default function ServerBoostsPage() {
       setIsCancelling(true);
       setError('');
 
-      const response = await axios.post('/api/boosts/cancel-scheduled', {
-        scheduledBoostId: confirmDialog.scheduledBoost.id
-      });
+      const data = unwrapApiResponse(await apiClient.POST('/api/boosts/cancel-scheduled', {
+        body: {
+          scheduledBoostId: confirmDialog.scheduledBoost.id
+        }
+      }));
 
-      setSuccess(`Successfully cancelled scheduled boost with a refund of ${response.data.refundAmount} coins`);
+      setSuccess(`Successfully cancelled scheduled boost with a refund of ${data.refundAmount} coins`);
 
       // Refresh boosts data
       queryClient.invalidateQueries(['scheduled-boosts']);
@@ -162,7 +154,7 @@ export default function ServerBoostsPage() {
       // Close dialog
       setConfirmDialog(null);
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to cancel scheduled boost');
+      setError(getApiErrorMessage(err, 'Failed to cancel scheduled boost'));
     } finally {
       setIsCancelling(false);
     }
@@ -176,11 +168,13 @@ export default function ServerBoostsPage() {
       setIsExtending(true);
       setError('');
 
-      const response = await axios.post('/api/boosts/extend', {
-        serverId: confirmDialog.boost.serverId,
-        boostId: confirmDialog.boost.id,
-        additionalDuration: confirmDialog.additionalDuration
-      });
+      unwrapApiResponse(await apiClient.POST('/api/boosts/extend', {
+        body: {
+          serverId: confirmDialog.boost.serverId,
+          boostId: confirmDialog.boost.id,
+          additionalDuration: confirmDialog.additionalDuration
+        }
+      }));
 
       setSuccess(`Successfully extended boost duration by ${confirmDialog.additionalDuration}`);
 
@@ -190,7 +184,7 @@ export default function ServerBoostsPage() {
       // Close dialog
       setConfirmDialog(null);
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to extend boost');
+      setError(getApiErrorMessage(err, 'Failed to extend boost'));
     } finally {
       setIsExtending(false);
     }
