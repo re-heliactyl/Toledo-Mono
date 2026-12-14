@@ -1,18 +1,11 @@
 import { AlertTriangle, Home, LogOut, RefreshCw } from 'lucide-react';
-import { useEffect, useMemo, useState, type ButtonHTMLAttributes, type ComponentType } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { Button } from '@/components/ui/button';
+import { Button as ActionButton } from '@/components/ui/button';
 import { useSettings } from '../hooks/useSettings';
 import { clearPrivateSession } from '@/lib/sessionCache';
 import { apiClient, unwrapApiResponse } from '@/lib/api/client';
-
-const ActionButton = Button as unknown as ComponentType<
-  ButtonHTMLAttributes<HTMLButtonElement> & {
-    variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
-    size?: 'default' | 'sm' | 'lg' | 'icon';
-  }
->;
 
 interface BanState {
   reason?: string | null;

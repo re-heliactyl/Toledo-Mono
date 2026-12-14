@@ -1,33 +1,14 @@
-import { useState, type ButtonHTMLAttributes, type ComponentType, type HTMLAttributes, type ReactNode } from 'react';
+import { useState } from 'react';
 import {
-  Dialog as RawDialog,
-  DialogContent as RawDialogContent,
-  DialogHeader as RawDialogHeader,
-  DialogTitle as RawDialogTitle,
-  DialogDescription as RawDialogDescription,
-  DialogFooter as RawDialogFooter,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from '~/components/ui/dialog';
-import { Button as RawButton } from '~/components/ui/button';
+import { Button } from '~/components/ui/button';
 import { AlertTriangle, Copy, Check, Info, ShieldAlert } from 'lucide-react';
-
-interface DialogProps {
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  children?: ReactNode;
-}
-
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
-  size?: 'default' | 'sm' | 'lg' | 'icon';
-}
-
-const Dialog = RawDialog as unknown as ComponentType<DialogProps>;
-const DialogContent = RawDialogContent as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
-const DialogHeader = RawDialogHeader as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
-const DialogTitle = RawDialogTitle as unknown as ComponentType<HTMLAttributes<HTMLHeadingElement>>;
-const DialogDescription = RawDialogDescription as unknown as ComponentType<HTMLAttributes<HTMLParagraphElement>>;
-const DialogFooter = RawDialogFooter as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
-const Button = RawButton as unknown as ComponentType<ButtonProps>;
 
 export interface ErrorRawDetails {
   timestamp?: string;

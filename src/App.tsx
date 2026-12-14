@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useState, type ButtonHTMLAttributes, type ComponentType, type HTMLAttributes, type ReactNode } from 'react';
+import React, { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, RefreshCw, Info } from 'lucide-react';
@@ -15,45 +15,19 @@ import {
   useSessionUserId,
 } from './lib/sessionCache';
 import {
-  Card as RawCard,
-  CardContent as RawCardContent,
-  CardDescription as RawCardDescription,
-  CardHeader as RawCardHeader,
-  CardTitle as RawCardTitle,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
 } from "@/components/ui/card";
 import {
-  Accordion as RawAccordion,
-  AccordionContent as RawAccordionContent,
-  AccordionItem as RawAccordionItem,
-  AccordionTrigger as RawAccordionTrigger,
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Button as RawButton } from "@/components/ui/button";
-
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
-  size?: 'default' | 'sm' | 'lg' | 'icon';
-  asChild?: boolean;
-}
-
-interface AccordionProps extends HTMLAttributes<HTMLDivElement> {
-  type?: 'single' | 'multiple';
-  collapsible?: boolean;
-}
-
-interface AccordionItemProps extends HTMLAttributes<HTMLDivElement> {
-  value: string;
-}
-
-const Card = RawCard as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
-const CardContent = RawCardContent as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
-const CardDescription = RawCardDescription as unknown as ComponentType<HTMLAttributes<HTMLParagraphElement>>;
-const CardHeader = RawCardHeader as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
-const CardTitle = RawCardTitle as unknown as ComponentType<HTMLAttributes<HTMLHeadingElement>>;
-const Accordion = RawAccordion as unknown as ComponentType<AccordionProps>;
-const AccordionContent = RawAccordionContent as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
-const AccordionItem = RawAccordionItem as unknown as ComponentType<AccordionItemProps>;
-const AccordionTrigger = RawAccordionTrigger as unknown as ComponentType<HTMLAttributes<HTMLButtonElement>>;
-const Button = RawButton as unknown as ComponentType<ButtonProps>;
+import { Button } from "@/components/ui/button";
 
 // MainLayout stays eager — it's the app shell rendered on every protected route
 import MainLayout from '@/components/layouts/MainLayout';

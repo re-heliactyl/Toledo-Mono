@@ -1,13 +1,5 @@
-import type { ButtonHTMLAttributes, ComponentType } from 'react';
-import { Button as RawButton } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
-  size?: 'default' | 'sm' | 'lg' | 'icon';
-}
-
-const Button = RawButton as unknown as ComponentType<ButtonProps>;
 
 export interface PaginationProps {
   page: number;

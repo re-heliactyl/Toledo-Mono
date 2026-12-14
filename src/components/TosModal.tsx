@@ -1,35 +1,15 @@
-import { Button as RawButton } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
-  Dialog as RawDialog,
-  DialogContent as RawDialogContent,
-  DialogDescription as RawDialogDescription,
-  DialogFooter as RawDialogFooter,
-  DialogHeader as RawDialogHeader,
-  DialogTitle as RawDialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { Check, ExternalLink, FileText } from 'lucide-react';
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type HTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '@/hooks/useSettings';
-
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
-  size?: 'default' | 'sm' | 'lg' | 'icon';
-  asChild?: boolean;
-}
-
-interface DialogProps {
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  children?: ReactNode;
-}
-
-const Button = RawButton as unknown as ComponentType<ButtonProps>;
-const Dialog = RawDialog as unknown as ComponentType<DialogProps>;
-const DialogContent = RawDialogContent as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
-const DialogDescription = RawDialogDescription as unknown as ComponentType<HTMLAttributes<HTMLParagraphElement>>;
-const DialogFooter = RawDialogFooter as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
-const DialogHeader = RawDialogHeader as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
-const DialogTitle = RawDialogTitle as unknown as ComponentType<HTMLAttributes<HTMLHeadingElement>>;
 
 export const SESSION_TOS_KEY = 'ov_tos_accepted';
 
