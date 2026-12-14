@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Fingerprint, AlertCircle, RefreshCw } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 import { clearPrivateSession } from '@/lib/sessionCache';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 
 // Discord icon component
 const DiscordIcon = ({ className }) => (
@@ -76,13 +77,9 @@ const AuthPage = () => {
     // Check authentication status
     const checkAuth = async () => {
       try {
-        const response = await fetch('/api/v5/state', {
-          credentials: 'include',
-        });
+        const { data, response } = await apiClient.GET('/api/v5/state');
 
-        if (response.ok) {
-          const data = await response.json();
-
+        if (response.ok && data) {
           if (data.banned) {
             navigate('/banned', { replace: true });
             return;
@@ -206,14 +203,10 @@ const AuthPage = () => {
       clearPrivateSession();
 
       // 1. Get authentication options from server
-      const optionsResponse = await fetch('/auth/passkey/options');
-
-      if (!optionsResponse.ok) {
-        const errorData = await optionsResponse.json();
-        throw new Error(errorData.error || 'Failed to start authentication');
-      }
-
-      const options = await optionsResponse.json();
+      const options = unwrapApiResponse(
+        await apiClient.GET('/auth/passkey/options'),
+        'Failed to start authentication'
+      );
 
       // 2. Convert options for the credential API
       options.challenge = base64urlToBuffer(options.challenge);
@@ -242,22 +235,19 @@ const AuthPage = () => {
         type: credential.type
       };
 
-      const verificationResponse = await fetch('/auth/passkey/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(authResponse)
+      const verificationRes = await apiClient.POST('/auth/passkey/verify', {
+        body: authResponse
       });
 
-      const verificationData = await verificationResponse.json();
-
-      if (!verificationResponse.ok) {
-        if (verificationData.code === 'USER_BANNED') {
+      if (!verificationRes.response.ok) {
+        const errData = verificationRes.error;
+        if (errData && typeof errData === 'object' && 'code' in errData && errData.code === 'USER_BANNED') {
           navigate('/banned', { replace: true });
           return;
         }
-
-        throw new Error(verificationData.error || 'Failed to verify passkey');
       }
+
+      unwrapApiResponse(verificationRes, 'Failed to verify passkey');
 
       // Successfully authenticated
       navigate('/dashboard');

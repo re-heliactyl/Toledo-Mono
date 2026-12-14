@@ -785,7 +785,7 @@ export default function StorePage() {
           </div>
 
           {/* Mantle promotion card */}
-          {bundleStatus?.mantleBundleCard !== false && (
+          {bundleStatus?.mantleBundleCard === true && (
           <div className="border border-th-line rounded-lg bg-transparent">
             <div className="p-4">
               <div className="flex items-center justify-between gap-4">

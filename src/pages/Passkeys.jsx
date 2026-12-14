@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useToast } from '@/hooks/use-toast';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import {
   Fingerprint,
   KeyRound,
@@ -29,15 +30,12 @@ const PasskeysPage = () => {
   const fetchPasskeyStatus = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch('/api/passkey/status');
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to fetch passkey status');
-      }
-
-      const data = await response.json();
-      setPasskeys(data.passkeys || []);
-      setIsPasskeyEnabled(data.enabled || false);
+      const data = unwrapApiResponse(
+        await apiClient.GET('/api/passkey/status'),
+        'Failed to fetch passkey status'
+      );
+      setPasskeys(data?.passkeys || []);
+      setIsPasskeyEnabled(data?.enabled || false);
     } catch (err) {
       console.error('Error fetching passkey status:', err);
       toast({
@@ -101,18 +99,12 @@ const PasskeysPage = () => {
     try {
       setIsRegistering(true);
       // 1. Get registration options from server
-      const optionsResponse = await fetch('/api/passkey/registration-options', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newPasskeyName.trim() })
-      });
-
-      if (!optionsResponse.ok) {
-        const errorData = await optionsResponse.json();
-        throw new Error(errorData.error || 'Failed to start registration');
-      }
-
-      const options = await optionsResponse.json();
+      const options = unwrapApiResponse(
+        await apiClient.POST('/api/passkey/registration-options', {
+          body: { name: newPasskeyName.trim() }
+        }),
+        'Failed to start registration'
+      );
       // 2. Create credential with browser API
       options.user.id = base64urlToBuffer(options.user.id);
       options.challenge = base64urlToBuffer(options.challenge);
@@ -146,16 +138,12 @@ const PasskeysPage = () => {
         type: credential.type,
         transports: credential.response.getTransports ? credential.response.getTransports() : undefined
       };
-      const verificationResponse = await fetch('/api/passkey/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(attestationResponse)
-      });
-      if (!verificationResponse.ok) {
-        const errorData = await verificationResponse.json();
-        throw new Error(errorData.error || 'Failed to register passkey');
-      }
-      const verificationData = await verificationResponse.json();
+      const verificationData = unwrapApiResponse(
+        await apiClient.POST('/api/passkey/register', {
+          body: attestationResponse
+        }),
+        'Failed to register passkey'
+      );
       setPasskeys(verificationData.passkeys);
       setIsPasskeyEnabled(true);
       toast({
@@ -179,14 +167,13 @@ const PasskeysPage = () => {
   const removePasskey = async (passkeyId) => {
     try {
       setIsDeleting(passkeyId);
-      const response = await fetch(`/api/passkey/${passkeyId}`, {
-        method: 'DELETE'
-      });
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to remove passkey');
-      }
-      const data = await response.json();
+      const data = unwrapApiResponse(
+        await apiClient.DELETE('/api/passkey/{id}', {
+          params: { path: { id: passkeyId } },
+          body: {}
+        }),
+        'Failed to remove passkey'
+      );
       setPasskeys(data.passkeys);
       setIsPasskeyEnabled(data.passkeys.length > 0);
       toast({

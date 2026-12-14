@@ -35,7 +35,7 @@ The detailed rules live in `.agents/rules/`. Read the relevant file before actin
 
 - Prefer `pnpm` when available; fall back to `npm` if pnpm is missing or if `node_modules` was already installed via npm. Never mix lockfiles.
 - Never bypass the `withTosGate()` gate for financial and coin purchase actions.
-- Always parse `skyportd` WebSocket stats through `src/lib/skyportStats.js`.
+- Always parse `skyportd` WebSocket stats through `src/lib/skyportStats.ts`.
 - Keep UI text generic and themeable: never hardcode Overnode-specific branding without configurability.
 - Never hardcode palette hex values (`bg-[#202229]`); use the `th-*` theme tokens (`bg-th-raised`, `text-th-muted`, …) defined in `src/styles/themes.css`, and register new themes in both `src/lib/themes.ts` and the backend `Toledo` repository (`handlers/themes.ts`).
 - All agent rules, `AGENTS.md`, and code documentation must strictly be written in English.

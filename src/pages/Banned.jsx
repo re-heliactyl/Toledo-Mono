@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useSettings } from '../hooks/useSettings';
 import { clearPrivateSession } from '@/lib/sessionCache';
+import { apiClient } from '@/lib/api/client';
 
 function formatBanDate(value) {
   if (!value) {
@@ -73,20 +74,17 @@ export default function BannedPage() {
   useEffect(() => {
     const loadState = async () => {
       try {
-        const response = await fetch('/api/v5/state', {
-          credentials: 'include',
-        });
+        const { data, response } = await apiClient.GET('/api/v5/state');
 
         if (response.status === 401) {
           navigate('/auth', { replace: true });
           return;
         }
 
-        if (!response.ok) {
+        if (!response.ok || !data) {
           throw new Error('Failed to load ban state');
         }
 
-        const data = await response.json();
         if (!data.banned) {
           navigate('/dashboard', { replace: true });
           return;

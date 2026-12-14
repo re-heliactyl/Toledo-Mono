@@ -107,26 +107,6 @@
   }
 }
 
-/* Argon Sans Fonts */
-@font-face {
-    font-family: 'Argon Sans';
-    src: url('/assets/regular.woff2') format('woff2');
-    font-weight: 400;
-    font-style: normal;
-}
-@font-face {
-    font-family: 'Argon Sans';
-    src: url('/assets/semibold.woff2') format('woff2');
-    font-weight: 600;
-    font-style: normal;
-}
-@font-face {
-    font-family: 'Argon Sans';
-    src: url('/assets/bold.woff2') format('woff2');
-    font-weight: 700;
-    font-style: normal;
-}
-
 .font-mono {
   font-family: var(--th-font-mono);
 }

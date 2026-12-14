@@ -90,7 +90,7 @@ function LoadingSkeleton() {
         ))}
       </div>
 
-      {/* Overnode App Card skeleton placeholder */}
+      {/* Desktop App Card skeleton placeholder */}
       <div className="border border-th-line/50 rounded-lg p-5 bg-th-surface/60">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="flex items-center gap-4">
@@ -136,7 +136,7 @@ function LoadingSkeleton() {
       {/* Platform Statistics skeleton */}
       <div className="mt-8">
         <div className="h-7 w-40 bg-th-raised rounded animate-pulse mb-4"></div>
-        <div className="grid grid-cols-1 md:grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => (
             <div key={`stat-skeleton-${i + 1}`} className="border border-th-line/50 bg-transparent rounded-lg p-4">
               <div className="flex items-center gap-3">
@@ -262,7 +262,7 @@ export default function Dashboard() {
         />
       </div>
 
-      {/* Overnode Desktop App Integration */}
+      {/* Desktop App Integration */}
       <OvernodeAppCard />
 
       {/* FAQ Section */}
@@ -271,7 +271,7 @@ export default function Dashboard() {
       {/* Platform Statistics */}
       <div className="mt-8">
         <h2 className="text-lg font-medium mb-4">Platform Statistics</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="border border-th-line/50 bg-transparent rounded-lg p-4">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-th-raised rounded-lg">

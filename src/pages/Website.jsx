@@ -8,7 +8,10 @@ const LandingPage = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { settings } = useSettings();
   const siteName = settings?.name || "Heliactyl";
-  const consoleUrl = settings?.console || "https://console.heliactyl.toledo";
+  const consoleUrl = (typeof settings?.console === 'string' && settings.console.trim()) ? settings.console.trim() : "/dashboard";
+  const discordUrl = (typeof settings?.discord === 'string' && settings.discord.trim())
+    ? settings.discord.trim()
+    : (typeof settings?.discordUrl === 'string' && settings.discordUrl.trim() ? settings.discordUrl.trim() : null);
 
   // Handle scroll events to update navbar style
   useEffect(() => {
@@ -27,12 +30,12 @@ const LandingPage = () => {
       <div className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-t from-th-deep to-[#111215] border-b border-white/5 shadow py-2 px-6">
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           <div className="text-xs text-th-muted">
-            <a href="mailto:support@heliactyl.toledo" className="hover:text-white transition">help@{settings?.name.toLowerCase() || 'heliactyl'}.toledo</a>
+            <a href="mailto:support@heliactyl.toledo" className="hover:text-white transition">help@{settings?.name?.toLowerCase() || 'heliactyl'}.toledo</a>
             <span className="mx-2">|</span>
             <a href="tel:+15615710232" className="hover:text-white transition">+1 (561) 571-0232</a>
           </div>
           <a
-            href={`https://status.${settings?.name.toLowerCase() || 'heliactyl'}.toledo`}
+            href={`https://status.${settings?.name?.toLowerCase() || 'heliactyl'}.toledo`}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center text-xs text-th-muted hover:text-white transition"
@@ -51,7 +54,7 @@ const LandingPage = () => {
         }`}>
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <img src={settings?.logo || "https://i.imgur.com/gUUze6A.png"} alt={`${siteName} Logo`} width="128" height="32" fetchpriority="high" className="h-8 w-auto" />
+            <img src={settings?.logo || "https://i.imgur.com/gUUze6A.png"} alt={`${siteName} Logo`} width="128" height="32" fetchPriority="high" className="h-8 w-auto" />
           </div>
 
           {/* Desktop Navigation */}
@@ -63,7 +66,9 @@ const LandingPage = () => {
               </a>
             )}
             <a href="#pricing" className="text-sm text-white hover:text-white/80 transition">Pricing</a>
-            <a href="https://discord.gg/freehosting" className="text-sm text-white hover:text-white/80 transition">Community</a>
+            {discordUrl && (
+              <a href={discordUrl} target="_blank" rel="noreferrer" className="text-sm text-white hover:text-white/80 transition">Community</a>
+            )}
             <a href={consoleUrl} className="text-sm text-white hover:text-white/80 transition">Dashboard</a>
           </nav>
 
@@ -107,7 +112,9 @@ const LandingPage = () => {
                 </a>
               )}
               <a href="#pricing" className="text-sm text-white hover:text-white/80 py-2 transition">Pricing</a>
-              <a href="https://discord.gg/freehosting" className="text-sm text-white hover:text-white/80 py-2 transition">Community</a>
+              {discordUrl && (
+                <a href={discordUrl} target="_blank" rel="noreferrer" className="text-sm text-white hover:text-white/80 py-2 transition">Community</a>
+              )}
               <a href={consoleUrl} className="text-sm text-white hover:text-white/80 py-2 transition">Dashboard</a>
               <div className="flex flex-col gap-3 mt-2 pt-4 border-t border-th-line">
                 <a onClick={() => window.location.href = consoleUrl} className="text-sm text-white hover:text-white/80 transition cursor-pointer">Login</a>
@@ -142,7 +149,7 @@ const LandingPage = () => {
             {settings?.features?.desktopApp !== false ? (
               <a href="#desktop-app" className="relative rounded-full bg-th-surface px-4 py-1.5 text-sm/6 text-white/80 border border-th-line hover:border-white/20 transition flex items-center gap-2 group">
                 <span className="h-1.5 w-1.5 rounded-full bg-white/70"></span>
-                <span>Get the official <strong>Overnode Desktop</strong> app (macOS & Windows)</span>
+                <span>Get the official <strong>{siteName} Desktop</strong> app (macOS & Windows)</span>
                 <span className="text-th-muted group-hover:translate-x-0.5 transition-transform">&rarr;</span>
               </a>
             ) : (
@@ -221,12 +228,12 @@ const LandingPage = () => {
         </div>
       </section>
 
-      {/* Overnode Desktop App Section */}
+      {/* Desktop App Section */}
       {settings?.features?.desktopApp !== false && (
         <section id="desktop-app" className="py-20 bg-th-abyss border-t border-th-line scroll-mt-28">
           <div className="max-w-7xl mx-auto px-6">
             <div className="text-center mb-10">
-              <h2 className="text-3xl font-semibold mb-3">Overnode Desktop</h2>
+              <h2 className="text-3xl font-semibold mb-3">{siteName} Desktop</h2>
               <p className="max-w-2xl mx-auto text-th-muted text-sm md:text-base">
                 Download the official desktop application for macOS and Windows.
               </p>
@@ -299,18 +306,20 @@ const LandingPage = () => {
               <p className="text-th-muted mb-4">
                 Game hosting. For everyone.
               </p>
-              <div className="flex gap-4">
-                <a href="https://discord.gg/freehosting" className="text-th-muted hover:text-white">
-                  Discord
-                </a>
-              </div>
+              {discordUrl && (
+                <div className="flex gap-4">
+                  <a href={discordUrl} target="_blank" rel="noreferrer" className="text-th-muted hover:text-white">
+                    Discord
+                  </a>
+                </div>
+              )}
             </div>
             <div>
               <h3 className="font-semibold mb-4">Platform</h3>
               <ul className="space-y-2">
                 <li><a href="#features" className="text-sm text-th-muted hover:text-white">Features</a></li>
                 <li><a href="#pricing" className="text-sm text-th-muted hover:text-white">Pricing</a></li>
-                <li><a href={`https://status.${settings?.name.toLowerCase() || 'heliactyl'}.toledo`} className="text-sm text-th-muted hover:text-white">Status</a></li>
+                <li><a href={`https://status.${settings?.name?.toLowerCase() || 'heliactyl'}.toledo`} className="text-sm text-th-muted hover:text-white">Status</a></li>
               </ul>
             </div>
             <div>

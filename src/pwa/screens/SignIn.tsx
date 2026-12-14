@@ -5,6 +5,7 @@ import { useSettings } from '@/hooks/useSettings';
 import { signOut } from '../data';
 import { base64UrlToBytes } from '../encoding';
 import { clearPrivateSession } from '@/lib/sessionCache';
+import { apiClient, assertApiOk, unwrapApiResponse } from '@/lib/api/client';
 
 function Brand() {
   const { settings } = useSettings();
@@ -37,20 +38,14 @@ interface RawRequestOptions extends Omit<PublicKeyCredentialRequestOptions, 'cha
   allowCredentials?: RawCredentialDescriptor[];
 }
 
-function errorMessage(body: unknown, fallback: string): string {
-  if (typeof body === 'object' && body !== null && 'error' in body) {
-    const error = (body as { error: unknown }).error;
-    if (typeof error === 'string' && error) return error;
-  }
-  return fallback;
-}
-
 async function signInWithPasskey(): Promise<void> {
-  const optionsResponse = await fetch('/auth/passkey/options', { credentials: 'include' });
-  const raw: unknown = await optionsResponse.json().catch(() => null);
-  if (!optionsResponse.ok) throw new Error(errorMessage(raw, 'Failed to start passkey sign in'));
+  const raw = unwrapApiResponse(
+    await apiClient.GET('/auth/passkey/options'),
+    'Failed to start passkey sign in'
+  );
+  if (!raw) throw new Error('Failed to start passkey sign in');
 
-  const options = raw as RawRequestOptions;
+  const options = raw as unknown as RawRequestOptions;
   const credential = (await navigator.credentials.get({
     publicKey: {
       ...options,
@@ -61,24 +56,20 @@ async function signInWithPasskey(): Promise<void> {
   if (!credential) throw new Error('Sign in was cancelled');
 
   const assertion = credential.response as AuthenticatorAssertionResponse;
-  const verify = await fetch('/auth/passkey/verify', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+  const verifyRes = await apiClient.POST('/auth/passkey/verify', {
+    body: {
       id: credential.id,
       rawId: bufferToBase64url(credential.rawId),
-      type: credential.type,
+      type: credential.type as 'public-key',
       response: {
         clientDataJSON: bufferToBase64url(assertion.clientDataJSON),
         authenticatorData: bufferToBase64url(assertion.authenticatorData),
         signature: bufferToBase64url(assertion.signature),
-        userHandle: assertion.userHandle ? bufferToBase64url(assertion.userHandle) : null,
+        ...(assertion.userHandle ? { userHandle: bufferToBase64url(assertion.userHandle) } : {}),
       },
-    }),
+    },
   });
-  const result: unknown = await verify.json().catch(() => null);
-  if (!verify.ok) throw new Error(errorMessage(result, 'Failed to verify passkey'));
+  assertApiOk(verifyRes, 'Failed to verify passkey');
 }
 
 /* ───────────── Screens ───────────── */
@@ -154,14 +145,12 @@ export function TwoFactor() {
     setPending(true);
     setError(null);
     try {
-      const response = await fetch('/auth/2fa/verify', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: trimmed }),
-      });
-      const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(errorMessage(body, 'Invalid verification code'));
+      assertApiOk(
+        await apiClient.POST('/auth/2fa/verify', {
+          body: { code: trimmed },
+        }),
+        'Invalid verification code'
+      );
       await queryClient.invalidateQueries({ queryKey: ['pwa', 'session'] });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid verification code');

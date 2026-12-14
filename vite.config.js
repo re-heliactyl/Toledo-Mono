@@ -63,7 +63,6 @@ export default defineConfig({
           'vendor-motion': ['framer-motion'],
           'vendor-charts': ['recharts'],
           'vendor-editor': ['@monaco-editor/react'],
-          'vendor-syntax': ['react-syntax-highlighter'],
           'vendor-stripe': ['@stripe/stripe-js', '@stripe/react-stripe-js'],
         },
       }

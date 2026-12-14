@@ -1,6 +1,6 @@
 # Web Performance — Core Web Vitals
 
-Protect LCP, INP, and CLS scores. Based on real field data from overnode.fr (Aug 2026).
+Protect LCP (< 2.5 s), INP (< 200 ms), and CLS (< 0.1) across all frontend pages.
 
 ## When this applies
 
@@ -9,12 +9,6 @@ Protect LCP, INP, and CLS scores. Based on real field data from overnode.fr (Aug
 - Adding new routes, pages, or heavy components
 - Modifying event handlers, click targets, or interactive elements
 - Changing the Vite build config or code-splitting strategy
-
-## Current baseline (field data)
-
-- **LCP P75: 2,724 ms** — needs improvement (target < 2,500 ms)
-- **INP: 84% good** — acceptable but fragile on `/auth` and `/coins/afk`
-- **CLS: 88% good** — `/dashboard` has severe layout shift (CLS 1.157 on body)
 
 ## LCP rules
 
@@ -28,12 +22,12 @@ Protect LCP, INP, and CLS scores. Based on real field data from overnode.fr (Aug
 
 - **NEVER** run synchronous heavy work (> 50 ms) inside click, keydown, or change handlers
 - **ALWAYS** debounce or throttle search inputs and filters (min 150 ms)
-- Avoid `framer-motion` `AnimatePresence` wrapping interactive elements that fire on every click — field data shows 256-480 ms INP on nav links (`a.bg-[#383c47]`) and hamburger menu buttons in `MainLayout.jsx`
+- Avoid `framer-motion` `AnimatePresence` wrapping frequently clicked interactive elements (such as nav links and hamburger menu buttons in `MainLayout.jsx`)
 - If a button triggers a network request, set it to disabled/loading state **synchronously** in the same event handler tick, not after `await`
 
 ## CLS rules
 
-- **CRITICAL**: The `/dashboard` route has CLS 1.157 caused by late-rendering body content. Every page that fetches data on mount MUST render a skeleton or placeholder with the **same dimensions** as the final content
+- **CRITICAL**: Every page that fetches data on mount (such as `/dashboard`) MUST render a skeleton or placeholder with the **same dimensions** as the final content
 - **NEVER** insert DOM elements above existing visible content after initial paint (banners, toasts at top, late-loading headers)
 - **ALWAYS** reserve space for dynamic lists: use `min-height` on the container or a skeleton grid matching the expected row count
 - **NEVER** use CSS `display: none` then `display: block` for content that shifts layout; prefer `visibility: hidden` + `position: absolute` or skeleton states

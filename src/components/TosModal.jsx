@@ -159,10 +159,18 @@ export function TosModal({ open, onAccept, onCancel }) {
             </div>
             <span className="text-sm text-th-muted leading-relaxed">
               I have read and agree to the{' '}
-              <a href="https://overnode.fr/hosting-cgu.html" target="_blank" rel="noreferrer" className="text-white hover:underline" onClick={e => e.stopPropagation()}>Terms of Service</a>
+              {tosUrl ? (
+                <a href={tosUrl} target="_blank" rel="noreferrer" className="text-white hover:underline" onClick={e => e.stopPropagation()}>Terms of Service</a>
+              ) : (
+                <span className="text-white">Terms of Service</span>
+              )}
               {' '}and the{' '}
-              <a href="https://overnode.fr/hosting-cgv.html" target="_blank" rel="noreferrer" className="text-white hover:underline" onClick={e => e.stopPropagation()}>Terms of Sale</a>
-              {' '}of Overnode Hosting.
+              {termsOfSaleUrl ? (
+                <a href={termsOfSaleUrl} target="_blank" rel="noreferrer" className="text-white hover:underline" onClick={e => e.stopPropagation()}>Terms of Sale</a>
+              ) : (
+                <span className="text-white">Terms of Sale</span>
+              )}
+              {' '}of {hostName}.
             </span>
           </button>
         </div>

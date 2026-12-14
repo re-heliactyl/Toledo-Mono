@@ -6,6 +6,7 @@ import { AppearanceSettings } from '@/components/AppearanceSettings';
 import TwoFactorAuth from './TwoFactorAuth';
 import { useToast } from '@/hooks/use-toast';
 import { formatRelativeDate } from '@/lib/format';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 
 const AccountPage = () => {
   const navigate = useNavigate();
@@ -41,17 +42,15 @@ const AccountPage = () => {
     const fetchData = async () => {
       try {
         // Use consolidated init endpoint for user + coins
-        const initResponse = await fetch('/api/v5/init');
-        const initData = await initResponse.json();
-        if (initData.user) {
+        const initData = unwrapApiResponse(await apiClient.GET('/api/v5/init'), 'Failed to load account data');
+        if (initData?.user) {
           setUserData(initData.user);
         }
-        setCoinsBalance(initData.coins || 0);
+        setCoinsBalance(initData?.coins || 0);
 
         // Fetch SFTP password (not in init)
-        const passwordResponse = await fetch('/api/password');
-        const passwordData = await passwordResponse.json();
-        setSftpPassword(passwordData.password);
+        const passwordData = unwrapApiResponse(await apiClient.GET('/api/password'), 'Failed to fetch SFTP password');
+        setSftpPassword(passwordData?.password);
       } catch (error) {
         console.error('Failed to fetch data:', error);
       } finally {
@@ -63,9 +62,8 @@ const AccountPage = () => {
 
     const coinsInterval = setInterval(async () => {
       try {
-        const coinsResponse = await fetch('/api/coins');
-        const coinsData = await coinsResponse.json();
-        setCoinsBalance(coinsData.coins);
+        const coinsData = unwrapApiResponse(await apiClient.GET('/api/coins'), 'Failed to fetch coins balance');
+        setCoinsBalance(coinsData?.coins);
       } catch (error) {
         console.error('Failed to fetch coins balance:', error);
       }
@@ -78,17 +76,11 @@ const AccountPage = () => {
     try {
       setSessionsLoading(true);
       setSessionsError(null);
-      const response = await fetch('/api/user/sessions');
-      if (!response.ok) {
-        let message = `Failed to load active sessions (HTTP ${response.status})`;
-        try {
-          const errData = await response.json();
-          if (errData?.error) message = errData.error;
-        } catch {}
-        throw new Error(message);
-      }
-      const data = await response.json();
-      setSessions(data.sessions || []);
+      const data = unwrapApiResponse(
+        await apiClient.GET('/api/user/sessions'),
+        'Failed to load active sessions'
+      );
+      setSessions(data?.sessions || []);
     } catch (err) {
       console.error('Failed to fetch sessions:', err);
       setSessionsError(err?.message || 'Failed to load active sessions');
@@ -106,7 +98,7 @@ const AccountPage = () => {
   const revokeOtherSessions = async () => {
     try {
       setRevokingOthers(true);
-      const response = await fetch('/api/user/sessions/revoke-others', { method: 'POST' });
+      const { error, response } = await apiClient.POST('/api/user/sessions/revoke-others');
       if (response.ok) {
         setSessions((prev) => prev.filter((s) => s.isCurrent));
         toast({
@@ -114,17 +106,8 @@ const AccountPage = () => {
           description: 'All other active sessions have been disconnected.'
         });
       } else {
-        let errorMsg = 'Failed to revoke other sessions';
-        try {
-          const contentType = response.headers.get('content-type') || '';
-          if (contentType.includes('application/json')) {
-            const data = await response.json();
-            errorMsg = data.error || errorMsg;
-          } else {
-            const text = await response.text();
-            if (text && text.length < 200) errorMsg = text;
-          }
-        } catch {}
+        const errorMsg = (typeof error === 'object' && error !== null && 'error' in error && typeof error.error === 'string' && error.error)
+          || 'Failed to revoke other sessions';
         toast({
           title: 'Revocation Failed',
           description: errorMsg,
@@ -146,7 +129,9 @@ const AccountPage = () => {
   const disconnectSession = async (sessionId) => {
     try {
       setDisconnecting(sessionId);
-      const response = await fetch(`/api/user/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
+      const { error, response } = await apiClient.DELETE('/api/user/sessions/{sid}', {
+        params: { path: { sid: sessionId } }
+      });
       if (response.ok) {
         setSessions((prev) => prev.filter((s) => s.id !== sessionId));
         toast({
@@ -154,17 +139,8 @@ const AccountPage = () => {
           description: 'The session has been disconnected.'
         });
       } else {
-        let errorMsg = 'Failed to disconnect session';
-        try {
-          const contentType = response.headers.get('content-type') || '';
-          if (contentType.includes('application/json')) {
-            const data = await response.json();
-            errorMsg = data.error || errorMsg;
-          } else {
-            const text = await response.text();
-            if (text && text.length < 200) errorMsg = text;
-          }
-        } catch {}
+        const errorMsg = (typeof error === 'object' && error !== null && 'error' in error && typeof error.error === 'string' && error.error)
+          || 'Failed to disconnect session';
         toast({
           title: 'Disconnect Failed',
           description: errorMsg,
@@ -227,21 +203,19 @@ const AccountPage = () => {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch('/claim', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: claimCode })
-      });
-      const data = await response.json();
+      const data = unwrapApiResponse(
+        await apiClient.POST('/claim', { body: { code: claimCode } }),
+        'Failed to claim code. Please try again.'
+      );
 
-      if (data.error) {
+      if (data?.error) {
         setMessage({ type: 'error', text: data.error });
       } else {
         setMessage({ type: 'success', text: 'Successfully claimed referral code! You received 250 coins.' });
         setClaimCode('');
       }
     } catch (error) {
-      setMessage({ type: 'error', text: 'Failed to claim code. Please try again.' });
+      setMessage({ type: 'error', text: error?.message || 'Failed to claim code. Please try again.' });
     }
     setIsSubmitting(false);
   };
@@ -254,21 +228,19 @@ const AccountPage = () => {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch('/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: newCode })
-      });
-      const data = await response.json();
+      const data = unwrapApiResponse(
+        await apiClient.POST('/generate', { body: { code: newCode } }),
+        'Failed to generate code. Please try again.'
+      );
 
-      if (data.error) {
+      if (data?.error) {
         setMessage({ type: 'error', text: data.error });
       } else {
         setMessage({ type: 'success', text: 'Successfully created referral code!' });
         setNewCode('');
       }
     } catch (error) {
-      setMessage({ type: 'error', text: 'Failed to generate code. Please try again.' });
+      setMessage({ type: 'error', text: error?.message || 'Failed to generate code. Please try again.' });
     }
     setIsSubmitting(false);
   };
@@ -280,31 +252,27 @@ const AccountPage = () => {
     }
 
     try {
-      const response = await fetch('/api/password/change', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          password: newPassword,
-          confirmPassword: confirmPassword
-        })
-      });
+      const data = unwrapApiResponse(
+        await apiClient.POST('/api/password/change', {
+          body: {
+            password: newPassword,
+            confirmPassword: confirmPassword
+          }
+        }),
+        'Failed to update password'
+      );
 
-      const data = await response.json();
-
-      if (data.error) {
+      if (data?.error) {
         setPasswordMessage({ type: 'error', text: data.error });
       } else {
         setPasswordMessage({ type: 'success', text: 'Password updated successfully' });
         setNewPassword('');
         setConfirmPassword('');
-        const passwordResponse = await fetch('/api/password');
-        const passwordData = await passwordResponse.json();
-        setSftpPassword(passwordData.password);
+        const passwordData = unwrapApiResponse(await apiClient.GET('/api/password'), 'Failed to fetch SFTP password');
+        setSftpPassword(passwordData?.password);
       }
     } catch (error) {
-      setPasswordMessage({ type: 'error', text: 'Failed to update password' });
+      setPasswordMessage({ type: 'error', text: error?.message || 'Failed to update password' });
     }
   };
 
@@ -318,17 +286,13 @@ const AccountPage = () => {
     setDeleteError(null);
 
     try {
-      const response = await fetch('/api/user/account', {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      });
+      const { data, error, response } = await apiClient.DELETE('/api/user/account');
 
-      const data = await response.json();
-
-      if (!response.ok || data.error) {
-        setDeleteError(data.error);
+      if (!response.ok || error || data?.error) {
+        const errMsg = (typeof error === 'object' && error !== null && 'error' in error && typeof error.error === 'string' && error.error)
+          || data?.error
+          || 'Failed to delete account. Please try again.';
+        setDeleteError(errMsg);
       } else {
         handleDeleteDialogClose(false);
         navigate('/auth');

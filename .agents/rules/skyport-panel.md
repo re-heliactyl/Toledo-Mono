@@ -9,7 +9,7 @@ Rules for interacting with Skyport Panel v1 proxied endpoints and `skyportd` Web
 
 ## Rules
 
-- **WebSocket Stats Parsing**: ALWAYS parse WebSocket `stats` payloads via `src/lib/skyportStats.js` (`parseSkyportStats`). `skyportd` sends `message.args[0]` as a JSON object (`{ running, state, disk_bytes, stats: { CPUPerc, MemUsage, NetIO } }`), never assume a JSON string.
+- **WebSocket Stats Parsing**: ALWAYS parse WebSocket `stats` payloads via `src/lib/skyportStats.ts` (`parseSkyportStats`). `skyportd` sends `message.args[0]` as a JSON object (`{ running, state, disk_bytes, stats: { CPUPerc, MemUsage, NetIO } }`), never assume a JSON string.
 - **Console Stream**: Handle both `console output` and `daemon message` WebSocket events cleanly without legacy Pterodactyl/Wings string rewrites.
 - **Direct Multipart File Uploads**: Upload files directly to `POST /api/server/:id/files/upload?directory=...` via `FormData` (`files`/`file`) through the Toledo proxy (100 MB limit). Never construct `new URL()` on relative proxy paths or show Wings CORS warnings.
 - **Backups & Restore**: Identify backups using `backup.attributes.id ?? backup.attributes.uuid`, support optional backup names, and expose Skyport native restore (`POST /api/server/:id/backups/:backupId/restore`) with confirmation dialogs.

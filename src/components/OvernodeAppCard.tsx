@@ -38,6 +38,11 @@ export default function OvernodeAppCard({ variant = "dashboard" }: OvernodeAppCa
   const { settings } = useSettings();
   const [showNotes, setShowNotes] = useState(false);
 
+  const siteName = typeof settings?.name === 'string' && settings.name.trim()
+    ? settings.name.trim()
+    : 'Heliactyl';
+  const appTitle = `${siteName} Desktop`;
+
   // Check if disabled in TOML config
   const isEnabled = settings?.features?.desktopApp !== false;
 
@@ -52,7 +57,7 @@ export default function OvernodeAppCard({ variant = "dashboard" }: OvernodeAppCa
 
   // Fetch release info from Toledo backend
   const { data: appData } = useQuery<DesktopAppLatestResponse>({
-    queryKey: ['overnode-app-latest'],
+    queryKey: ['desktop-app-latest'],
     queryFn: async () => {
       const result = await apiClient.GET('/api/v5/app/latest');
       return (unwrapApiResponse(result, 'Failed to load desktop app metadata') ?? {}) as DesktopAppLatestResponse;
@@ -80,14 +85,14 @@ export default function OvernodeAppCard({ variant = "dashboard" }: OvernodeAppCa
           <div className="w-12 h-12 rounded-lg bg-th-raised border border-th-line/60 p-2 flex items-center justify-center flex-shrink-0">
             <img
               src={appIconSrc}
-              alt="Overnode Desktop"
+              alt={appTitle}
               className="w-full h-full object-contain rounded-md"
             />
           </div>
 
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h3 className="text-base font-semibold text-white tracking-tight">Overnode Desktop</h3>
+              <h3 className="text-base font-semibold text-white tracking-tight">{appTitle}</h3>
               <span className="text-[11px] font-mono text-th-muted bg-th-raised px-2 py-0.5 rounded border border-th-line/60">
                 v{latestVersion}
               </span>

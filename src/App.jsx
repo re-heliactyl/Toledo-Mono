@@ -443,9 +443,10 @@ export default function App() {
             <Route path="/admin/updater" element={<AdminUpdater />} />
           </Route>
 
+          <Route path="/website" element={<Website />} />
+
           {/* 404 catch-all route */}
           <Route path="*" element={<NotFound />} />
-          <Route path="/website" element={<Website />} />
         </Routes>
         </Suspense>
       </div>

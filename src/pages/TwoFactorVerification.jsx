@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Shield, AlertCircle, RefreshCw } from 'lucide-react';
 import { clearPrivateSession } from '@/lib/sessionCache';
+import { apiClient, assertApiOk } from '@/lib/api/client';
 
 const TwoFactorVerification = () => {
   const [verificationCode, setVerificationCode] = useState('');
@@ -38,28 +39,28 @@ const TwoFactorVerification = () => {
     setError(null);
 
     try {
-      const response = await fetch('/auth/2fa/verify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ code: verificationCode }),
+      const result = await apiClient.POST('/auth/2fa/verify', {
+        body: { code: verificationCode },
       });
 
-      const data = await response.json();
-
-      if (response.ok) {
-        // Redirect to the intended page or dashboard
-        const redirectUrl = location.state?.redirectUrl || '/dashboard';
-        navigate(redirectUrl, { replace: true });
-      } else {
-        if (data.code === 'USER_BANNED') {
+      if (!result.response.ok) {
+        const errData = result.error;
+        if (errData && typeof errData === 'object' && 'code' in errData && errData.code === 'USER_BANNED') {
           navigate('/banned', { replace: true });
           return;
         }
-        setError(data.error || 'Invalid verification code');
-        setVerificationCode('');
+        try {
+          assertApiOk(result, 'Invalid verification code');
+        } catch (err) {
+          setError(err instanceof Error ? err.message : 'Invalid verification code');
+          setVerificationCode('');
+          return;
+        }
       }
+
+      // Redirect to the intended page or dashboard
+      const redirectUrl = location.state?.redirectUrl || '/dashboard';
+      navigate(redirectUrl, { replace: true });
     } catch (error) {
       setError('Failed to verify code. Please try again.');
     } finally {
@@ -70,7 +71,8 @@ const TwoFactorVerification = () => {
   const handleCancel = () => {
     clearPrivateSession();
     // Sign out and redirect to login page
-    fetch('/auth/logout', { method: 'POST' })
+    apiClient.POST('/api/user/logout')
+      .catch(() => {})
       .finally(() => {
         navigate('/auth', { replace: true });
       });

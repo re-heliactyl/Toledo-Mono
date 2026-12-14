@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Copy, AlertCircle, RefreshCw, QrCode } from 'lucide-react';
+import { apiClient, assertApiOk, unwrapApiResponse } from '@/lib/api/client';
 
 const TwoFactorAuth = () => {
   const [isEnabled, setIsEnabled] = useState(false);
@@ -15,9 +16,8 @@ const TwoFactorAuth = () => {
   useEffect(() => {
     const fetchTwoFactorStatus = async () => {
       try {
-        const response = await fetch('/api/2fa/status');
-        if (response.ok) {
-          const data = await response.json();
+        const { data, response } = await apiClient.GET('/api/2fa/status');
+        if (response.ok && data) {
           setIsEnabled(data.enabled);
         }
       } catch (error) {
@@ -35,13 +35,11 @@ const TwoFactorAuth = () => {
     setMessage(null);
 
     try {
-      const response = await fetch('/api/2fa/setup', { method: 'POST' });
-      if (response.ok) {
-        const data = await response.json();
-        setSetupData(data);
-      } else {
-        throw new Error('Failed to initialize 2FA setup');
-      }
+      const data = unwrapApiResponse(
+        await apiClient.POST('/api/2fa/setup', { body: {} }),
+        'Failed to initialize 2FA setup'
+      );
+      setSetupData(data);
     } catch (error) {
       setMessage({ type: 'error', text: error.message || 'Failed to initialize 2FA setup' });
       setIsSettingUp(false);
@@ -55,27 +53,19 @@ const TwoFactorAuth = () => {
     }
 
     try {
-      const response = await fetch('/api/2fa/verify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          code: verificationCode,
-          secret: setupData.secret,
+      const data = unwrapApiResponse(
+        await apiClient.POST('/api/2fa/verify', {
+          body: {
+            code: verificationCode,
+            secret: setupData.secret,
+          },
         }),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setBackupCodes(data.backupCodes);
-        setShowBackupCodes(true);
-        setIsEnabled(true);
-        setMessage({ type: 'success', text: '2FA successfully enabled!' });
-      } else {
-        const error = await response.json();
-        throw new Error(error.message || 'Invalid verification code');
-      }
+        'Invalid verification code'
+      );
+      setBackupCodes(data.backupCodes);
+      setShowBackupCodes(true);
+      setIsEnabled(true);
+      setMessage({ type: 'success', text: '2FA successfully enabled!' });
     } catch (error) {
       setMessage({ type: 'error', text: error.message || 'Failed to verify code' });
     }
@@ -88,28 +78,20 @@ const TwoFactorAuth = () => {
     }
 
     try {
-      const response = await fetch('/api/2fa/disable', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          currentPassword,
+      assertApiOk(
+        await apiClient.POST('/api/2fa/disable', {
+          body: { currentPassword },
         }),
-      });
+        'Failed to disable 2FA'
+      );
 
-      if (response.ok) {
-        setIsEnabled(false);
-        setIsSettingUp(false);
-        setSetupData(null);
-        setCurrentPassword('');
-        setBackupCodes([]);
-        setShowBackupCodes(false);
-        setMessage({ type: 'success', text: '2FA has been disabled' });
-      } else {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to disable 2FA');
-      }
+      setIsEnabled(false);
+      setIsSettingUp(false);
+      setSetupData(null);
+      setCurrentPassword('');
+      setBackupCodes([]);
+      setShowBackupCodes(false);
+      setMessage({ type: 'success', text: '2FA has been disabled' });
     } catch (error) {
       setMessage({ type: 'error', text: error.message || 'Failed to disable 2FA' });
     }

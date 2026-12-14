@@ -119,19 +119,17 @@ const SettingsPage = () => {
   const [editedMinecraftProperties, setEditedMinecraftProperties] = useState({});
   const [editedMinecraftSpigot, setEditedMinecraftSpigot] = useState({});
 
-  // Fetch Minecraft settings
+  // Fetch Minecraft settings (disabled: backend route /api/server/:id/minecraft/settings is not implemented)
   const { data: minecraftData, isLoading: isLoadingMinecraft } = useQuery({
     queryKey: ['server', id, 'minecraft-settings'],
-    queryFn: async () => {
-      const { data } = await axios.get(`/api/server/${id}/minecraft/settings`);
-      return data;
-    }
+    enabled: false,
+    queryFn: async () => ({ isMinecraft: false, properties: {}, spigot: {} })
   });
 
   // Update Minecraft settings mutation
   const updateMinecraftSettings = useMutation({
-    mutationFn: async (updates) => {
-      await axios.post(`/api/server/${id}/minecraft/settings`, updates);
+    mutationFn: async () => {
+      throw new Error('Minecraft settings endpoint is not available');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['server', id, 'minecraft-settings'] });
