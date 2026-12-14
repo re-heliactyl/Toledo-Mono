@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { ShieldCheck, Copy, AlertCircle, RefreshCw } from 'lucide-react';
 import { apiClient, assertApiOk, unwrapApiResponse } from '@/lib/api/client';
 

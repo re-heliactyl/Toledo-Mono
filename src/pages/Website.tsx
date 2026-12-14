@@ -1,32 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronRight, Server, Globe, Shield, Zap, Menu, X, ChevronDown, CircleCheck, ExternalLink, Download } from 'lucide-react';
+import { ChevronRight, Server, Globe, Shield, Zap, Menu, X, CircleCheck, ExternalLink, Download } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 import OvernodeAppCard from '../components/OvernodeAppCard';
-
-interface NavItem {
-  label: string;
-  href: string;
-}
-
-interface NavDropdownProps {
-  title: string;
-  items: NavItem[];
-}
 
 interface FeatureCardProps {
   icon: React.ReactElement<{ className?: string }>;
   title: string;
   description: string;
-}
-
-interface PricingCardProps {
-  title: string;
-  price: string;
-  description: string;
-  features: string[];
-  buttonText: string;
-  popular?: boolean;
-  consoleUrl?: string;
 }
 
 interface FaqItemProps {
@@ -388,69 +368,6 @@ const LandingPage = () => {
   );
 };
 
-// Desktop Navigation Dropdown
-const _NavDropdown = ({ title, items }: NavDropdownProps) => {
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <div className="relative" onMouseLeave={() => setIsOpen(false)}>
-      <button
-        className="flex items-center gap-1 text-sm text-white hover:text-white/80 transition"
-        onMouseEnter={() => setIsOpen(true)}
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        {title}
-        <ChevronDown className="h-4 w-4" />
-      </button>
-
-      {isOpen && (
-        <div className="absolute left-0 mt-2 w-48 bg-th-surface border border-th-line rounded-md shadow-lg py-2 z-50">
-          {items.map((item, index) => (
-            <a
-              key={index}
-              href={item.href}
-              className="block px-4 py-2 text-sm text-th-muted hover:bg-th-line/20 hover:text-white transition"
-            >
-              {item.label}
-            </a>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
-
-// Mobile Navigation Accordion
-const _MobileNavAccordion = ({ title, items }: NavDropdownProps) => {
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <div>
-      <button
-        className="flex items-center justify-between w-full text-sm text-white hover:text-white/80 py-2 transition"
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        {title}
-        <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? 'transform rotate-180' : ''}`} />
-      </button>
-
-      {isOpen && (
-        <div className="pl-4 border-l border-th-line mt-2 space-y-2">
-          {items.map((item, index) => (
-            <a
-              key={index}
-              href={item.href}
-              className="block py-2 text-sm text-th-muted hover:text-white transition"
-            >
-              {item.label}
-            </a>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
-
 // Feature Card Component
 const FeatureCard = ({ icon, title, description }: FeatureCardProps) => (
   <div className="p-6 rounded-lg border border-th-line transition-all hover:shadow-md">
@@ -461,40 +378,6 @@ const FeatureCard = ({ icon, title, description }: FeatureCardProps) => (
     <p className="text-th-muted">
       {description}
     </p>
-  </div>
-);
-
-// Pricing Card Component
-const _PricingCard = ({ title, price, description, features, buttonText, popular, consoleUrl = '/dashboard' }: PricingCardProps) => (
-  <div className={`p-6 rounded-lg relative ${popular ? 'border-2 border-white' : 'border border-th-line'} bg-th-surface`}>
-    {popular && (
-      <div className="absolute top-0 right-0 transform translate-x-2 -translate-y-3 px-3 py-1 text-xs font-medium rounded-full bg-white text-black">
-        Most Popular
-      </div>
-    )}
-    <div className="text-center mb-6">
-      <h3 className="text-xl font-semibold mb-2">{title}</h3>
-      <div className="flex items-center justify-center">
-        <span className="text-4xl font-bold">{price}</span>
-        <span className="text-th-muted ml-1">&nbsp;one-time</span>
-      </div>
-      <p className="text-th-muted mt-2">
-        {description}
-      </p>
-    </div>
-    <ul className="space-y-3 mb-6">
-      {features.map((feature, index) => (
-        <li key={index} className="flex items-center">
-          <svg className="h-5 w-5 mr-2 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-          </svg>
-          <span className="text-sm">{feature}</span>
-        </li>
-      ))}
-    </ul>
-    <button onClick={() => window.location.href = consoleUrl} className={`w-full py-3 rounded-lg transition active:scale-95 text-sm font-medium ${popular ? 'bg-white text-black hover:bg-white/90' : 'border border-th-line hover:bg-th-line/50'}`}>
-      {buttonText}
-    </button>
   </div>
 );
 
