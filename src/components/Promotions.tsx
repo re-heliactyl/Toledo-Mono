@@ -1,25 +1,54 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BadgePercent, Check, Copy, Loader2, Tag, X } from 'lucide-react';
 import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
 
-const TARGET_LABELS = {
+const TARGET_LABELS: Record<string, string> = {
   auto_renew: 'Auto Renew',
   upgraded_pack: 'Upgraded Pack',
   god_pack: 'God Pack',
   coins: 'Coins',
 };
 
+export interface PromotionItem {
+  id: string;
+  name: string;
+  label: string;
+  description?: string | null;
+  code?: string | null;
+  targets: string[];
+  eligible: boolean;
+  expiresAt?: string | null;
+  remainingUses: number | null;
+  newUsersOnly?: boolean;
+}
+
+export interface PromotionsResponse {
+  promotions?: PromotionItem[];
+  [key: string]: unknown;
+}
+
+export interface PromoDiscount {
+  code: string;
+  label: string;
+  [key: string]: unknown;
+}
+
+export interface PromoQuote {
+  discount: PromoDiscount;
+  [key: string]: unknown;
+}
+
 export function usePromotions() {
-  return useQuery({
+  return useQuery<PromotionsResponse>({
     queryKey: ['promotions'],
-    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/v5/promotions')),
+    queryFn: async () => (unwrapApiResponse(await apiClient.GET('/api/v5/promotions')) ?? {}) as PromotionsResponse,
     staleTime: 60000,
     retry: false,
   });
 }
 
-function formatEnd(iso) {
+function formatEnd(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
@@ -33,7 +62,7 @@ function formatEnd(iso) {
   return `Until ${date.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })}`;
 }
 
-function CopyCode({ code }) {
+function CopyCode({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -57,9 +86,18 @@ function CopyCode({ code }) {
   );
 }
 
+export interface PromotionsBannerProps {
+  promotions?: PromotionItem[];
+  target?: string | string[];
+}
+
 /** Banner listing the public promotions the visitor can use. Renders nothing when there are none. */
-export function PromotionsBanner({ promotions, target }) {
-  const list = (promotions || []).filter((p) => p.eligible && (!target || p.targets.some((t) => target.includes(t))));
+export function PromotionsBanner({ promotions, target }: PromotionsBannerProps) {
+  const list = (promotions || []).filter(
+    (p) =>
+      p.eligible &&
+      (!target || p.targets.some((t) => (Array.isArray(target) ? target.includes(t) : target.includes(t))))
+  );
   if (list.length === 0) return null;
 
   return (
@@ -97,20 +135,26 @@ export function PromotionsBanner({ promotions, target }) {
   );
 }
 
+export interface PromoCodeInputProps {
+  applied: PromoQuote | null;
+  onApplied: (quote: PromoQuote | null) => void;
+  compact?: boolean;
+}
+
 /** Promo code entry. Calls `onApplied(quote)` with the server quote, or `onApplied(null)` when removed. */
-export function PromoCodeInput({ applied, onApplied, compact = false }) {
+export function PromoCodeInput({ applied, onApplied, compact = false }: PromoCodeInputProps) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const apply = async (e) => {
+  const apply = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const value = code.trim();
     if (!value) return;
     setLoading(true);
     setError('');
     try {
-      const data = unwrapApiResponse(await apiClient.POST('/api/v5/discounts/quote', { body: { code: value } }));
+      const data = unwrapApiResponse(await apiClient.POST('/api/v5/discounts/quote', { body: { code: value } })) as PromoQuote;
       onApplied(data);
       setCode('');
     } catch (err) {
@@ -159,8 +203,15 @@ export function PromoCodeInput({ applied, onApplied, compact = false }) {
   );
 }
 
+export interface DiscountedPriceProps {
+  price: number;
+  finalPrice?: number | null;
+  suffix?: string;
+  className?: string;
+}
+
 /** Price with a struck-through original when discounted. */
-export function DiscountedPrice({ price, finalPrice, suffix, className = 'text-2xl font-semibold' }) {
+export function DiscountedPrice({ price, finalPrice, suffix, className = 'text-2xl font-semibold' }: DiscountedPriceProps) {
   const discounted = typeof finalPrice === 'number' && finalPrice < price;
   return (
     <div className={className}>

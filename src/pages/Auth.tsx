@@ -5,8 +5,26 @@ import { useSettings } from '../hooks/useSettings';
 import { clearPrivateSession } from '@/lib/sessionCache';
 import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 
+interface ToastState {
+  visible: boolean;
+  title: string;
+  description: string;
+}
+
+interface AuthenticationOptionsResponse {
+  challenge: string;
+  timeout?: number;
+  rpId?: string;
+  allowCredentials?: Array<{
+    id: string;
+    type: PublicKeyCredentialType;
+    transports?: AuthenticatorTransport[];
+  }>;
+  userVerification?: UserVerificationRequirement;
+}
+
 // Discord icon component
-const DiscordIcon = ({ className }) => (
+const DiscordIcon = ({ className }: { className?: string }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     className={className}
@@ -25,7 +43,13 @@ const DiscordIcon = ({ className }) => (
 );
 
 // Toast component for notifications
-const Toast = ({ toast, setToast }) => {
+const Toast = ({
+  toast,
+  setToast,
+}: {
+  toast: ToastState;
+  setToast: React.Dispatch<React.SetStateAction<ToastState>>;
+}) => {
   if (!toast.visible) return null;
 
   return (
@@ -57,7 +81,7 @@ const AuthPage = () => {
   const { settings, isLoading: isSettingsLoading } = useSettings();
 
   // Toast state for simple notifications
-  const [toast, setToast] = useState({ visible: false, title: '', description: '' });
+  const [toast, setToast] = useState<ToastState>({ visible: false, title: '', description: '' });
 
   // Check if already logged in and if browser supports WebAuthn
   useEffect(() => {
@@ -103,7 +127,7 @@ const AuthPage = () => {
     checkAuth();
   }, [navigate]);
 
-  const showToast = useCallback((title, description) => {
+  const showToast = useCallback((title: string, description: string) => {
     setToast({ visible: true, title, description });
   }, []);
 
@@ -157,14 +181,14 @@ const AuthPage = () => {
     clearPrivateSession();
     try {
       window.location.href = '/auth/discord/login';
-    } catch (err) {
+    } catch {
       showToast('Error', 'Failed to redirect to Discord. Please try again.');
       setIsLoading(false);
     }
   };
 
   // Helper function to convert base64url to ArrayBuffer
-  const base64urlToBuffer = (base64url) => {
+  const base64urlToBuffer = (base64url: string): ArrayBuffer => {
     const padding = '='.repeat((4 - (base64url.length % 4)) % 4);
     const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/') + padding;
     const binary = window.atob(base64);
@@ -179,7 +203,7 @@ const AuthPage = () => {
   };
 
   // Helper function to convert ArrayBuffer to base64url
-  const bufferToBase64url = (buffer) => {
+  const bufferToBase64url = (buffer: ArrayBuffer): string => {
     const bytes = new Uint8Array(buffer);
     let binary = '';
 
@@ -206,33 +230,40 @@ const AuthPage = () => {
       const options = unwrapApiResponse(
         await apiClient.GET('/auth/passkey/options'),
         'Failed to start authentication'
-      );
+      ) as unknown as AuthenticationOptionsResponse;
 
       // 2. Convert options for the credential API
-      options.challenge = base64urlToBuffer(options.challenge);
-      if (options.allowCredentials) {
-        options.allowCredentials = options.allowCredentials.map(cred => ({
+      const publicKeyOptions: PublicKeyCredentialRequestOptions = {
+        ...options,
+        challenge: base64urlToBuffer(options.challenge),
+        allowCredentials: options.allowCredentials?.map((cred) => ({
           ...cred,
-          id: base64urlToBuffer(cred.id)
-        }));
-      }
+          id: base64urlToBuffer(cred.id),
+        })),
+      };
 
       // 3. Get credential from browser
-      const credential = await navigator.credentials.get({
-        publicKey: options
-      });
+      const credential = (await navigator.credentials.get({
+        publicKey: publicKeyOptions
+      })) as PublicKeyCredential | null;
+
+      if (!credential) {
+        throw new Error('Authentication was cancelled or returned no credential');
+      }
+
+      const credResponse = credential.response as AuthenticatorAssertionResponse;
 
       // 4. Send credential to server for verification
       const authResponse = {
         id: credential.id,
         rawId: bufferToBase64url(credential.rawId),
         response: {
-          clientDataJSON: bufferToBase64url(credential.response.clientDataJSON),
-          authenticatorData: bufferToBase64url(credential.response.authenticatorData),
-          signature: bufferToBase64url(credential.response.signature),
-          userHandle: credential.response.userHandle ? bufferToBase64url(credential.response.userHandle) : null
+          clientDataJSON: bufferToBase64url(credResponse.clientDataJSON),
+          authenticatorData: bufferToBase64url(credResponse.authenticatorData),
+          signature: bufferToBase64url(credResponse.signature),
+          userHandle: credResponse.userHandle ? bufferToBase64url(credResponse.userHandle) : undefined
         },
-        type: credential.type
+        type: 'public-key' as const
       };
 
       const verificationRes = await apiClient.POST('/auth/passkey/verify', {
@@ -240,7 +271,7 @@ const AuthPage = () => {
       });
 
       if (!verificationRes.response.ok) {
-        const errData = verificationRes.error;
+        const errData: unknown = verificationRes.error;
         if (errData && typeof errData === 'object' && 'code' in errData && errData.code === 'USER_BANNED') {
           navigate('/banned', { replace: true });
           return;
@@ -254,12 +285,12 @@ const AuthPage = () => {
     } catch (err) {
       console.error('Passkey authentication error:', err);
       // Show user-friendly error
-      if (err.name === 'NotAllowedError') {
+      if (err instanceof Error && err.name === 'NotAllowedError') {
         setErrorMessage('Authentication was cancelled');
-      } else if (err.name === 'SecurityError') {
+      } else if (err instanceof Error && err.name === 'SecurityError') {
         setErrorMessage('Security error occurred. Make sure you\'re using HTTPS.');
       } else {
-        setErrorMessage(err.message || 'Failed to authenticate with passkey');
+        setErrorMessage(err instanceof Error ? err.message : 'Failed to authenticate with passkey');
       }
       setIsPasskeyLoading(false);
     }
@@ -306,7 +337,7 @@ const AuthPage = () => {
           alt={settings?.name || "Heliactyl"}
           width="160"
           height="40"
-          fetchpriority="high"
+          fetchPriority="high"
           className="h-10 w-auto hover:opacity-90 transition-opacity"
         />
       </div>

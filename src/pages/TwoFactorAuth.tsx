@@ -1,24 +1,38 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, Copy, AlertCircle, RefreshCw, QrCode } from 'lucide-react';
+import { ShieldCheck, Copy, AlertCircle, RefreshCw } from 'lucide-react';
 import { apiClient, assertApiOk, unwrapApiResponse } from '@/lib/api/client';
+
+interface TwoFactorSetupData {
+  secret: string;
+  qrCodeUrl: string;
+}
+
+interface StatusMessage {
+  type: 'error' | 'success';
+  text: string;
+}
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
 
 const TwoFactorAuth = () => {
   const [isEnabled, setIsEnabled] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSettingUp, setIsSettingUp] = useState(false);
-  const [setupData, setSetupData] = useState(null);
+  const [setupData, setSetupData] = useState<TwoFactorSetupData | null>(null);
   const [verificationCode, setVerificationCode] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
-  const [backupCodes, setBackupCodes] = useState([]);
+  const [backupCodes, setBackupCodes] = useState<string[]>([]);
   const [showBackupCodes, setShowBackupCodes] = useState(false);
-  const [message, setMessage] = useState(null);
+  const [message, setMessage] = useState<StatusMessage | null>(null);
 
   useEffect(() => {
     const fetchTwoFactorStatus = async () => {
       try {
         const { data, response } = await apiClient.GET('/api/2fa/status');
         if (response.ok && data) {
-          setIsEnabled(data.enabled);
+          setIsEnabled(Boolean(data.enabled));
         }
       } catch (error) {
         console.error('Failed to fetch 2FA status:', error);
@@ -39,9 +53,9 @@ const TwoFactorAuth = () => {
         await apiClient.POST('/api/2fa/setup', { body: {} }),
         'Failed to initialize 2FA setup'
       );
-      setSetupData(data);
+      setSetupData(data as unknown as TwoFactorSetupData);
     } catch (error) {
-      setMessage({ type: 'error', text: error.message || 'Failed to initialize 2FA setup' });
+      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to initialize 2FA setup') });
       setIsSettingUp(false);
     }
   };
@@ -49,6 +63,10 @@ const TwoFactorAuth = () => {
   const verifyAndEnable = async () => {
     if (!verificationCode || verificationCode.length !== 6) {
       setMessage({ type: 'error', text: 'Please enter a valid 6-digit code' });
+      return;
+    }
+
+    if (!setupData) {
       return;
     }
 
@@ -62,12 +80,12 @@ const TwoFactorAuth = () => {
         }),
         'Invalid verification code'
       );
-      setBackupCodes(data.backupCodes);
+      setBackupCodes(Array.isArray(data?.backupCodes) ? (data.backupCodes as string[]) : []);
       setShowBackupCodes(true);
       setIsEnabled(true);
       setMessage({ type: 'success', text: '2FA successfully enabled!' });
     } catch (error) {
-      setMessage({ type: 'error', text: error.message || 'Failed to verify code' });
+      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to verify code') });
     }
   };
 
@@ -93,11 +111,11 @@ const TwoFactorAuth = () => {
       setShowBackupCodes(false);
       setMessage({ type: 'success', text: '2FA has been disabled' });
     } catch (error) {
-      setMessage({ type: 'error', text: error.message || 'Failed to disable 2FA' });
+      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to disable 2FA') });
     }
   };
 
-  const copyToClipboard = (text) => {
+  const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     setMessage({ type: 'success', text: 'Copied to clipboard!' });
   };

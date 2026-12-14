@@ -1,11 +1,22 @@
 import { Check, Crown, Loader2, Lock, Palette } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ThemePreview } from '@/components/ThemePreview';
-import { useTheme } from '@/hooks/useTheme';
+import { useTheme, type ThemePreviewPalette } from '@/hooks/useTheme';
 import { useToast } from '@/hooks/use-toast';
 import { showApiErrorToast } from '@/lib/api';
+import type { ThemeId } from '@/lib/themes';
 
-function ThemeOption({ label, description, preview, active, disabled, onSelect, badge }) {
+interface ThemeOptionProps {
+  label: string;
+  description?: string;
+  preview?: ThemePreviewPalette;
+  active: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+  badge?: string | null;
+}
+
+function ThemeOption({ label, description, preview, active, disabled, onSelect, badge }: ThemeOptionProps) {
   return (
     <button
       type="button"
@@ -56,7 +67,7 @@ export function AppearanceSettings() {
 
   const defaultThemeName = themes.find((theme) => theme.id === defaultTheme)?.name || defaultTheme;
 
-  const handleSelect = async (themeId) => {
+  const handleSelect = async (themeId: ThemeId | null) => {
     if (!canCustomize || isSaving || themeId === selectedTheme) return;
     try {
       await setUserTheme(themeId);
@@ -118,7 +129,7 @@ export function AppearanceSettings() {
           {themes.map((theme) => (
             <ThemeOption
               key={theme.id}
-              label={theme.name}
+              label={theme.name ?? theme.id}
               description={theme.description}
               preview={theme.preview}
               badge={theme.id === defaultTheme ? 'Default' : null}

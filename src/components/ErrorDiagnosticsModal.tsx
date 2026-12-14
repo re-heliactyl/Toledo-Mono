@@ -1,16 +1,58 @@
-import React, { useState } from 'react';
+import { useState, type ButtonHTMLAttributes, type ComponentType, type HTMLAttributes, type ReactNode } from 'react';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
+  Dialog as RawDialog,
+  DialogContent as RawDialogContent,
+  DialogHeader as RawDialogHeader,
+  DialogTitle as RawDialogTitle,
+  DialogDescription as RawDialogDescription,
+  DialogFooter as RawDialogFooter,
 } from '~/components/ui/dialog';
-import { Button } from '~/components/ui/button';
+import { Button as RawButton } from '~/components/ui/button';
 import { AlertTriangle, Copy, Check, Info, ShieldAlert } from 'lucide-react';
 
-export function ErrorDiagnosticsModal({ isOpen, onClose, errorData }) {
+interface DialogProps {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children?: ReactNode;
+}
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
+  size?: 'default' | 'sm' | 'lg' | 'icon';
+}
+
+const Dialog = RawDialog as unknown as ComponentType<DialogProps>;
+const DialogContent = RawDialogContent as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
+const DialogHeader = RawDialogHeader as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
+const DialogTitle = RawDialogTitle as unknown as ComponentType<HTMLAttributes<HTMLHeadingElement>>;
+const DialogDescription = RawDialogDescription as unknown as ComponentType<HTMLAttributes<HTMLParagraphElement>>;
+const DialogFooter = RawDialogFooter as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
+const Button = RawButton as unknown as ComponentType<ButtonProps>;
+
+export interface ErrorRawDetails {
+  timestamp?: string;
+  method?: string;
+  url?: string;
+  responsePayload?: unknown;
+}
+
+export interface ErrorDiagnosticsData {
+  code?: string;
+  title?: string;
+  message?: string;
+  cause?: string;
+  suggestion?: string;
+  status?: string | number;
+  rawDetails?: ErrorRawDetails;
+}
+
+export interface ErrorDiagnosticsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  errorData: ErrorDiagnosticsData | null | undefined;
+}
+
+export function ErrorDiagnosticsModal({ isOpen, onClose, errorData }: ErrorDiagnosticsModalProps) {
   const [copied, setCopied] = useState(false);
 
   if (!errorData) return null;

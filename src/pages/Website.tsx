@@ -3,6 +3,37 @@ import { ChevronRight, Server, Globe, Shield, Zap, Menu, X, ChevronDown, CircleC
 import { useSettings } from '../hooks/useSettings';
 import OvernodeAppCard from '../components/OvernodeAppCard';
 
+interface NavItem {
+  label: string;
+  href: string;
+}
+
+interface NavDropdownProps {
+  title: string;
+  items: NavItem[];
+}
+
+interface FeatureCardProps {
+  icon: React.ReactElement<{ className?: string }>;
+  title: string;
+  description: string;
+}
+
+interface PricingCardProps {
+  title: string;
+  price: string;
+  description: string;
+  features: string[];
+  buttonText: string;
+  popular?: boolean;
+  consoleUrl?: string;
+}
+
+interface FaqItemProps {
+  question: string;
+  answer: string;
+}
+
 const LandingPage = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -358,7 +389,7 @@ const LandingPage = () => {
 };
 
 // Desktop Navigation Dropdown
-const NavDropdown = ({ title, items }) => {
+const _NavDropdown = ({ title, items }: NavDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -390,7 +421,7 @@ const NavDropdown = ({ title, items }) => {
 };
 
 // Mobile Navigation Accordion
-const MobileNavAccordion = ({ title, items }) => {
+const _MobileNavAccordion = ({ title, items }: NavDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -421,7 +452,7 @@ const MobileNavAccordion = ({ title, items }) => {
 };
 
 // Feature Card Component
-const FeatureCard = ({ icon, title, description }) => (
+const FeatureCard = ({ icon, title, description }: FeatureCardProps) => (
   <div className="p-6 rounded-lg border border-th-line transition-all hover:shadow-md">
     <div className="p-3 rounded-full inline-block mb-4 bg-th-raised border-white/5">
       {React.cloneElement(icon, { className: 'h-4 w-4' })}
@@ -434,7 +465,7 @@ const FeatureCard = ({ icon, title, description }) => (
 );
 
 // Pricing Card Component
-const PricingCard = ({ title, price, description, features, buttonText, popular }) => (
+const _PricingCard = ({ title, price, description, features, buttonText, popular, consoleUrl = '/dashboard' }: PricingCardProps) => (
   <div className={`p-6 rounded-lg relative ${popular ? 'border-2 border-white' : 'border border-th-line'} bg-th-surface`}>
     {popular && (
       <div className="absolute top-0 right-0 transform translate-x-2 -translate-y-3 px-3 py-1 text-xs font-medium rounded-full bg-white text-black">
@@ -468,7 +499,7 @@ const PricingCard = ({ title, price, description, features, buttonText, popular 
 );
 
 // FAQ Item Component
-const FaqItem = ({ question, answer }) => {
+const FaqItem = ({ question, answer }: FaqItemProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (

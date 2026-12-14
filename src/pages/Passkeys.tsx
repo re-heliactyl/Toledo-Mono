@@ -13,14 +13,39 @@ import {
   Shield
 } from 'lucide-react';
 
+interface PasskeyItem {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
+interface RegistrationOptionsResponse {
+  rp: PublicKeyCredentialRpEntity;
+  user: {
+    id: string;
+    name: string;
+    displayName: string;
+  };
+  challenge: string;
+  pubKeyCredParams: PublicKeyCredentialParameters[];
+  timeout?: number;
+  excludeCredentials?: Array<{
+    id: string;
+    type: PublicKeyCredentialType;
+    transports?: AuthenticatorTransport[];
+  }>;
+  authenticatorSelection?: AuthenticatorSelectionCriteria;
+  attestation?: AttestationConveyancePreference;
+}
+
 const PasskeysPage = () => {
   const { toast } = useToast();
-  const [passkeys, setPasskeys] = useState([]);
+  const [passkeys, setPasskeys] = useState<PasskeyItem[]>([]);
   const [isPasskeyEnabled, setIsPasskeyEnabled] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [newPasskeyName, setNewPasskeyName] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(null);
+  const [isDeleting, setIsDeleting] = useState<string | null>(null);
 
   // Check if browser supports WebAuthn
   const supportsWebAuthn = typeof window !== 'undefined' &&
@@ -34,8 +59,8 @@ const PasskeysPage = () => {
         await apiClient.GET('/api/passkey/status'),
         'Failed to fetch passkey status'
       );
-      setPasskeys(data?.passkeys || []);
-      setIsPasskeyEnabled(data?.enabled || false);
+      setPasskeys((data?.passkeys as PasskeyItem[] | undefined) || []);
+      setIsPasskeyEnabled(Boolean(data?.enabled));
     } catch (err) {
       console.error('Error fetching passkey status:', err);
       toast({
@@ -57,7 +82,7 @@ const PasskeysPage = () => {
   }, []);
 
   // Helper functions for WebAuthn
-  const base64urlToBuffer = (base64url) => {
+  const base64urlToBuffer = (base64url: string): ArrayBuffer => {
     const padding = '='.repeat((4 - (base64url.length % 4)) % 4);
     const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/') + padding;
     const binary = window.atob(base64);
@@ -71,7 +96,7 @@ const PasskeysPage = () => {
     return buffer;
   };
 
-  const bufferToBase64url = (buffer) => {
+  const bufferToBase64url = (buffer: ArrayBuffer): string => {
     const bytes = new Uint8Array(buffer);
     let binary = '';
 
@@ -84,7 +109,7 @@ const PasskeysPage = () => {
   };
 
   // Register new passkey
-  const registerPasskey = async (e) => {
+  const registerPasskey = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!newPasskeyName.trim()) {
@@ -104,39 +129,51 @@ const PasskeysPage = () => {
           body: { name: newPasskeyName.trim() }
         }),
         'Failed to start registration'
-      );
+      ) as unknown as RegistrationOptionsResponse;
+
       // 2. Create credential with browser API
-      options.user.id = base64urlToBuffer(options.user.id);
-      options.challenge = base64urlToBuffer(options.challenge);
-      if (options.excludeCredentials) {
-        options.excludeCredentials = options.excludeCredentials.map(cred => ({
+      const publicKeyOptions: PublicKeyCredentialCreationOptions = {
+        ...options,
+        challenge: base64urlToBuffer(options.challenge),
+        user: {
+          ...options.user,
+          id: base64urlToBuffer(options.user.id),
+        },
+        excludeCredentials: options.excludeCredentials?.map((cred) => ({
           ...cred,
-          id: base64urlToBuffer(cred.id)
-        }));
+          id: base64urlToBuffer(cred.id),
+        })),
+      };
+
+      let credential: PublicKeyCredential | null;
+      try {
+        credential = (await navigator.credentials.create({
+          publicKey: publicKeyOptions
+        })) as PublicKeyCredential | null;
+      } catch (credError) {
+        if (credError instanceof Error && credError.name === 'NotAllowedError') {
+          throw new Error('Registration was cancelled or timed out');
+        }
+        const message = credError instanceof Error ? credError.message : 'Unknown error';
+        throw new Error(`Passkey creation failed: ${message}`);
       }
 
-      let credential;
-      try {
-        credential = await navigator.credentials.create({
-          publicKey: options
-        });
-      } catch (credError) {
-        if (credError.name === 'NotAllowedError') {
-          throw new Error('Registration was cancelled or timed out');
-        } else {
-          throw new Error(`Passkey creation failed: ${credError.message}`);
-        }
+      if (!credential) {
+        throw new Error('Passkey creation failed: no credential returned');
       }
+
+      const credResponse = credential.response as AuthenticatorAttestationResponse;
+
       // 3. Send credential to server for verification
       const attestationResponse = {
         id: credential.id,
         rawId: bufferToBase64url(credential.rawId),
         response: {
-          clientDataJSON: bufferToBase64url(credential.response.clientDataJSON),
-          attestationObject: bufferToBase64url(credential.response.attestationObject)
+          clientDataJSON: bufferToBase64url(credResponse.clientDataJSON),
+          attestationObject: bufferToBase64url(credResponse.attestationObject)
         },
-        type: credential.type,
-        transports: credential.response.getTransports ? credential.response.getTransports() : undefined
+        type: 'public-key' as const,
+        transports: typeof credResponse.getTransports === 'function' ? credResponse.getTransports() : undefined
       };
       const verificationData = unwrapApiResponse(
         await apiClient.POST('/api/passkey/register', {
@@ -144,7 +181,7 @@ const PasskeysPage = () => {
         }),
         'Failed to register passkey'
       );
-      setPasskeys(verificationData.passkeys);
+      setPasskeys((verificationData?.passkeys as PasskeyItem[] | undefined) || []);
       setIsPasskeyEnabled(true);
       toast({
         title: 'Success',
@@ -155,7 +192,7 @@ const PasskeysPage = () => {
       console.error('Passkey registration error:', err);
       toast({
         title: 'Error',
-        description: err.message || 'Failed to register passkey',
+        description: err instanceof Error ? err.message : 'Failed to register passkey',
         variant: 'destructive',
       });
     } finally {
@@ -164,7 +201,7 @@ const PasskeysPage = () => {
   };
 
   // Remove passkey
-  const removePasskey = async (passkeyId) => {
+  const removePasskey = async (passkeyId: string) => {
     try {
       setIsDeleting(passkeyId);
       const data = unwrapApiResponse(
@@ -174,8 +211,9 @@ const PasskeysPage = () => {
         }),
         'Failed to remove passkey'
       );
-      setPasskeys(data.passkeys);
-      setIsPasskeyEnabled(data.passkeys.length > 0);
+      const updatedPasskeys = (data?.passkeys as PasskeyItem[] | undefined) || [];
+      setPasskeys(updatedPasskeys);
+      setIsPasskeyEnabled(updatedPasskeys.length > 0);
       toast({
         title: 'Success',
         description: 'Passkey successfully removed',
@@ -184,7 +222,7 @@ const PasskeysPage = () => {
       console.error('Error removing passkey:', err);
       toast({
         title: 'Error',
-        description: err.message || 'Failed to remove passkey',
+        description: err instanceof Error ? err.message : 'Failed to remove passkey',
         variant: 'destructive',
       });
     } finally {
@@ -342,6 +380,6 @@ const PasskeysPage = () => {
       </div>
     </div>
   );
-}
+};
 
 export default PasskeysPage;

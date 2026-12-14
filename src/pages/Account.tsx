@@ -8,34 +8,68 @@ import { useToast } from '@/hooks/use-toast';
 import { formatRelativeDate } from '@/lib/format';
 import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 
+type AccountTab = 'account' | 'security' | 'sessions' | 'referrals';
+
+interface StatusMessage {
+  type: 'error' | 'success';
+  text: string;
+}
+
+interface UserData {
+  id: string;
+  username: string;
+  email?: string | null;
+  skyportEmail?: string | null;
+  pterodactylEmail?: string | null;
+}
+
+interface SessionLocation {
+  city?: string | null;
+  region?: string | null;
+  country?: string | null;
+}
+
+interface UserSession {
+  id: string;
+  isCurrent?: boolean;
+  userAgent?: string | null;
+  ip?: string | null;
+  location?: SessionLocation | null;
+  lastActivity?: string | null;
+  createdAt?: string | null;
+}
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
 const AccountPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState("account");
+  const [activeTab, setActiveTab] = useState<AccountTab>("account");
   const [claimCode, setClaimCode] = useState('');
   const [newCode, setNewCode] = useState('');
-  const [message, setMessage] = useState(null);
+  const [message, setMessage] = useState<StatusMessage | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [userData, setUserData] = useState(null);
+  const [userData, setUserData] = useState<UserData | null>(null);
   const [coinsBalance, setCoinsBalance] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [showPassword, setShowPassword] = useState(false);
-  const [sftpPassword, setSftpPassword] = useState('');
+  const [_sftpPassword, setSftpPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordMessage, setPasswordMessage] = useState(null);
-  
+  const [passwordMessage, setPasswordMessage] = useState<StatusMessage | null>(null);
+
   // Account deletion state
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
-  const [deleteError, setDeleteError] = useState(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Sessions state
-  const [sessions, setSessions] = useState([]);
+  const [sessions, setSessions] = useState<UserSession[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(true);
-  const [sessionsError, setSessionsError] = useState(null);
-  const [disconnecting, setDisconnecting] = useState(null);
+  const [sessionsError, setSessionsError] = useState<string | null>(null);
+  const [disconnecting, setDisconnecting] = useState<string | null>(null);
   const [revokingOthers, setRevokingOthers] = useState(false);
 
   useEffect(() => {
@@ -44,13 +78,13 @@ const AccountPage = () => {
         // Use consolidated init endpoint for user + coins
         const initData = unwrapApiResponse(await apiClient.GET('/api/v5/init'), 'Failed to load account data');
         if (initData?.user) {
-          setUserData(initData.user);
+          setUserData(initData.user as UserData);
         }
-        setCoinsBalance(initData?.coins || 0);
+        setCoinsBalance(typeof initData?.coins === 'number' ? initData.coins : 0);
 
         // Fetch SFTP password (not in init)
         const passwordData = unwrapApiResponse(await apiClient.GET('/api/password'), 'Failed to fetch SFTP password');
-        setSftpPassword(passwordData?.password);
+        setSftpPassword(typeof passwordData?.password === 'string' ? passwordData.password : '');
       } catch (error) {
         console.error('Failed to fetch data:', error);
       } finally {
@@ -63,7 +97,7 @@ const AccountPage = () => {
     const coinsInterval = setInterval(async () => {
       try {
         const coinsData = unwrapApiResponse(await apiClient.GET('/api/coins'), 'Failed to fetch coins balance');
-        setCoinsBalance(coinsData?.coins);
+        setCoinsBalance(typeof coinsData?.coins === 'number' ? coinsData.coins : 0);
       } catch (error) {
         console.error('Failed to fetch coins balance:', error);
       }
@@ -80,10 +114,10 @@ const AccountPage = () => {
         await apiClient.GET('/api/user/sessions'),
         'Failed to load active sessions'
       );
-      setSessions(data?.sessions || []);
+      setSessions((data?.sessions as UserSession[] | undefined) || []);
     } catch (err) {
       console.error('Failed to fetch sessions:', err);
-      setSessionsError(err?.message || 'Failed to load active sessions');
+      setSessionsError(getErrorMessage(err, 'Failed to load active sessions'));
     } finally {
       setSessionsLoading(false);
     }
@@ -99,6 +133,7 @@ const AccountPage = () => {
     try {
       setRevokingOthers(true);
       const { error, response } = await apiClient.POST('/api/user/sessions/revoke-others');
+      const errObj: unknown = error;
       if (response.ok) {
         setSessions((prev) => prev.filter((s) => s.isCurrent));
         toast({
@@ -106,7 +141,7 @@ const AccountPage = () => {
           description: 'All other active sessions have been disconnected.'
         });
       } else {
-        const errorMsg = (typeof error === 'object' && error !== null && 'error' in error && typeof error.error === 'string' && error.error)
+        const errorMsg = (typeof errObj === 'object' && errObj !== null && 'error' in errObj && typeof errObj.error === 'string' && errObj.error)
           || 'Failed to revoke other sessions';
         toast({
           title: 'Revocation Failed',
@@ -126,12 +161,13 @@ const AccountPage = () => {
     }
   };
 
-  const disconnectSession = async (sessionId) => {
+  const disconnectSession = async (sessionId: string) => {
     try {
       setDisconnecting(sessionId);
       const { error, response } = await apiClient.DELETE('/api/user/sessions/{sid}', {
         params: { path: { sid: sessionId } }
       });
+      const errObj: unknown = error;
       if (response.ok) {
         setSessions((prev) => prev.filter((s) => s.id !== sessionId));
         toast({
@@ -139,7 +175,7 @@ const AccountPage = () => {
           description: 'The session has been disconnected.'
         });
       } else {
-        const errorMsg = (typeof error === 'object' && error !== null && 'error' in error && typeof error.error === 'string' && error.error)
+        const errorMsg = (typeof errObj === 'object' && errObj !== null && 'error' in errObj && typeof errObj.error === 'string' && errObj.error)
           || 'Failed to disconnect session';
         toast({
           title: 'Disconnect Failed',
@@ -159,7 +195,7 @@ const AccountPage = () => {
     }
   };
 
-  const truncateUA = (ua) => {
+  const truncateUA = (ua: string | null | undefined): string => {
     if (!ua) return 'Web Browser';
     const lower = ua.toLowerCase();
     let browser = 'Browser';
@@ -186,9 +222,9 @@ const AccountPage = () => {
     return browser;
   };
 
-  const formatLocation = (loc) => {
+  const formatLocation = (loc: SessionLocation | null | undefined): string | null => {
     if (!loc) return null;
-    const parts = [];
+    const parts: string[] = [];
     if (loc.city) parts.push(loc.city);
     if (loc.region) parts.push(loc.region);
     if (loc.country) parts.push(loc.country);
@@ -208,14 +244,14 @@ const AccountPage = () => {
         'Failed to claim code. Please try again.'
       );
 
-      if (data?.error) {
+      if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string' && data.error) {
         setMessage({ type: 'error', text: data.error });
       } else {
         setMessage({ type: 'success', text: 'Successfully claimed referral code! You received 250 coins.' });
         setClaimCode('');
       }
     } catch (error) {
-      setMessage({ type: 'error', text: error?.message || 'Failed to claim code. Please try again.' });
+      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to claim code. Please try again.') });
     }
     setIsSubmitting(false);
   };
@@ -233,14 +269,14 @@ const AccountPage = () => {
         'Failed to generate code. Please try again.'
       );
 
-      if (data?.error) {
+      if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string' && data.error) {
         setMessage({ type: 'error', text: data.error });
       } else {
         setMessage({ type: 'success', text: 'Successfully created referral code!' });
         setNewCode('');
       }
     } catch (error) {
-      setMessage({ type: 'error', text: error?.message || 'Failed to generate code. Please try again.' });
+      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to generate code. Please try again.') });
     }
     setIsSubmitting(false);
   };
@@ -262,22 +298,22 @@ const AccountPage = () => {
         'Failed to update password'
       );
 
-      if (data?.error) {
+      if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string' && data.error) {
         setPasswordMessage({ type: 'error', text: data.error });
       } else {
         setPasswordMessage({ type: 'success', text: 'Password updated successfully' });
         setNewPassword('');
         setConfirmPassword('');
         const passwordData = unwrapApiResponse(await apiClient.GET('/api/password'), 'Failed to fetch SFTP password');
-        setSftpPassword(passwordData?.password);
+        setSftpPassword(typeof passwordData?.password === 'string' ? passwordData.password : '');
       }
     } catch (error) {
-      setPasswordMessage({ type: 'error', text: error?.message || 'Failed to update password' });
+      setPasswordMessage({ type: 'error', text: getErrorMessage(error, 'Failed to update password') });
     }
   };
 
   const handleDeleteAccount = async () => {
-    if (deleteConfirmation !== userData.username) {
+    if (!userData || deleteConfirmation !== userData.username) {
       setDeleteError('Username does not match');
       return;
     }
@@ -287,24 +323,26 @@ const AccountPage = () => {
 
     try {
       const { data, error, response } = await apiClient.DELETE('/api/user/account');
+      const errObj: unknown = error;
+      const dataError = data && typeof data === 'object' && 'error' in data && typeof data.error === 'string' ? data.error : null;
 
-      if (!response.ok || error || data?.error) {
-        const errMsg = (typeof error === 'object' && error !== null && 'error' in error && typeof error.error === 'string' && error.error)
-          || data?.error
+      if (!response.ok || errObj || dataError) {
+        const errMsg = (typeof errObj === 'object' && errObj !== null && 'error' in errObj && typeof errObj.error === 'string' && errObj.error)
+          || dataError
           || 'Failed to delete account. Please try again.';
         setDeleteError(errMsg);
       } else {
         handleDeleteDialogClose(false);
         navigate('/auth');
       }
-    } catch (error) {
+    } catch {
       setDeleteError('Failed to delete account. Please try again.');
     } finally {
       setIsDeleting(false);
     }
   };
 
-  const handleDeleteDialogClose = (open) => {
+  const handleDeleteDialogClose = (open: boolean) => {
     if (!open && isDeleting) {
       return;
     }
@@ -316,7 +354,7 @@ const AccountPage = () => {
     }
   };
 
-  const copyToClipboard = (text) => {
+  const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     setMessage({ type: 'success', text: 'Copied to clipboard!' });
   };
@@ -341,8 +379,11 @@ const AccountPage = () => {
                 alt={userData.username}
                 className="h-full w-full object-cover flex-shrink-0"
                 onError={(e) => {
-                  e.target.style.display = 'none';
-                  e.target.nextSibling.style.display = 'flex';
+                  e.currentTarget.style.display = 'none';
+                  const fallback = e.currentTarget.nextElementSibling;
+                  if (fallback instanceof HTMLElement) {
+                    fallback.style.display = 'flex';
+                  }
                 }}
               />
               <div className="h-full w-full items-center justify-center hidden">
@@ -825,12 +866,12 @@ const AccountPage = () => {
             </div>
             <h3 className="text-lg font-semibold text-white">Delete Account Permanently</h3>
           </div>
-          
+
           <div className="space-y-4">
             <p className="text-sm text-th-muted">
               This action <span className="font-bold text-white">cannot be undone</span>. This will permanently delete your account and all associated data.
             </p>
-            
+
             <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-md">
               <p className="text-sm text-red-400 font-medium">What happens when you delete your account:</p>
               <ul className="list-disc list-inside mt-2 space-y-1 text-sm text-th-muted">
@@ -839,7 +880,7 @@ const AccountPage = () => {
                 <li>You will be logged out immediately</li>
               </ul>
             </div>
-            
+
             <div>
               <label htmlFor="delete-confirm" className="block text-sm text-th-muted mb-2">
                 Type <span className="font-bold text-white">{userData?.username}</span> to confirm:
@@ -857,7 +898,7 @@ const AccountPage = () => {
                 disabled={isDeleting}
               />
             </div>
-            
+
             {deleteError && (
               <div className="flex items-center gap-2 text-red-500 text-sm">
                 <AlertCircle className="w-4 h-4" />
@@ -865,7 +906,7 @@ const AccountPage = () => {
               </div>
             )}
           </div>
-          
+
           <div className="flex justify-end gap-3 mt-6">
             <button
               type="button"

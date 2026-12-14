@@ -4,10 +4,14 @@ import { Shield, AlertCircle, RefreshCw } from 'lucide-react';
 import { clearPrivateSession } from '@/lib/sessionCache';
 import { apiClient, assertApiOk } from '@/lib/api/client';
 
+interface LocationState {
+  redirectUrl?: string;
+}
+
 const TwoFactorVerification = () => {
   const [verificationCode, setVerificationCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(30);
   const navigate = useNavigate();
   const location = useLocation();
@@ -27,7 +31,7 @@ const TwoFactorVerification = () => {
     return () => clearInterval(timer);
   }, []);
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!verificationCode) {
@@ -44,7 +48,7 @@ const TwoFactorVerification = () => {
       });
 
       if (!result.response.ok) {
-        const errData = result.error;
+        const errData: unknown = result.error;
         if (errData && typeof errData === 'object' && 'code' in errData && errData.code === 'USER_BANNED') {
           navigate('/banned', { replace: true });
           return;
@@ -59,9 +63,10 @@ const TwoFactorVerification = () => {
       }
 
       // Redirect to the intended page or dashboard
-      const redirectUrl = location.state?.redirectUrl || '/dashboard';
+      const state = location.state as LocationState | null;
+      const redirectUrl = state?.redirectUrl || '/dashboard';
       navigate(redirectUrl, { replace: true });
-    } catch (error) {
+    } catch {
       setError('Failed to verify code. Please try again.');
     } finally {
       setIsVerifying(false);

@@ -1,13 +1,19 @@
+import type { ThemePreviewPalette } from '@/hooks/useTheme';
+
 // Miniature dashboard mock rendered from a theme's preview palette.
 // Colors come from the backend registry and are validated as hex before use.
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
-function safeColor(value, fallback) {
+function safeColor(value: string | undefined, fallback: string): string {
   return typeof value === 'string' && HEX_COLOR.test(value) ? value : fallback;
 }
 
-export function ThemePreview({ preview }) {
+export interface ThemePreviewProps {
+  preview?: Partial<ThemePreviewPalette>;
+}
+
+export function ThemePreview({ preview }: ThemePreviewProps) {
   const inset = preview?.layout === 'inset';
   const background = safeColor(preview?.background, '#08090c');
   const surface = safeColor(preview?.surface, '#202229');

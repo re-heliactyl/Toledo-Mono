@@ -1,28 +1,54 @@
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { apiClient, unwrapApiResponse } from '@/lib/api/client';
-import { Archive, ChartPie, CircuitBoard, Cpu, MapPin, Server, Users, Zap } from 'lucide-react';
+import { ApiClientError, apiClient, unwrapApiResponse } from '@/lib/api/client';
+import { Archive, ChartPie, CircuitBoard, Cpu, MapPin, Server, Users, Zap, type LucideIcon } from 'lucide-react';
 import { FAQSection } from '../components/FAQSection';
 import OvernodeAppCard from '../components/OvernodeAppCard';
-import { Card, CardContent } from '@/components/ui/card';
 import { useSettings } from '@/hooks/useSettings';
 
-const ResourceCard = React.memo(function ResourceCard({ icon: Icon, title, used, total, unit, isBoosted }) {
+interface ResourceCardProps {
+  icon: LucideIcon;
+  title: string;
+  used: number;
+  total: number;
+  unit: string;
+  isBoosted?: boolean;
+}
+
+interface BoostEntry {
+  boostType?: string;
+}
+
+interface ResourceValues {
+  ram?: number;
+  cpu?: number;
+  disk?: number;
+  servers?: number;
+}
+
+interface ResourcesResponse {
+  current?: ResourceValues;
+  limits?: ResourceValues;
+}
+
+type ActiveBoostsMap = Record<string, Record<string, BoostEntry>>;
+
+const ResourceCard = React.memo(function ResourceCard({ icon: _Icon, title, used, total, unit, isBoosted }: ResourceCardProps) {
   const { percentage, colorClass, formattedUsed, formattedTotal } = useMemo(() => {
     const pct = total ? (used / total) * 100 : 0;
     const color = pct > 100 && !isBoosted ? 'bg-red-500' :
                   pct > 90 && !isBoosted ? 'bg-red-500' :
                   pct > 70 ? 'bg-amber-500' : 'bg-neutral-300';
-    
+
     // Format values to avoid long decimals (e.g. 22.99609375GB)
     // Using Math.floor to keep digits without rounding up as requested
-    const formatValue = (val) => {
+    const formatValue = (val: number): number => {
       if (typeof val !== 'number') return val;
       return Math.floor(val * 100) / 100;
     };
 
-    return { 
-      percentage: pct, 
+    return {
+      percentage: pct,
       colorClass: color,
       formattedUsed: formatValue(used),
       formattedTotal: formatValue(total)
@@ -157,21 +183,28 @@ function LoadingSkeleton() {
 export default function Dashboard() {
   const { settings } = useSettings();
 
-  const { data: resources, isLoading: loadingResources } = useQuery({
+  const { data: resources, isLoading: loadingResources } = useQuery<ResourcesResponse>({
     queryKey: ['resources'],
     queryFn: async () => {
-      return unwrapApiResponse(await apiClient.GET('/api/v5/resources'));
+      return unwrapApiResponse(await apiClient.GET('/api/v5/resources')) as unknown as ResourcesResponse;
     },
     staleTime: 30000,
   });
 
-  const { data: activeBoosts } = useQuery({
+  const { data: activeBoosts } = useQuery<ActiveBoostsMap | null>({
     queryKey: ['active-boosts'],
     queryFn: async () => {
       try {
-        return unwrapApiResponse(await apiClient.GET('/api/boosts/active'));
+        return unwrapApiResponse(await apiClient.GET('/api/boosts/active')) as unknown as ActiveBoostsMap | null;
       } catch (error) {
-        if (error.response?.status === 403 && error.response?.data?.error === 'Server boosts are currently disabled') {
+        if (
+          error instanceof ApiClientError &&
+          error.status === 403 &&
+          typeof error.data === 'object' &&
+          error.data !== null &&
+          'error' in error.data &&
+          error.data.error === 'Server boosts are currently disabled'
+        ) {
           return null;
         }
         throw error;
@@ -229,8 +262,8 @@ export default function Dashboard() {
         <ResourceCard
           icon={ChartPie}
           title="Memory"
-          used={resources?.current?.ram / 1024 || 0}
-          total={resources?.limits?.ram / 1024 || 0}
+          used={(resources?.current?.ram ?? 0) / 1024}
+          total={(resources?.limits?.ram ?? 0) / 1024}
           unit="GB"
           isBoosted={boostedResources.ram}
         />
@@ -245,8 +278,8 @@ export default function Dashboard() {
         <ResourceCard
           icon={Archive}
           title="Storage"
-          used={resources?.current?.disk / 1024 || 0}
-          total={resources?.limits?.disk / 1024 || 0}
+          used={(resources?.current?.disk ?? 0) / 1024}
+          total={(resources?.limits?.disk ?? 0) / 1024}
           unit="GB"
           isBoosted={boostedResources.disk}
         />
@@ -282,7 +315,7 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-          
+
           <div className="border border-th-line/50 bg-transparent rounded-lg p-4">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-th-raised rounded-lg">
@@ -296,7 +329,7 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-          
+
           <div className="border border-th-line/50 bg-transparent rounded-lg p-4">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-th-raised rounded-lg">
@@ -310,7 +343,7 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-          
+
           <div className="border border-th-line/50 bg-transparent rounded-lg p-4">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-th-raised rounded-lg">

@@ -1,17 +1,35 @@
-import React from 'react';
-import { Button } from '@/components/ui/button';
+import type { ButtonHTMLAttributes, ComponentType } from 'react';
+import { Button as RawButton } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-export function Pagination({ 
-  page, 
-  totalPages, 
-  perPage, 
-  total, 
-  hasNextPage, 
-  hasPrevPage, 
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
+  size?: 'default' | 'sm' | 'lg' | 'icon';
+}
+
+const Button = RawButton as unknown as ComponentType<ButtonProps>;
+
+export interface PaginationProps {
+  page: number;
+  totalPages: number;
+  perPage: number;
+  total: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+  onPageChange: (page: number) => void;
+  onPerPageChange?: (perPage: number) => void;
+}
+
+export function Pagination({
+  page,
+  totalPages,
+  perPage,
+  total,
+  hasNextPage,
+  hasPrevPage,
   onPageChange,
-  onPerPageChange 
-}) {
+  onPerPageChange,
+}: PaginationProps) {
   if (totalPages <= 1 && total <= 20) return null;
 
   return (
@@ -21,7 +39,7 @@ export function Pagination({
         <span className="text-gray-300">|</span>
         <span>{total} total items</span>
       </div>
-      
+
       <div className="flex items-center gap-2">
         <Button
           variant="outline"
@@ -33,10 +51,10 @@ export function Pagination({
           <ChevronLeft className="w-4 h-4" />
           Previous
         </Button>
-        
+
         <div className="flex items-center gap-1">
           {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-            let pageNum;
+            let pageNum: number;
             if (totalPages <= 5) {
               pageNum = i + 1;
             } else if (page <= 3) {
@@ -46,7 +64,7 @@ export function Pagination({
             } else {
               pageNum = page - 2 + i;
             }
-            
+
             return (
               <Button
                 key={pageNum}
@@ -60,7 +78,7 @@ export function Pagination({
             );
           })}
         </div>
-        
+
         <Button
           variant="outline"
           size="sm"
@@ -72,7 +90,7 @@ export function Pagination({
           <ChevronRight className="w-4 h-4" />
         </Button>
       </div>
-      
+
       {onPerPageChange && (
         <select
           value={perPage}

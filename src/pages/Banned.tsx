@@ -1,5 +1,5 @@
 import { AlertTriangle, Home, LogOut, RefreshCw } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ButtonHTMLAttributes, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,33 @@ import { useSettings } from '../hooks/useSettings';
 import { clearPrivateSession } from '@/lib/sessionCache';
 import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 
-function formatBanDate(value) {
+const ActionButton = Button as unknown as ComponentType<
+  ButtonHTMLAttributes<HTMLButtonElement> & {
+    variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
+    size?: 'default' | 'sm' | 'lg' | 'icon';
+  }
+>;
+
+interface BanState {
+  reason?: string | null;
+  bannedAt?: string | null;
+  staff?: {
+    username?: string | null;
+  } | null;
+}
+
+interface BanMetadataItem {
+  key: string;
+  value: string;
+}
+
+interface ParsedBanReason {
+  mainReason: string;
+  metadata: BanMetadataItem[];
+  supportSentence: string;
+}
+
+function formatBanDate(value: string | null | undefined): string {
   if (!value) {
     return 'Unknown date';
   }
@@ -23,12 +49,12 @@ function formatBanDate(value) {
   }).format(parsed);
 }
 
-function parseBanReason(reason) {
+function parseBanReason(reason: string | null | undefined): ParsedBanReason {
   if (!reason) {
     return { mainReason: 'No reason provided.', metadata: [], supportSentence: '' };
   }
 
-  const metadata = [];
+  const metadata: BanMetadataItem[] = [];
   let workingReason = reason.trim();
   let supportSentence = '';
 
@@ -68,7 +94,7 @@ export default function BannedPage() {
   const { settings } = useSettings();
   const [isLoading, setIsLoading] = useState(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [banState, setBanState] = useState(null);
+  const [banState, setBanState] = useState<BanState | null>(null);
 
   useEffect(() => {
     const loadState = async () => {
@@ -89,7 +115,7 @@ export default function BannedPage() {
           return;
         }
 
-        setBanState(data.ban);
+        setBanState((data.ban as BanState | undefined) ?? null);
       } catch (error) {
         console.error('Failed to load banned state:', error);
       } finally {
@@ -127,7 +153,7 @@ export default function BannedPage() {
               Account suspended
             </span>
           </div>
-          
+
           <div className="flex items-start gap-4">
             <div className="flex-shrink-0 mt-0.5">
               <AlertTriangle className="h-5 w-5 text-amber-500" />
@@ -226,22 +252,24 @@ export default function BannedPage() {
 
           {/* Actions */}
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
-            <Button
+            <ActionButton
               variant="outline"
               className="flex-1 border-th-line hover:bg-th-raised hover:border-th-line text-white h-11"
-              onClick={() => window.location.href = '/website'}
+              onClick={() => {
+                window.location.href = '/website';
+              }}
             >
               <Home className="mr-2 h-4 w-4" />
               Back to website
-            </Button>
-            <Button
+            </ActionButton>
+            <ActionButton
               className="flex-1 bg-th-line-strong hover:bg-th-line-strong/80 text-white border border-white/5 h-11"
               onClick={handleLogout}
               disabled={isLoggingOut}
             >
               <LogOut className="mr-2 h-4 w-4" />
               {isLoggingOut ? 'Logging out...' : 'Logout'}
-            </Button>
+            </ActionButton>
           </div>
         </div>
       </div>

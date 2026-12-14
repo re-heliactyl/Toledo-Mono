@@ -2,13 +2,13 @@ import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { clearTosAcceptance } from '@/components/TosModal';
 import { logoutSession } from '@/lib/sessionCache';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenu as RawDropdownMenu,
+  DropdownMenuContent as RawDropdownMenuContent,
+  DropdownMenuItem as RawDropdownMenuItem,
+  DropdownMenuSeparator as RawDropdownMenuSeparator,
+  DropdownMenuTrigger as RawDropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { Sheet as RawSheet, SheetContent as RawSheetContent } from '@/components/ui/sheet';
 import { queryKeys } from '@/lib/queryKeys';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, unwrapApiResponse } from '@/lib/api/client';
@@ -41,13 +41,134 @@ import {
   Users,
   Wallet,
   Zap,
+  type LucideIcon,
 } from 'lucide-react';
-import { createContext, Suspense, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type HTMLAttributes,
+  type ReactNode,
+} from 'react';
 import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSettings } from '../../hooks/useSettings';
 import { useTheme } from '../../hooks/useTheme';
 import { SkyportShell } from './SkyportShell';
 import { BrandSnowflake, Garland, SeasonalToggle } from '@/components/seasonal/Decorations';
+
+interface DropdownMenuProps {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children?: ReactNode;
+}
+
+interface DropdownMenuTriggerProps {
+  asChild?: boolean;
+  children?: ReactNode;
+}
+
+interface DropdownMenuContentProps extends HTMLAttributes<HTMLDivElement> {
+  side?: 'top' | 'right' | 'bottom' | 'left';
+  align?: 'start' | 'center' | 'end';
+  sideOffset?: number;
+}
+
+interface DropdownMenuItemProps extends HTMLAttributes<HTMLDivElement> {
+  onSelect?: () => void;
+}
+
+interface SheetProps {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children?: ReactNode;
+}
+
+interface SheetContentProps extends HTMLAttributes<HTMLDivElement> {
+  side?: 'top' | 'right' | 'bottom' | 'left';
+}
+
+const DropdownMenu = RawDropdownMenu as unknown as ComponentType<DropdownMenuProps>;
+const DropdownMenuTrigger = RawDropdownMenuTrigger as unknown as ComponentType<DropdownMenuTriggerProps>;
+const DropdownMenuContent = RawDropdownMenuContent as unknown as ComponentType<DropdownMenuContentProps>;
+const DropdownMenuItem = RawDropdownMenuItem as unknown as ComponentType<DropdownMenuItemProps>;
+const DropdownMenuSeparator = RawDropdownMenuSeparator as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
+const Sheet = RawSheet as unknown as ComponentType<SheetProps>;
+const SheetContent = RawSheetContent as unknown as ComponentType<SheetContentProps>;
+
+interface SidebarContextValue {
+  sidebarVisible: boolean;
+  toggleSidebar: () => void;
+}
+
+interface NavItemProps {
+  to: string;
+  icon: LucideIcon;
+  label: string;
+  isActive: boolean;
+  setRef: (id: string, element: HTMLAnchorElement | null) => void;
+  onMouseEnter: () => void;
+}
+
+interface NavItemConfig {
+  icon: LucideIcon;
+  label: string;
+  path: string;
+}
+
+interface UserData {
+  username: string;
+  id: string;
+  email: string;
+  global_name: string;
+}
+
+interface Balances {
+  coins: number;
+}
+
+interface ServerEntry {
+  id?: string;
+  name?: string;
+  attributes?: {
+    identifier?: string;
+    name?: string;
+  };
+}
+
+interface InitPayload {
+  coins?: number;
+  user?: {
+    username?: string;
+    id?: string;
+    email?: string;
+    global_name?: string;
+  };
+  admin?: boolean;
+  servers?: ServerEntry[];
+  subuserServers?: ServerEntry[];
+}
+
+interface AfkConfig {
+  enabled?: boolean;
+}
+
+interface IndicatorStyle {
+  width: number;
+  height: number;
+  top: number;
+  left: number;
+  opacity: number;
+}
+
+interface BreadcrumbItem {
+  label: string;
+  to?: string;
+}
 
 // Content fallback for lazy route transitions inside MainLayout
 const ContentFallback = () => (
@@ -57,14 +178,14 @@ const ContentFallback = () => (
 );
 
 // Sidebar context for visibility management
-const SidebarContext = createContext({
+const SidebarContext = createContext<SidebarContextValue>({
   sidebarVisible: true,
-  toggleSidebar: () => { }
+  toggleSidebar: () => {},
 });
 
 export const useSidebar = () => useContext(SidebarContext);
 
-const SidebarProvider = ({ children }) => {
+const SidebarProvider = ({ children }: { children: ReactNode }) => {
   const [sidebarVisible, setSidebarVisible] = useState(true);
 
   const toggleSidebar = () => {
@@ -79,9 +200,9 @@ const SidebarProvider = ({ children }) => {
 };
 
 // Enhanced Navigation Item with ref forwarding
-const NavItem = ({ to, icon: Icon, label, isActive, setRef, onMouseEnter }) => {
+const NavItem = ({ to, icon: Icon, label, isActive, setRef, onMouseEnter }: NavItemProps) => {
   const id = to.replace(/\//g, '-').slice(1);
-  const linkRef = useRef(null);
+  const linkRef = useRef<HTMLAnchorElement | null>(null);
 
   useEffect(() => {
     if (linkRef.current) {
@@ -98,7 +219,7 @@ const NavItem = ({ to, icon: Icon, label, isActive, setRef, onMouseEnter }) => {
       className={`flex items-center h-8 px-2 text-xs rounded-md transition duration-300 relative z-10 outline-none active:scale-95 ${isActive
         ? 'text-white font-semibold'
         : 'hover:text-white text-white/50 border-none'
-        }`}
+      }`}
     >
       {Icon && <Icon className={`mr-2 h-4 w-4 ${isActive ? 'text-white/60' : 'text-white/30'}`} />}
       <span>{label}</span>
@@ -107,7 +228,7 @@ const NavItem = ({ to, icon: Icon, label, isActive, setRef, onMouseEnter }) => {
 };
 
 // Section Header component
-const SectionHeader = ({ label }) => {
+const SectionHeader = ({ label }: { label: string }) => {
   return (
     <div className="px-3 pt-5 pb-1">
       <h3 className="text-[0.6rem] font-semibold uppercase tracking-wider text-white/40">{label}</h3>
@@ -116,25 +237,25 @@ const SectionHeader = ({ label }) => {
 };
 
 const MainLayout = () => {
-  const [userData, setUserData] = useState({
+  const [userData, setUserData] = useState<UserData>({
     username: 'Loading...',
     id: '...',
     email: '...',
-    global_name: ''
+    global_name: '',
   });
   const { settings } = useSettings();
-  const [balances, setBalances] = useState({ coins: 0 });
-  const [servers, setServers] = useState([]);
-  const [subuserServers, setSubuserServers] = useState([]);
-  const [selectedServerId, setSelectedServerId] = useState(null);
-const [userDropdownOpen, setUserDropdownOpen] = useState(false);
-  const [serverName, setServerName] = useState("");
+  const [balances, setBalances] = useState<Balances>({ coins: 0 });
+  const [servers, setServers] = useState<ServerEntry[]>([]);
+  const [subuserServers, setSubuserServers] = useState<ServerEntry[]>([]);
+  const [, setSelectedServerId] = useState<string | null>(null);
+  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [serverName, setServerName] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const showServerSection = location.pathname.includes('/server/');
   const queryClient = useQueryClient();
   const { effectiveTheme, syncSession: syncThemeSession, resetSession: resetThemeSession } = useTheme();
@@ -145,7 +266,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   }, [syncThemeSession]);
 
   // Prefetch data for a sidebar destination on hover
-  const handleNavPrefetch = useCallback((path) => {
+  const handleNavPrefetch = useCallback((path: string) => {
     if (path === '/servers') {
       queryClient.prefetchQuery({
         queryKey: queryKeys.servers.list(),
@@ -184,7 +305,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
     } else if (path === '/support') {
       queryClient.prefetchQuery({
         queryKey: ['user-tickets', 1],
-        queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/tickets', { params: { query: { page: 1, per_page: 10 } } })),
+        queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/tickets', { params: { query: { page: 1, per_page: 10 } as unknown as undefined } })),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (showServerSection) {
@@ -202,17 +323,17 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   }, [queryClient, showServerSection]);
 
   // Sliding indicator animation logic - separate for user and admin navs
-  const [activeTabId, setActiveTabId] = useState(null);
-  const [userIndicatorStyle, setUserIndicatorStyle] = useState({
+  const [activeTabId, setActiveTabId] = useState<string | null>(null);
+  const [userIndicatorStyle, setUserIndicatorStyle] = useState<IndicatorStyle>({
     width: 0, height: 0, top: 0, left: 0, opacity: 0,
   });
-  const [adminIndicatorStyle, setAdminIndicatorStyle] = useState({
+  const [adminIndicatorStyle, setAdminIndicatorStyle] = useState<IndicatorStyle>({
     width: 0, height: 0, top: 0, left: 0, opacity: 0,
   });
 
-  const tabRefsMap = useRef({});
-  const setTabRef = useCallback((id, element) => {
-    tabRefsMap.current[id] = element;
+  const tabRefsMap = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const setTabRef = useCallback((tabId: string, element: HTMLAnchorElement | null) => {
+    tabRefsMap.current[tabId] = element;
   }, []);
 
   // Effect to track active tab changes
@@ -235,7 +356,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
         const navRect = navElement?.getBoundingClientRect();
 
         if (navRect) {
-          const style = {
+          const style: IndicatorStyle = {
             width: rect.width,
             height: rect.height,
             top: rect.top - navRect.top,
@@ -248,10 +369,10 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
           if (isAdminRoute) {
             setAdminIndicatorStyle(style);
-            setUserIndicatorStyle(prev => ({ ...prev, opacity: 0 }));
+            setUserIndicatorStyle((prev) => ({ ...prev, opacity: 0 }));
           } else {
             setUserIndicatorStyle(style);
-            setAdminIndicatorStyle(prev => ({ ...prev, opacity: 0 }));
+            setAdminIndicatorStyle((prev) => ({ ...prev, opacity: 0 }));
           }
         }
       }
@@ -264,25 +385,23 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
       // Find server name
       const allServers = (Array.isArray(servers) ? servers : []).concat(Array.isArray(subuserServers) ? subuserServers : []);
       const currentServer = allServers.find(
-        server => server.id === id || (server.attributes && server.attributes.identifier === id)
+        (server) => server.id === id || (server.attributes && server.attributes.identifier === id)
       );
 
       if (currentServer) {
-        setServerName(currentServer.name || (currentServer.attributes && currentServer.attributes.name));
+        setServerName(currentServer.name || (currentServer.attributes && currentServer.attributes.name) || '');
       }
     }
   }, [id, showServerSection, servers, subuserServers]);
 
   // Navigation items for both Heliactyl sections
-  const { data: afkConfig } = useQuery({
+  const { data: afkConfig } = useQuery<AfkConfig>({
     queryKey: ['afk-config'],
-    queryFn: async () => {
-      return unwrapApiResponse(await apiClient.GET('/api/afk/config'));
-    },
-    enabled: !showServerSection
+    queryFn: async () => (unwrapApiResponse(await apiClient.GET('/api/afk/config')) ?? {}) as AfkConfig,
+    enabled: !showServerSection,
   });
 
-  const iconNavItems = [
+  const iconNavItems: NavItemConfig[] = [
     { icon: Home, label: 'Dashboard', path: '/' },
     { icon: Server, label: 'Servers', path: '/servers' },
     { icon: Wallet, label: 'Wallet', path: '/wallet' },
@@ -291,10 +410,10 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
     ...(settings?.features?.adventCalendar === true ? [{ icon: CalendarDays, label: 'Advent calendar', path: '/advent' }] : []),
     ...(afkConfig?.enabled ? [{ icon: Zap, label: 'AFK', path: '/coins/afk' }] : []),
     ...(settings?.features?.boosts !== false ? [{ icon: Zap, label: 'Boosts', path: '/boosts' }] : []),
-    { icon: Ticket, label: 'Support', path: '/support' }
+    { icon: Ticket, label: 'Support', path: '/support' },
   ];
 
-  const serverNavItems = [
+  const serverNavItems: NavItemConfig[] = [
     { icon: AppWindow, label: 'Overview', path: `/server/${id}/overview` },
     { icon: Folder, label: 'Files', path: `/server/${id}/files` },
     { icon: Globe, label: 'Network', path: `/server/${id}/network` },
@@ -305,10 +424,10 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
     { icon: Settings, label: 'Settings', path: `/server/${id}/settings` },
     { icon: Box, label: 'Package', path: `/server/${id}/package` },
     { icon: Puzzle, label: 'Plugins', path: `/server/${id}/plugins` },
-    { icon: List, label: 'Logs', path: `/server/${id}/logs` }
+    { icon: List, label: 'Logs', path: `/server/${id}/logs` },
   ];
 
-  const adminNavItems = [
+  const adminNavItems: NavItemConfig[] = [
     { icon: AppWindow, label: 'Overview', path: '/admin/overview' },
     { icon: Server, label: 'Servers', path: '/admin/servers' },
     { icon: Users, label: 'Users', path: '/admin/users' },
@@ -318,21 +437,21 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
     { icon: Receipt, label: 'Billing', path: '/admin/billing' },
     ...(settings?.features?.adventCalendar === true ? [{ icon: CalendarDays, label: 'Advent Calendar', path: '/admin/advent' }] : []),
     { icon: Signal, label: 'Radar', path: '/admin/radar' },
-    { icon: CloudDownload, label: 'Updater', path: '/admin/updater' }
+    { icon: CloudDownload, label: 'Updater', path: '/admin/updater' },
   ];
 
   // Initial data loading - single consolidated call
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const data = unwrapApiResponse(await apiClient.GET('/api/v5/init'));
-        
+        const data = (unwrapApiResponse(await apiClient.GET('/api/v5/init')) ?? {}) as InitPayload;
+
         setBalances({ coins: data.coins || 0 });
         setUserData({
           username: data.user?.username || 'User',
           id: data.user?.id || '00000',
           email: data.user?.email || '...',
-          global_name: data.user?.global_name || data.user?.username || 'User'
+          global_name: data.user?.global_name || data.user?.username || 'User',
         });
         setIsAdmin(data.admin || false);
         setServers(data.servers || []);
@@ -353,19 +472,19 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
           resetThemeSession();
           navigate('/auth');
         })
-        .catch((error) => console.error('Logout error:', error));
+        .catch((error: unknown) => console.error('Logout error:', error));
     } catch (error) {
       console.error('Logout error:', error);
     }
   }
 
-  const isActivePath = (path) => location.pathname === path;
+  const isActivePath = (path: string) => location.pathname === path;
 
-  const getInitials = (name) => {
+  const getInitials = (name: string | undefined) => {
     if (!name) return 'U';
     return name
       .split(' ')
-      .map(part => part[0])
+      .map((part) => part[0])
       .join('')
       .toUpperCase()
       .substring(0, 2);
@@ -373,7 +492,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
   if (effectiveTheme === 'skyport') {
     const pathname = location.pathname;
-    const isRouteActive = (path) =>
+    const isRouteActive = (path: string) =>
       pathname === path ||
       (path === '/' && pathname === '/dashboard') ||
       (path !== '/' && pathname.startsWith(`${path}/`));
@@ -385,18 +504,18 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
           ...(isAdmin ? [{ id: 'admin', label: 'Admin', items: adminNavItems }] : []),
         ];
 
-    const extraPageLabels = {
+    const extraPageLabels: Record<string, string> = {
       '/account': 'Account',
       '/passkeys': 'Passkeys',
       '/notifications': 'Notifications',
     };
-    const findLabel = (items) => items.find((item) => isRouteActive(item.path))?.label;
+    const findLabel = (items: NavItemConfig[]) => items.find((item) => isRouteActive(item.path))?.label;
     const fallbackLabel = () => {
       const segment = pathname.split('/').filter(Boolean).pop() || 'dashboard';
       return segment.replace(/[-_]/g, ' ').replace(/^./, (c) => c.toUpperCase());
     };
 
-    let crumbs;
+    let crumbs: BreadcrumbItem[];
     if (showServerSection) {
       crumbs = [
         { label: 'Servers', to: '/servers' },
@@ -450,7 +569,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
               {/* Logo and Toggle Button */}
               <div className="flex items-center justify-between px-4 h-16">
                 <Link to="/dashboard" className="flex items-center gap-2 transition-transform duration-200 active:scale-95">
-                  <span className="text-white font-semibold">{settings?.name || "Heliactyl"}</span>
+                  <span className="text-white font-semibold">{settings?.name || 'Heliactyl'}</span>
                   <BrandSnowflake />
                 </Link>
               </div>
@@ -591,51 +710,51 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
                 <div className="flex items-center gap-2">
                   <div className="flex-1 min-w-0 flex items-center gap-2.5 border border-white/5 shadow-xs rounded-xl py-3 px-3">
                     <div className="h-7 w-7 bg-th-panel-3 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <span className="text-xs text-white/70 font-semibold">
-                      {getInitials(userData.global_name)}
-                    </span>
-                  </div>
-                  <DropdownMenu open={userDropdownOpen} onOpenChange={setUserDropdownOpen}>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        className="flex flex-col items-start min-w-0 flex-1 cursor-pointer hover:text-white transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/20 focus-visible:ring-offset-1 focus-visible:ring-offset-th-canvas rounded-md text-left"
-                      >
-                        <span className="truncate w-full max-w-[105px] text-sm font-medium">{userData.global_name}</span>
-                        <span className="text-[0.55rem] uppercase w-full max-w-[105px] truncate tracking-widest text-white/30 leading-none mt-0.3">
-                          {userData.email}
-                        </span>
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-64 bg-th-raised border border-white/5 rounded-xl shadow-lg text-white">
-                      <div className="p-3 border-b border-white/5">
-                        <p className="text-sm font-medium">{userData.username}</p>
-                        <p className="text-xs text-th-muted mt-1">{userData.email}</p>
-                      </div>
-                      <DropdownMenuItem
-                        className="flex items-center gap-2 px-3 py-2.5 text-sm cursor-pointer text-white hover:bg-white/5 transition-all duration-200 focus:bg-white/5"
-                        onSelect={() => navigate('/account')}
-                      >
-                        <User className="w-4 h-4" />
-                        <span className="font-medium">My account</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className="flex items-center gap-2 px-3 py-2.5 text-sm cursor-pointer text-white hover:bg-white/5 transition-all duration-200 focus:bg-white/5"
-                        onSelect={() => navigate('/passkeys')}
-                      >
-                        <Fingerprint className="w-4 h-4" />
-                        <span className="font-medium">Passkeys</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator className="-mx-1 my-1 h-px bg-white/5" />
-                      <DropdownMenuItem
-                        className="flex items-center gap-2 px-3 py-2.5 text-sm text-red-400 hover:bg-red-950/30 hover:text-red-300 transition-all duration-200 focus:bg-red-950/30 focus:text-red-300 cursor-pointer"
-                        onSelect={handleLogout}
-                      >
-                        <LogOut className="w-4 h-4" />
-                        <span className="font-medium">Sign out</span>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                      <span className="text-xs text-white/70 font-semibold">
+                        {getInitials(userData.global_name)}
+                      </span>
+                    </div>
+                    <DropdownMenu open={userDropdownOpen} onOpenChange={setUserDropdownOpen}>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          className="flex flex-col items-start min-w-0 flex-1 cursor-pointer hover:text-white transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/20 focus-visible:ring-offset-1 focus-visible:ring-offset-th-canvas rounded-md text-left"
+                        >
+                          <span className="truncate w-full max-w-[105px] text-sm font-medium">{userData.global_name}</span>
+                          <span className="text-[0.55rem] uppercase w-full max-w-[105px] truncate tracking-widest text-white/30 leading-none mt-0.3">
+                            {userData.email}
+                          </span>
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-64 bg-th-raised border border-white/5 rounded-xl shadow-lg text-white">
+                        <div className="p-3 border-b border-white/5">
+                          <p className="text-sm font-medium">{userData.username}</p>
+                          <p className="text-xs text-th-muted mt-1">{userData.email}</p>
+                        </div>
+                        <DropdownMenuItem
+                          className="flex items-center gap-2 px-3 py-2.5 text-sm cursor-pointer text-white hover:bg-white/5 transition-all duration-200 focus:bg-white/5"
+                          onSelect={() => navigate('/account')}
+                        >
+                          <User className="w-4 h-4" />
+                          <span className="font-medium">My account</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="flex items-center gap-2 px-3 py-2.5 text-sm cursor-pointer text-white hover:bg-white/5 transition-all duration-200 focus:bg-white/5"
+                          onSelect={() => navigate('/passkeys')}
+                        >
+                          <Fingerprint className="w-4 h-4" />
+                          <span className="font-medium">Passkeys</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator className="-mx-1 my-1 h-px bg-white/5" />
+                        <DropdownMenuItem
+                          className="flex items-center gap-2 px-3 py-2.5 text-sm text-red-400 hover:bg-red-950/30 hover:text-red-300 transition-all duration-200 focus:bg-red-950/30 focus:text-red-300 cursor-pointer"
+                          onSelect={handleLogout}
+                        >
+                          <LogOut className="w-4 h-4" />
+                          <span className="font-medium">Sign out</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                   <NotificationBell side="top" align="start" />
                 </div>
@@ -656,14 +775,14 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
           {/* Mobile Header */}
           <header className="lg:hidden fixed top-0 left-0 right-0 h-12 bg-th-canvas border-b border-white/5 flex items-center justify-between px-2 z-30">
-            <button 
+            <button
               type="button"
-              onClick={() => setMobileMenuOpen(true)} 
+              onClick={() => setMobileMenuOpen(true)}
               className="p-1.5 hover:bg-white/5 rounded-md transition-colors"
             >
               <Menu className="w-6 h-6" />
             </button>
-            <span className="flex items-center gap-2 font-semibold">{settings?.name || "Heliactyl"}<BrandSnowflake /></span>
+            <span className="flex items-center gap-2 font-semibold">{settings?.name || 'Heliactyl'}<BrandSnowflake /></span>
             <div className="flex items-center gap-1">
               <SeasonalToggle />
               <NotificationBell side="bottom" align="end" />
@@ -676,12 +795,12 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
               <div className="flex flex-col h-full">
                 {/* Logo */}
                 <div className="flex items-center justify-between px-2 h-12 border-b border-white/5">
-                  <Link 
-                    to="/dashboard" 
+                  <Link
+                    to="/dashboard"
                     className="flex items-center gap-3"
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    <span className="text-white font-semibold">{settings?.name || "Heliactyl"}</span>
+                    <span className="text-white font-semibold">{settings?.name || 'Heliactyl'}</span>
                   </Link>
                 </div>
 
@@ -871,7 +990,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
           </Sheet>
 
           {/* Main Content - Full width */}
-          <main className={`flex-1 min-w-0 transition-all duration-300 pt-14 lg:pt-0`}>
+          <main className="flex-1 min-w-0 transition-all duration-300 pt-14 lg:pt-0">
             <div className="py-6 px-2 md:py-10 md:px-8 lg:py-16 lg:px-16">
               <Suspense fallback={<ContentFallback />}>
                 <Outlet />
@@ -884,7 +1003,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   );
 };
 
-// Add CSS for spring animation 
+// Add CSS for spring animation
 // .ease-spring { transition-timing-function: cubic-bezier(0.5, 0, 0.2, 1.4); }
 
 export default MainLayout;
