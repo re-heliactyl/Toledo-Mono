@@ -11,7 +11,7 @@ import {
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { queryKeys } from '@/lib/queryKeys';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import {
   AppWindow,
   ArrowDownLeft,
@@ -149,42 +149,42 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
     if (path === '/servers') {
       queryClient.prefetchQuery({
         queryKey: queryKeys.servers.list(),
-        queryFn: () => axios.get('/api/v5/servers').then(r => r.data),
+        queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/v5/servers')),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/wallet') {
       queryClient.prefetchQuery({
         queryKey: ['billingInfo'],
-        queryFn: () => axios.get('/api/v5/billing/info').then(r => r.data),
+        queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/v5/billing/info')),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/coins/store') {
       queryClient.prefetchQuery({
         queryKey: ['storeConfig'],
-        queryFn: () => axios.get('/api/store/config').then(r => r.data),
+        queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/store/config')),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/coins/daily') {
       queryClient.prefetchQuery({
         queryKey: ['daily-rewards-status'],
-        queryFn: () => axios.get('/api/daily-rewards/status').then(r => r.data),
+        queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/daily-rewards/status')),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/boosts') {
       queryClient.prefetchQuery({
         queryKey: queryKeys.economy.boostTypes,
-        queryFn: () => axios.get('/api/boosts/types').then(r => r.data),
+        queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/boosts/types')),
         staleTime: 30_000,
       }).catch(() => {});
       queryClient.prefetchQuery({
         queryKey: queryKeys.economy.activeBoosts,
-        queryFn: () => axios.get('/api/boosts/active').then(r => r.data),
+        queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/boosts/active')),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (path === '/support') {
       queryClient.prefetchQuery({
         queryKey: ['user-tickets', 1],
-        queryFn: () => axios.get('/api/tickets?page=1&per_page=10').then(r => r.data),
+        queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/tickets', { params: { query: { page: 1, per_page: 10 } } })),
         staleTime: 30_000,
       }).catch(() => {});
     } else if (showServerSection) {
@@ -194,7 +194,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
         const sId = serverMatch[1];
         queryClient.prefetchQuery({
           queryKey: queryKeys.servers.detail(sId),
-          queryFn: () => axios.get(`/api/v5/server/${sId}`).then(r => r.data),
+          queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/v5/server/{id}', { params: { path: { id: sId } } })),
           staleTime: 30_000,
         }).catch(() => {});
       }
@@ -277,8 +277,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const { data: afkConfig } = useQuery({
     queryKey: ['afk-config'],
     queryFn: async () => {
-      const response = await axios.get('/api/afk/config');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/afk/config'));
     },
     enabled: !showServerSection
   });
@@ -326,7 +325,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const { data } = await axios.get('/api/v5/init');
+        const data = unwrapApiResponse(await apiClient.GET('/api/v5/init'));
         
         setBalances({ coins: data.coins || 0 });
         setUserData({
@@ -348,7 +347,7 @@ const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
   function handleLogout() {
     try {
-      logoutSession(() => axios.post('/api/user/logout'))
+      logoutSession(async () => unwrapApiResponse(await apiClient.POST('/api/user/logout')))
         .finally(() => {
           clearTosAcceptance();
           resetThemeSession();

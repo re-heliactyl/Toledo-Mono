@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import { formatDate as formatDateBase } from '@/lib/format';
 import {
   BadgePercent,
@@ -141,7 +141,9 @@ function InvoicesTab() {
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['admin_billing_invoices', page, debounced],
-    queryFn: async () => (await axios.get('/api/admin/billing/invoices', { params: { page, perPage, search: debounced || undefined } })).data,
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/admin/billing/invoices', {
+      params: { query: { page, perPage, search: debounced || undefined } },
+    }), 'Failed to load invoices'),
     placeholderData: keepPreviousData,
   });
 
@@ -335,13 +337,18 @@ function DiscountsTab({ discounts, isLoading, onCreate }) {
   };
 
   const toggle = useMutation({
-    mutationFn: ({ id, isActive }) => axios.patch(`/api/admin/billing/discounts/${id}`, { isActive }),
+    mutationFn: async ({ id, isActive }) => unwrapApiResponse(await apiClient.PATCH('/api/admin/billing/discounts/{id}', {
+      params: { path: { id } },
+      body: { isActive },
+    }), 'Failed to update discount'),
     onSuccess: refresh,
     onError: (err) => toast({ variant: 'destructive', title: 'Error', description: err.response?.data?.error || 'Failed to update discount' }),
   });
 
   const remove = useMutation({
-    mutationFn: (id) => axios.delete(`/api/admin/billing/discounts/${id}`),
+    mutationFn: async (id) => unwrapApiResponse(await apiClient.DELETE('/api/admin/billing/discounts/{id}', {
+      params: { path: { id } },
+    }), 'Failed to delete discount'),
     onSuccess: () => { refresh(); toast({ title: 'Discount deleted' }); },
     onError: (err) => toast({ variant: 'destructive', title: 'Error', description: err.response?.data?.error || 'Failed to delete discount' }),
   });
@@ -524,8 +531,10 @@ function CreateDiscountDialog({ open, onOpenChange }) {
   const stripeEligible = form.mode === 'code' && !form.newUsersOnly && form.targets.some((t) => t !== 'coins');
 
   const create = useMutation({
-    mutationFn: ({ payload }) => axios.post('/api/admin/billing/discounts', payload),
-    onSuccess: ({ data }, variables) => {
+    mutationFn: async ({ payload }) => unwrapApiResponse(await apiClient.POST('/api/admin/billing/discounts', {
+      body: payload,
+    }), 'Failed to create discount'),
+    onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['admin_billing_discounts'] });
       queryClient.invalidateQueries({ queryKey: ['admin_billing_overview'] });
       if (data?.stripeSyncError) {
@@ -733,16 +742,16 @@ export default function AdminBillingPage() {
 
   const { data: overview, isLoading: loadingOverview } = useQuery({
     queryKey: ['admin_billing_overview'],
-    queryFn: async () => (await axios.get('/api/admin/billing/overview')).data,
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/admin/billing/overview'), 'Failed to load billing overview'),
     refetchInterval: 60000,
   });
   const { data: subscribersData, isLoading: loadingSubscribers } = useQuery({
     queryKey: ['admin_billing_subscribers'],
-    queryFn: async () => (await axios.get('/api/admin/billing/subscribers')).data,
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/admin/billing/subscribers'), 'Failed to load subscribers'),
   });
   const { data: discountsData, isLoading: loadingDiscounts } = useQuery({
     queryKey: ['admin_billing_discounts'],
-    queryFn: async () => (await axios.get('/api/admin/billing/discounts')).data,
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/admin/billing/discounts'), 'Failed to load discounts'),
   });
 
   const subscribers = subscribersData?.subscribers || [];

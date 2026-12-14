@@ -15,7 +15,7 @@ import {
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
 import { ArrowUpDown, ExternalLink, Loader2, Server, ShieldCheck, Box, Shield } from 'lucide-react';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 
 function getServerStatus(server) {
   if (server.attributes.suspended) {
@@ -79,8 +79,8 @@ export default function AdminServersPage() {
     queryFn: async () => {
       // The backend returns an object that typically contains { data: [servers] }
       // This wraps the adapted Skyport Application API server list
-      const { data } = await axios.get('/api/servers');
-      return data.data || [];
+      const data = unwrapApiResponse(await apiClient.GET('/api/servers'), 'Failed to load servers');
+      return data?.data || [];
     },
     refetchInterval: 60000
   });

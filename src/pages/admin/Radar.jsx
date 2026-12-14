@@ -31,7 +31,7 @@ import {
   Shield,
   Info
 } from 'lucide-react';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 
 // Node Form Component
 function NodeForm({ node, onSubmit, isSubmitting }) {
@@ -103,10 +103,9 @@ function NodeForm({ node, onSubmit, isSubmitting }) {
 function NodeDetails({ node, onClose }) {
   const { data: nodeDetails, isLoading } = useQuery({
     queryKey: ['node', node?.id],
-    queryFn: async () => {
-      const { data } = await axios.get(`/api/radar/nodes/${node?.id}`);
-      return data;
-    },
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/radar/nodes/{id}', {
+      params: { path: { id: node?.id } },
+    }), 'Failed to load node details'),
     enabled: !!node?.id,
     refetchInterval: 30000
   });
@@ -216,10 +215,7 @@ export default function RadarPage() {
 
   const { data: nodes, isLoading } = useQuery({
     queryKey: ['radar-nodes'],
-    queryFn: async () => {
-      const { data } = await axios.get('/api/radar/nodes');
-      return data;
-    },
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/radar/nodes'), 'Failed to load Radar nodes'),
     refetchInterval: 30000
   });
 
@@ -232,7 +228,9 @@ export default function RadarPage() {
     try {
       setIsSubmitting(true);
 
-      await axios.post('/api/radar/nodes', formData);
+      unwrapApiResponse(await apiClient.POST('/api/radar/nodes', {
+        body: formData,
+      }), 'Failed to create node');
 
       setIsCreateModalOpen(false);
       queryClient.invalidateQueries('radar-nodes');
@@ -246,7 +244,9 @@ export default function RadarPage() {
 
   const handleDeleteNode = async () => {
     try {
-      await axios.delete(`/api/radar/nodes/${selectedNode.id}`);
+      unwrapApiResponse(await apiClient.DELETE('/api/radar/nodes/{id}', {
+        params: { path: { id: selectedNode.id } },
+      }), 'Failed to delete node');
       setIsDeleteDialogOpen(false);
       setSelectedNode(null);
       queryClient.invalidateQueries('radar-nodes');

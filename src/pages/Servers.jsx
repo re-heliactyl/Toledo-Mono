@@ -15,7 +15,7 @@ import {
   Users
 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -56,24 +56,22 @@ function CreateServerModal({ isOpen, onClose }) {
   const { data: eggsData } = useQuery({
     queryKey: ['eggs'],
     queryFn: async () => {
-      const { data } = await axios.get('/api/eggs');
-      return data.eggs ?? data;
+      const data = unwrapApiResponse(await apiClient.GET('/api/eggs'));
+      return data?.eggs ?? data;
     }
   });
 
   const { data: locations } = useQuery({
     queryKey: queryKeys.infrastructure.locations,
     queryFn: async () => {
-      const { data } = await axios.get('/api/v5/locations');
-      return data;
+      return unwrapApiResponse(await apiClient.GET('/api/v5/locations'));
     }
   });
 
   const { data: nodes } = useQuery({
     queryKey: queryKeys.infrastructure.nodes,
     queryFn: async () => {
-      const { data } = await axios.get('/api/v5/nodes');
-      return data;
+      return unwrapApiResponse(await apiClient.GET('/api/v5/nodes'));
     },
     enabled: isOpen
   });
@@ -81,8 +79,7 @@ function CreateServerModal({ isOpen, onClose }) {
   const { data: userResources } = useQuery({
     queryKey: ['user-resources'],
     queryFn: async () => {
-      const { data } = await axios.get('/api/v5/resources');
-      return data;
+      return unwrapApiResponse(await apiClient.GET('/api/v5/resources'));
     },
     enabled: isOpen
   });
@@ -91,8 +88,7 @@ function CreateServerModal({ isOpen, onClose }) {
     queryKey: queryKeys.economy.bundles,
     queryFn: async () => {
       try {
-        const { data } = await axios.get('/api/bundles/status');
-        return data;
+        return unwrapApiResponse(await apiClient.GET('/api/bundles/status'));
       } catch {
         return null;
       }
@@ -211,14 +207,16 @@ function CreateServerModal({ isOpen, onClose }) {
       }
       setIsCreating(true);
 
-      await axios.post('/api/v5/servers', {
-        name: name.trim(),
-        egg,
-        nodeId: parseInt(selectedNode),
-        ram: parseInt(ram),
-        disk: parseInt(disk),
-        cpu: parseInt(cpu)
-      });
+      unwrapApiResponse(await apiClient.POST('/api/v5/servers', {
+        body: {
+          name: name.trim(),
+          egg,
+          nodeId: parseInt(selectedNode),
+          ram: parseInt(ram),
+          disk: parseInt(disk),
+          cpu: parseInt(cpu)
+        }
+      }));
 
       onClose();
       window.location.reload();
@@ -725,8 +723,7 @@ function ServerCard({ server, wsStatus, stats }) {
     queryClient.prefetchQuery({
       queryKey: queryKeys.servers.detail(globalIdentifier),
       queryFn: async () => {
-        const { data } = await axios.get(`/api/v5/server/${globalIdentifier}`);
-        return data;
+        return unwrapApiResponse(await apiClient.GET('/api/v5/server/{id}', { params: { path: { id: globalIdentifier } } }));
       },
       staleTime: 30_000,
     }).catch(() => {});
@@ -871,16 +868,14 @@ export default function ServersPage() {
   const { data: servers, isLoading: loadingServers } = useQuery({
     queryKey: queryKeys.servers.list(),
     queryFn: async () => {
-      const { data } = await axios.get('/api/v5/servers');
-      return data;
+      return unwrapApiResponse(await apiClient.GET('/api/v5/servers'));
     }
   });
 
   const { data: subuserServers, isLoading: loadingSubuserServers } = useQuery({
     queryKey: queryKeys.servers.subusers(),
     queryFn: async () => {
-      const { data } = await axios.get('/api/subuser-servers');
-      return data;
+      return unwrapApiResponse(await apiClient.GET('/api/subuser-servers'));
     }
   });
 
@@ -935,7 +930,7 @@ export default function ServersPage() {
 
     connectingRef.current.add(serverId);
     try {
-      const { data: wsData } = await axios.get(`/api/server/${serverId}/websocket`);
+      const wsData = unwrapApiResponse(await apiClient.GET('/api/server/{id}/websocket', { params: { path: { id: serverId } } }));
       if (!mountedRef.current || !wsData?.data?.socket) return;
 
       const ws = new WebSocket(wsData.data.socket);

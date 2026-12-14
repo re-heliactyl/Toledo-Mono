@@ -46,9 +46,6 @@ export default defineConfig({
     // Generate manifest for asset tracking
     manifest: true,
     rollupOptions: {
-      onwarn(warning, warn) {
-        if (warning) return;
-      },
       input: path.resolve(__dirname, 'index.html'),
       output: {
         // Ensure assets use panel prefix

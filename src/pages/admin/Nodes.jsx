@@ -19,7 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { showApiErrorToast } from '@/lib/api';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import {
   AlertCircle,
   Check,
@@ -63,18 +63,14 @@ export default function AdminNodes() {
   // Fetch locations and nodes data
   const { data: locationsNodesData, isLoading, error } = useQuery({
     queryKey: ['admin-locations-nodes'],
-    queryFn: async () => {
-      const { data } = await axios.get('/api/admin/locations-nodes');
-      return data;
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/admin/locations-nodes'), 'Failed to load locations and nodes')
   });
 
   // Sync mutation
   const syncMutation = useMutation({
     mutationFn: async () => {
       setIsSyncing(true);
-      const { data } = await axios.post('/api/admin/locations-nodes/sync');
-      return data;
+      return unwrapApiResponse(await apiClient.POST('/api/admin/locations-nodes/sync'), 'Failed to sync from Skyport');
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['admin-locations-nodes'] });
@@ -93,7 +89,9 @@ export default function AdminNodes() {
   // Toggle location mutation
   const toggleLocationMutation = useMutation({
     mutationFn: async (locationId) => {
-      const { data } = await axios.patch(`/api/admin/locations/${locationId}/toggle`);
+      const data = unwrapApiResponse(await apiClient.PATCH('/api/admin/locations/{id}/toggle', {
+        params: { path: { id: locationId } },
+      }), 'Failed to toggle location');
       return { locationId, enabled: data.enabled };
     },
     onSuccess: () => {
@@ -107,7 +105,9 @@ export default function AdminNodes() {
   // Toggle node mutation
   const toggleNodeMutation = useMutation({
     mutationFn: async (nodeId) => {
-      const { data } = await axios.patch(`/api/admin/nodes/${nodeId}/toggle`);
+      const data = unwrapApiResponse(await apiClient.PATCH('/api/admin/nodes/{id}/toggle', {
+        params: { path: { id: nodeId } },
+      }), 'Failed to toggle node');
       return { nodeId, enabled: data.enabled };
     },
     onSuccess: () => {
@@ -121,7 +121,9 @@ export default function AdminNodes() {
   // Toggle node gold only mutation
   const toggleNodeGoldMutation = useMutation({
     mutationFn: async (nodeId) => {
-      const { data } = await axios.patch(`/api/admin/nodes/${nodeId}/toggle-gold`);
+      const data = unwrapApiResponse(await apiClient.PATCH('/api/admin/nodes/{id}/toggle-gold', {
+        params: { path: { id: nodeId } },
+      }), 'Failed to update Gold only setting');
       return { nodeId, goldOnly: data.goldOnly };
     },
     onSuccess: (data) => {
@@ -142,7 +144,10 @@ export default function AdminNodes() {
   // Update node server limit mutation
   const updateNodeMutation = useMutation({
     mutationFn: async ({ nodeId, updates }) => {
-      const { data } = await axios.patch(`/api/admin/nodes/${nodeId}`, updates);
+      const data = unwrapApiResponse(await apiClient.PATCH('/api/admin/nodes/{id}', {
+        params: { path: { id: nodeId } },
+        body: updates,
+      }), 'Failed to update node server limit');
       return { nodeId, ...data };
     },
     onSuccess: (data) => {
@@ -167,8 +172,10 @@ export default function AdminNodes() {
   // Toggle location mutation for edit dialog
   const updateLocationMutation = useMutation({
     mutationFn: async ({ locationId, updates }) => {
-      const { data } = await axios.patch(`/api/admin/locations/${locationId}`, updates);
-      return data;
+      return unwrapApiResponse(await apiClient.PATCH('/api/admin/locations/{id}', {
+        params: { path: { id: locationId } },
+        body: updates,
+      }), 'Failed to update location');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-locations-nodes'] });

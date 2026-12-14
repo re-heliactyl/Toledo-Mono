@@ -16,7 +16,7 @@ import {
   Wallet
 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import { useSettings } from '../../hooks/useSettings';
 
 export default function StakingPage({ embedded = false }) {
@@ -41,8 +41,7 @@ export default function StakingPage({ embedded = false }) {
   const { data: plans, isLoading: loadingPlans, error: plansError } = useQuery({
     queryKey: ['staking-plans'],
     queryFn: async () => {
-      const response = await axios.get('/api/staking/plans');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/staking/plans'));
     },
     enabled: isStakingEnabled
   });
@@ -51,8 +50,7 @@ export default function StakingPage({ embedded = false }) {
   const { data: stakes, isLoading: loadingStakes, error: stakesError } = useQuery({
     queryKey: ['staking-stakes'],
     queryFn: async () => {
-      const response = await axios.get('/api/staking/stakes');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/staking/stakes'));
     },
     enabled: isStakingEnabled
   });
@@ -61,8 +59,7 @@ export default function StakingPage({ embedded = false }) {
   const { data: summary, isLoading: loadingSummary, error: summaryError } = useQuery({
     queryKey: ['staking-summary'],
     queryFn: async () => {
-      const response = await axios.get('/api/staking/summary');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/staking/summary'));
     },
     enabled: isStakingEnabled
   });
@@ -71,8 +68,7 @@ export default function StakingPage({ embedded = false }) {
   const { data: history, isLoading: loadingHistory, error: historyError } = useQuery({
     queryKey: ['staking-history'],
     queryFn: async () => {
-      const response = await axios.get('/api/staking/history');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/staking/history'));
     },
     enabled: isStakingEnabled && activeTab === 'history'
   });
@@ -111,15 +107,17 @@ export default function StakingPage({ embedded = false }) {
 
       if (isNaN(amount) || amount <= 0) return;
 
-      const response = await axios.get('/api/staking/calculate', {
+      const data = unwrapApiResponse(await apiClient.GET('/api/staking/calculate', {
         params: {
-          planId: selectedPlan,
-          amount,
-          duration: days
+          query: {
+            planId: selectedPlan,
+            amount,
+            duration: days
+          }
         }
-      });
+      }));
 
-      setCalculation(response.data);
+      setCalculation(data);
     } catch (error) {
       console.error('Failed to calculate earnings:', error);
     }
@@ -133,10 +131,12 @@ export default function StakingPage({ embedded = false }) {
       setError('');
       setSuccess('');
 
-      const response = await axios.post('/api/staking/stakes', {
-        planId: selectedPlan,
-        amount: parseFloat(stakeAmount)
-      });
+      unwrapApiResponse(await apiClient.POST('/api/staking/stakes', {
+        body: {
+          planId: selectedPlan,
+          amount: parseFloat(stakeAmount)
+        }
+      }));
 
       setSuccess('Stake created successfully!');
       setStakeAmount('');
@@ -160,7 +160,9 @@ export default function StakingPage({ embedded = false }) {
       setError('');
       setSuccess('');
 
-      await axios.post(`/api/staking/stakes/${stakeId}/claim`);
+      unwrapApiResponse(await apiClient.POST('/api/staking/stakes/{stakeId}/claim', {
+        params: { path: { stakeId } }
+      }));
 
       setSuccess('Stake claimed successfully!');
 

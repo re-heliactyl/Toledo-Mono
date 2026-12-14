@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import { useSettings } from '../../hooks/useSettings';
 import { useTheme } from '@/hooks/useTheme';
 import { usePromotions, PromotionsBanner, PromoCodeInput, DiscountedPrice } from '@/components/Promotions';
@@ -68,8 +68,7 @@ export default function StorePage() {
   const { data: storeConfig, isLoading: loadingConfig, error: configError } = useQuery({
     queryKey: ['storeConfig'],
     queryFn: async () => {
-      const response = await axios.get('/api/store/config');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/store/config'));
     },
     retry: false
   });
@@ -78,8 +77,7 @@ export default function StorePage() {
   const { data: bundleStatus, isLoading: loadingBundles } = useQuery({
     queryKey: ['bundleStatus'],
     queryFn: async () => {
-      const response = await axios.get('/api/bundles/status');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/bundles/status'));
     },
     retry: false
   });
@@ -88,8 +86,7 @@ export default function StorePage() {
   const { data: boostTypes, isLoading: loadingBoosts } = useQuery({
     queryKey: ['boostTypes'],
     queryFn: async () => {
-      const response = await axios.get('/api/boosts/types');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/boosts/types'));
     },
     retry: false,
     enabled: activeTab === 'boosts'
@@ -99,8 +96,7 @@ export default function StorePage() {
   const { data: servers, isLoading: loadingServers } = useQuery({
     queryKey: queryKeys.servers.list(),
     queryFn: async () => {
-      const response = await axios.get('/api/v5/servers');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/v5/servers'));
     },
     retry: false,
     enabled: activeTab === 'boosts'
@@ -164,11 +160,13 @@ export default function StorePage() {
       setError('');
       setSuccess('');
 
-      await axios.post('/api/store/buy', {
-        resourceType: type,
-        amount: parseInt(amount),
-        tosAccepted: true
-      });
+      unwrapApiResponse(await apiClient.POST('/api/store/buy', {
+        body: {
+          resourceType: type,
+          amount: parseInt(amount),
+          tosAccepted: true
+        }
+      }));
 
       setSuccess(`Successfully purchased ${amount} units of ${type}!`);
       await queryClient.invalidateQueries(['storeConfig']);
@@ -207,22 +205,26 @@ export default function StorePage() {
           return;
         }
 
-        await axios.post('/api/boosts/schedule', {
-          serverId: selectedServer,
-          boostType: selectedBoostType,
-          duration: selectedDuration,
-          scheduledTime: scheduledTimeMs,
-          tosAccepted: true
-        });
+        unwrapApiResponse(await apiClient.POST('/api/boosts/schedule', {
+          body: {
+            serverId: selectedServer,
+            boostType: selectedBoostType,
+            duration: selectedDuration,
+            scheduledTime: scheduledTimeMs,
+            tosAccepted: true
+          }
+        }));
 
         setSuccess(`Successfully scheduled a ${boostTypes[selectedBoostType].name} boost for your server!`);
       } else {
-        await axios.post('/api/boosts/apply', {
-          serverId: selectedServer,
-          boostType: selectedBoostType,
-          duration: selectedDuration,
-          tosAccepted: true
-        });
+        unwrapApiResponse(await apiClient.POST('/api/boosts/apply', {
+          body: {
+            serverId: selectedServer,
+            boostType: selectedBoostType,
+            duration: selectedDuration,
+            tosAccepted: true
+          }
+        }));
 
         setSuccess(`Successfully applied a ${boostTypes[selectedBoostType].name} boost to your server!`);
       }
@@ -260,14 +262,13 @@ export default function StorePage() {
       setSuccess('');
 
       const { code } = getBundlePricing(type);
-      const response = await axios.post(
-        '/api/bundles/create-checkout',
-        code ? { type, discount_code: code, tosAccepted: true } : { type, tosAccepted: true }
-      );
+      const data = unwrapApiResponse(await apiClient.POST('/api/bundles/create-checkout', {
+        body: code ? { type, discount_code: code, tosAccepted: true } : { type, tosAccepted: true }
+      }));
 
       // Redirect to Stripe Checkout
-      if (response.data.url) {
-        window.location.href = response.data.url;
+      if (data?.url) {
+        window.location.href = data.url;
       }
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to initiate purchase');

@@ -71,7 +71,7 @@ import {
   Info,
   X
 } from 'lucide-react';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import { useToast } from "@/hooks/use-toast";
 import { Pagination } from '@/components/Pagination';
 import { showApiErrorToast } from '@/lib/api';
@@ -317,7 +317,7 @@ export default function UsersPage() {
   const { data: users, isLoading: loadingUsers } = useQuery({
     queryKey: ['users'],
     queryFn: async () => {
-      const { data: usersData } = await axios.get('/api/users');
+      const usersData = unwrapApiResponse(await apiClient.GET('/api/users'), 'Failed to load users');
       return usersData.data;
     },
     refetchInterval: 30000 // Refresh every 30 seconds
@@ -327,7 +327,7 @@ export default function UsersPage() {
   const { data: discordIdMap } = useQuery({
     queryKey: ['discordIds'],
     queryFn: async () => {
-      const { data } = await axios.get('/api/users/bulk/discord-ids');
+      const data = unwrapApiResponse(await apiClient.GET('/api/users/bulk/discord-ids'), 'Failed to load Discord IDs');
       return data;
     },
     refetchInterval: 30000
@@ -375,17 +375,17 @@ export default function UsersPage() {
 
       const idsParam = currentPageUserIds.join(',');
       const [coinsRes, resourcesRes, banRes] = await Promise.all([
-        axios.get(`/api/users/bulk/coins?ids=${idsParam}`),
-        axios.get(`/api/users/bulk/resources?ids=${idsParam}`),
-        axios.get(`/api/users/bulk/ban-status?ids=${idsParam}`)
+        apiClient.GET('/api/users/bulk/coins', { params: { query: { ids: idsParam } } }).then((res) => unwrapApiResponse(res, 'Failed to load bulk coins')),
+        apiClient.GET('/api/users/bulk/resources', { params: { query: { ids: idsParam } } }).then((res) => unwrapApiResponse(res, 'Failed to load bulk resources')),
+        apiClient.GET('/api/users/bulk/ban-status', { params: { query: { ids: idsParam } } }).then((res) => unwrapApiResponse(res, 'Failed to load bulk ban status'))
       ]);
 
       const details = {};
       currentPageUserIds.forEach(userId => {
         details[userId] = {
-          coins: coinsRes.data[userId] || 0,
-          resources: resourcesRes.data[userId] || { ram: 0, disk: 0, cpu: 0, servers: 0 },
-          ban: banRes.data[userId] || { isBanned: false, reason: null, bannedAt: null, bannedByUsername: null }
+          coins: coinsRes[userId] || 0,
+          resources: resourcesRes[userId] || { ram: 0, disk: 0, cpu: 0, servers: 0 },
+          ban: banRes[userId] || { isBanned: false, reason: null, bannedAt: null, bannedByUsername: null }
         };
       });
       return details;
@@ -406,7 +406,9 @@ export default function UsersPage() {
   const { data: allowlistData, isLoading: loadingAllowlist } = useQuery({
     queryKey: ['antiVpnAllowlist', selectedUser?.attributes?.id],
     queryFn: async () => {
-      const { data } = await axios.get(`/api/users/${selectedUser.attributes.id}/anti-vpn-allowlist`);
+      const data = unwrapApiResponse(await apiClient.GET('/api/users/{id}/anti-vpn-allowlist', {
+        params: { path: { id: selectedUser.attributes.id } },
+      }), 'Failed to load anti-VPN allowlist');
       return data;
     },
     enabled: isAllowlistDialogOpen && Boolean(selectedUser?.attributes?.id),
@@ -424,13 +426,13 @@ export default function UsersPage() {
     if (user.coins == null || user.resources == null) {
       try {
         const [coinsRes, resourcesRes] = await Promise.all([
-          axios.get(`/api/users/${user.attributes.id}/coins`),
-          axios.get(`/api/users/${user.attributes.id}/resources`)
+          apiClient.GET('/api/users/{id}/coins', { params: { path: { id: user.attributes.id } } }).then((res) => unwrapApiResponse(res, 'Failed to load user coins')),
+          apiClient.GET('/api/users/{id}/resources', { params: { path: { id: user.attributes.id } } }).then((res) => unwrapApiResponse(res, 'Failed to load user resources'))
         ]);
         setSelectedUser({
           ...user,
-          coins: coinsRes.data.coins || 0,
-          resources: resourcesRes.data || { ram: 0, disk: 0, cpu: 0, servers: 0 }
+          coins: coinsRes.coins || 0,
+          resources: resourcesRes || { ram: 0, disk: 0, cpu: 0, servers: 0 }
         });
       } catch (error) {
         console.error('Error fetching user details:', error);
@@ -452,29 +454,37 @@ export default function UsersPage() {
     try {
       setIsSubmitting(true);
 
-      const { data: userData } = await axios.post('/api/users', {
-        email: formData.email,
-        username: formData.username,
-        first_name: formData.first_name,
-        last_name: formData.last_name,
-        password: formData.password,
-        root_admin: formData.admin
-      });
+      const userData = unwrapApiResponse(await apiClient.POST('/api/users', {
+        body: {
+          email: formData.email,
+          username: formData.username,
+          first_name: formData.first_name,
+          last_name: formData.last_name,
+          password: formData.password,
+          root_admin: formData.admin
+        },
+      }), 'Failed to create user');
 
       // Wait for user creation to complete
       await new Promise(resolve => setTimeout(resolve, 1000));
 
       // Update resources and coins
       await Promise.all([
-        axios.patch(`/api/users/${userData.data.attributes.id}/resources`, {
-          ram: formData.ram,
-          disk: formData.disk,
-          cpu: formData.cpu,
-          servers: formData.servers
-        }),
-        axios.patch(`/api/users/${userData.data.attributes.id}/coins`, {
-          coins: formData.coins
-        })
+        apiClient.PATCH('/api/users/{id}/resources', {
+          params: { path: { id: userData.data.attributes.id } },
+          body: {
+            ram: formData.ram,
+            disk: formData.disk,
+            cpu: formData.cpu,
+            servers: formData.servers
+          },
+        }).then((res) => unwrapApiResponse(res, 'Failed to update user resources')),
+        apiClient.PATCH('/api/users/{id}/coins', {
+          params: { path: { id: userData.data.attributes.id } },
+          body: {
+            coins: formData.coins
+          },
+        }).then((res) => unwrapApiResponse(res, 'Failed to update user coins'))
       ]);
 
       setIsCreateModalOpen(false);
@@ -517,19 +527,28 @@ export default function UsersPage() {
       }
 
       // Update user info
-      await axios.patch(`/api/users/${selectedUser.attributes.id}`, updateData);
+      unwrapApiResponse(await apiClient.PATCH('/api/users/{id}', {
+        params: { path: { id: selectedUser.attributes.id } },
+        body: updateData,
+      }), 'Failed to update user');
 
       // Update resources and coins
       await Promise.all([
-        axios.patch(`/api/users/${selectedUser.attributes.id}/resources`, {
-          ram: formData.ram,
-          disk: formData.disk,
-          cpu: formData.cpu,
-          servers: formData.servers
-        }),
-        axios.patch(`/api/users/${selectedUser.attributes.id}/coins`, {
-          coins: formData.coins
-        })
+        apiClient.PATCH('/api/users/{id}/resources', {
+          params: { path: { id: selectedUser.attributes.id } },
+          body: {
+            ram: formData.ram,
+            disk: formData.disk,
+            cpu: formData.cpu,
+            servers: formData.servers
+          },
+        }).then((res) => unwrapApiResponse(res, 'Failed to update user resources')),
+        apiClient.PATCH('/api/users/{id}/coins', {
+          params: { path: { id: selectedUser.attributes.id } },
+          body: {
+            coins: formData.coins
+          },
+        }).then((res) => unwrapApiResponse(res, 'Failed to update user coins'))
       ]);
 
       setIsEditModalOpen(false);
@@ -552,7 +571,9 @@ export default function UsersPage() {
 
   const handleDeleteUser = async () => {
     try {
-      await axios.delete(`/api/users/${selectedUser.attributes.id}`);
+      unwrapApiResponse(await apiClient.DELETE('/api/users/{id}', {
+        params: { path: { id: selectedUser.attributes.id } },
+      }), 'Failed to delete user');
       setIsDeleteDialogOpen(false);
       setSelectedUser(null);
       invalidateUserQueries();
@@ -586,7 +607,10 @@ export default function UsersPage() {
 
     try {
       setIsSubmitting(true);
-      await axios.post(`/api/users/${selectedUser.attributes.id}/anti-vpn-allowlist`, allowlistForm);
+      unwrapApiResponse(await apiClient.POST('/api/users/{id}/anti-vpn-allowlist', {
+        params: { path: { id: selectedUser.attributes.id } },
+        body: allowlistForm,
+      }), 'Failed to save anti-VPN exception');
       setAllowlistForm({ ipAddress: '', reason: '' });
       queryClient.invalidateQueries({ queryKey: ['antiVpnAllowlist', selectedUser.attributes.id] });
       toast({
@@ -607,7 +631,9 @@ export default function UsersPage() {
 
     try {
       setIsSubmitting(true);
-      await axios.delete(`/api/users/${selectedUser.attributes.id}/anti-vpn-allowlist/${entryId}`);
+      unwrapApiResponse(await apiClient.DELETE('/api/users/{id}/anti-vpn-allowlist/{entryId}', {
+        params: { path: { id: selectedUser.attributes.id, entryId } },
+      }), 'Failed to remove anti-VPN exception');
       queryClient.invalidateQueries({ queryKey: ['antiVpnAllowlist', selectedUser.attributes.id] });
       toast({
         title: 'Success',
@@ -627,9 +653,12 @@ export default function UsersPage() {
 
     try {
       setIsSubmitting(true);
-      await axios.post(`/api/users/${selectedUser.attributes.id}/ban`, {
-        reason: banReason,
-      });
+      unwrapApiResponse(await apiClient.POST('/api/users/{id}/ban', {
+        params: { path: { id: selectedUser.attributes.id } },
+        body: {
+          reason: banReason,
+        },
+      }), 'Failed to ban user');
 
       setIsBanDialogOpen(false);
       setSelectedUser(null);
@@ -649,7 +678,9 @@ export default function UsersPage() {
   const handleUnbanUser = async (user) => {
     try {
       setIsSubmitting(true);
-      await axios.delete(`/api/users/${user.attributes.id}/ban`);
+      unwrapApiResponse(await apiClient.DELETE('/api/users/{id}/ban', {
+        params: { path: { id: user.attributes.id } },
+      }), 'Failed to unban user');
       invalidateUserQueries();
       toast({
         title: 'Success',

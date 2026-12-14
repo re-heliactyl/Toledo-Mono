@@ -57,7 +57,7 @@ import {
   Palette,
   PiggyBank
 } from 'lucide-react';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import { useSettings } from '../../hooks/useSettings';
 import { Switch } from '@/components/ui/switch';
 import { ThemePreview } from '@/components/ThemePreview';
@@ -138,18 +138,22 @@ function SystemStats() {
   const { data: stats, isLoading } = useQuery({
     queryKey: ['system-stats'],
     queryFn: async () => {
-      const [servers, users, nodes, locationCounts] = await Promise.all([
-        axios.get('/api/servers'),
-        axios.get('/api/users'),
-        axios.get('/api/nodes'),
-        axios.get('/api/locations')
+      const [serversRes, usersRes, nodesRes, locationCountsRes] = await Promise.all([
+        apiClient.GET('/api/servers'),
+        apiClient.GET('/api/users'),
+        apiClient.GET('/api/nodes'),
+        apiClient.GET('/api/locations')
       ]);
+      const servers = unwrapApiResponse(serversRes, 'Failed to load servers');
+      const users = unwrapApiResponse(usersRes, 'Failed to load users');
+      unwrapApiResponse(nodesRes, 'Failed to load nodes');
+      const locationCounts = unwrapApiResponse(locationCountsRes, 'Failed to load locations');
 
       return {
-        servers: servers.data.meta.pagination.total || 0,
-        users: users.data.meta.pagination.total || 0,
-        nodes: locationCounts.data?.nodes || 0,
-        locations: locationCounts.data?.locations || 0
+        servers: servers.meta.pagination.total || 0,
+        users: users.meta.pagination.total || 0,
+        nodes: locationCounts?.nodes || 0,
+        locations: locationCounts?.locations || 0
       };
     },
     refetchInterval: 60000
@@ -200,17 +204,16 @@ function BackupsDialog({ isOpen, onClose }) {
 
   const { data: backups, isLoading, refetch } = useQuery({
     queryKey: ['backups'],
-    queryFn: async () => {
-      const { data } = await axios.get('/api/config/backups');
-      return data;
-    },
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/config/backups'), 'Failed to load backups'),
     enabled: isOpen
   });
 
   const handleRestore = async () => {
     try {
       setIsRestoring(true);
-      await axios.post(`/api/config/backups/${selectedBackup.name}/restore`);
+      unwrapApiResponse(await apiClient.POST('/api/config/backups/{file}/restore', {
+        params: { path: { file: selectedBackup.name } },
+      }), 'Failed to restore backup');
       toast({ title: "Success", description: "Configuration restored successfully." });
       setShowRebootPrompt(true);
       refetch();
@@ -224,7 +227,9 @@ function BackupsDialog({ isOpen, onClose }) {
   const handleDelete = async () => {
     try {
       setIsDeleting(true);
-      await axios.delete(`/api/config/backups/${backupToDelete.name}`);
+      unwrapApiResponse(await apiClient.DELETE('/api/config/backups/{file}', {
+        params: { path: { file: backupToDelete.name } },
+      }), 'Failed to delete backup');
       toast({ title: "Success", description: "Backup deleted successfully." });
       setBackupToDelete(null);
       refetch();
@@ -237,7 +242,7 @@ function BackupsDialog({ isOpen, onClose }) {
 
   const handleReboot = async () => {
     try {
-      await axios.post('/api/reboot');
+      unwrapApiResponse(await apiClient.POST('/api/reboot'), 'Failed to reboot dashboard');
       onClose();
       setTimeout(() => window.location.reload(), 7000);
     } catch (err) {
@@ -421,10 +426,7 @@ function SFTPModeSettings() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['sftp-settings'],
-    queryFn: async () => {
-      const response = await axios.get('/api/settings/sftp');
-      return response.data;
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/settings/sftp'), 'Failed to load SFTP settings')
   });
 
   useEffect(() => {
@@ -440,7 +442,9 @@ function SFTPModeSettings() {
 
     try {
       setIsSaving(true);
-      await axios.patch('/api/settings/sftp', { mode });
+      unwrapApiResponse(await apiClient.PATCH('/api/settings/sftp', {
+        body: { mode },
+      }), 'Failed to update SFTP mode');
       setSelectedMode(mode);
       queryClient.setQueryData(['sftp-settings'], { mode });
       await Promise.all([
@@ -522,10 +526,7 @@ function AFKSettings() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-afk-config'],
-    queryFn: async () => {
-      const response = await axios.get('/api/admin/afk/config');
-      return response.data;
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/admin/afk/config'), 'Failed to load AFK config')
   });
 
   useEffect(() => {
@@ -540,7 +541,9 @@ function AFKSettings() {
   const handleSave = async () => {
     try {
       setIsSaving(true);
-      await axios.post('/api/admin/afk/config', { enabled, dailyCap });
+      unwrapApiResponse(await apiClient.POST('/api/admin/afk/config', {
+        body: { enabled, dailyCap },
+      }), 'Failed to update AFK settings');
       queryClient.invalidateQueries({ queryKey: ['admin-afk-config'] });
       queryClient.invalidateQueries({ queryKey: ['afk-config'] });
       toast({
@@ -618,17 +621,13 @@ function SavingSettings() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-staking-config'],
-    queryFn: async () => {
-      const response = await axios.get('/api/admin/staking/config');
-      return response.data;
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/admin/staking/config'), 'Failed to load staking config')
   });
 
   const mutation = useMutation({
-    mutationFn: async (enabled) => {
-      const response = await axios.post('/api/admin/staking/config', { enabled });
-      return response.data;
-    },
+    mutationFn: async (enabled) => unwrapApiResponse(await apiClient.POST('/api/admin/staking/config', {
+      body: { enabled },
+    }), 'Failed to update staking config'),
     onSuccess: (payload, enabled) => {
       queryClient.invalidateQueries({ queryKey: ['admin-staking-config'] });
       queryClient.invalidateQueries({ queryKey: ['settings'] });
@@ -763,17 +762,13 @@ function ThemeSettings() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.adminThemes(),
-    queryFn: async () => {
-      const response = await axios.get('/api/admin/themes');
-      return response.data;
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/admin/themes'), 'Failed to load themes')
   });
 
   const mutation = useMutation({
-    mutationFn: async (patch) => {
-      const response = await axios.patch('/api/admin/themes', patch);
-      return response.data;
-    },
+    mutationFn: async (patch) => unwrapApiResponse(await apiClient.PATCH('/api/admin/themes', {
+      body: patch,
+    }), 'Failed to update themes'),
     onSuccess: (payload) => {
       const { success: _success, ...settings } = payload;
       queryClient.setQueryData(queryKeys.adminThemes(), settings);
@@ -877,18 +872,12 @@ export default function AdminOverview() {
 
   const { data: config, isLoading: loadingConfig } = useQuery({
     queryKey: ['config'],
-    queryFn: async () => {
-      const { data } = await axios.get('/api/config');
-      return data;
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/config'), 'Failed to load config')
   });
 
   const { data: rebootStatus, isLoading: loadingReboot } = useQuery({
     queryKey: ['rebootStatus'],
-    queryFn: async () => {
-      const { data } = await axios.get('/api/reboot/status');
-      return data;
-    },
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/reboot/status'), 'Failed to load reboot status'),
     refetchInterval: 5000
   });
 
@@ -903,7 +892,7 @@ export default function AdminOverview() {
   useEffect(() => {
     const fetchConfigContent = async () => {
       try {
-        const { data } = await axios.get('/api/config/raw');
+        const data = unwrapApiResponse(await apiClient.GET('/api/config/raw', { parseAs: 'text' }), 'Failed to load configuration file');
         setConfigContent(data);
       } catch (err) {
         toast({ variant: "destructive", title: "Error", description: 'Failed to load configuration file' });
@@ -919,9 +908,11 @@ export default function AdminOverview() {
       // Create backup before saving
       const timestamp = Date.now();
       const backupName = `config-${timestamp}.toml`;
-      await axios.post('/api/config/raw', configContent, {
-        headers: { 'Content-Type': 'text/plain' }
-      });
+      unwrapApiResponse(await apiClient.POST('/api/config/raw', {
+        body: configContent,
+        headers: { 'Content-Type': 'text/plain' },
+        bodySerializer: (body) => body,
+      }), 'Failed to save configuration');
 
       toast({ title: "Success", description: "Configuration saved successfully. A reboot is required to apply changes." });
     } catch (err) {
@@ -935,7 +926,7 @@ export default function AdminOverview() {
     try {
       setIsRebooting(true);
       setIsRebootDialogOpen(false);
-      await axios.post('/api/reboot');
+      unwrapApiResponse(await apiClient.POST('/api/reboot'), 'Failed to initiate reboot');
       setTimeout(() => window.location.reload(), 7000);
     } catch (err) {
       toast({ variant: "destructive", title: "Error", description: 'Failed to initiate reboot' });
@@ -1109,7 +1100,7 @@ export default function AdminOverview() {
                     className="w-full justify-start hidden"
                     onClick={async () => {
                       try {
-                        await axios.post('/api/panel/rebuild');
+                        unwrapApiResponse(await apiClient.POST('/api/panel/rebuild'), 'Failed to rebuild panel');
                         toast({ title: "Success", description: "Panel rebuild initiated successfully" });
                       } catch (err) {
                         toast({ variant: "destructive", title: "Error", description: "Failed to rebuild panel" });

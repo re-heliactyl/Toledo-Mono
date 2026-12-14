@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { queryKeys } from '@/lib/queryKeys';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import {
   Activity,
   AlertCircle,
@@ -78,8 +78,9 @@ export default function WalletPage() {
     if (!savedCode) return;
 
     let cancelled = false;
-    axios.post('/api/v5/discounts/quote', { code: savedCode })
-      .then(({ data }) => {
+    apiClient.POST('/api/v5/discounts/quote', { body: { code: savedCode } })
+      .then((result) => {
+        const data = unwrapApiResponse(result);
         if (!cancelled && data?.discount?.code) {
           setCoinPromo(data);
         }
@@ -104,8 +105,8 @@ export default function WalletPage() {
   const { data: userInfo } = useQuery({
     queryKey: ['user'],
     queryFn: async () => {
-      const response = await axios.get('/api/v5/init');
-      return response.data.user;
+      const data = unwrapApiResponse(await apiClient.GET('/api/v5/init'));
+      return data?.user;
     }
   });
 
@@ -141,8 +142,7 @@ export default function WalletPage() {
   const { data: billingInfo, isLoading: loadingInfo } = useQuery({
     queryKey: ['billingInfo'],
     queryFn: async () => {
-      const response = await axios.get('/api/v5/billing/info');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/v5/billing/info'));
     }
   });
 
@@ -150,16 +150,15 @@ export default function WalletPage() {
   const { data: bundleStatus } = useQuery({
     queryKey: ['bundleStatus'],
     queryFn: async () => {
-      const response = await axios.get('/api/bundles/status');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/bundles/status'));
     }
   });
 
   const handleManageSubscription = async () => {
     try {
-      const response = await axios.get('/api/bundles/portal');
-      if (response.data.url) {
-        window.location.href = response.data.url;
+      const data = unwrapApiResponse(await apiClient.GET('/api/bundles/portal'));
+      if (data?.url) {
+        window.location.href = data.url;
       }
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to open subscription manager');
@@ -170,8 +169,7 @@ export default function WalletPage() {
   const { data: transactions, isLoading: loadingTxns } = useQuery({
     queryKey: ['transactions'],
     queryFn: async () => {
-      const response = await axios.get('/api/v5/billing/transactions');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/v5/billing/transactions'));
     }
   });
 
@@ -179,8 +177,7 @@ export default function WalletPage() {
   const { data: invoices, isLoading: loadingInvoices } = useQuery({
     queryKey: queryKeys.economy.invoices(),
     queryFn: async () => {
-      const response = await axios.get('/api/v5/billing/invoices');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/v5/billing/invoices'));
     },
     enabled: activeTab === 'invoices'
   });
@@ -189,8 +186,7 @@ export default function WalletPage() {
   const { data: leaderboardData, isLoading: loadingLeaderboard } = useQuery({
     queryKey: queryKeys.economy.leaderboard(),
     queryFn: async () => {
-      const response = await axios.get('/api/v5/billing/leaderboard');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/v5/billing/leaderboard'));
     },
     enabled: activeTab === 'leaderboards'
   });
@@ -291,13 +287,15 @@ export default function WalletPage() {
       setError('');
       
       const parsedAmount = parseFloat(amount);
-      const response = await axios.post('/api/v5/billing/checkout', {
-        amount_eur: parsedAmount,
-        tosAccepted: true
-      });
+      const data = unwrapApiResponse(await apiClient.POST('/api/v5/billing/checkout', {
+        body: {
+          amount_eur: parsedAmount,
+          tosAccepted: true
+        }
+      }));
 
-      if (response.data.url) {
-        window.location.href = response.data.url;
+      if (data?.url) {
+        window.location.href = data.url;
       } else {
         setError('Failed to initiate checkout: No redirect URL provided');
       }
@@ -329,13 +327,15 @@ export default function WalletPage() {
         setLoading(prev => ({ ...prev, checkout: true }));
         setError('');
         
-        const response = await axios.post('/api/v5/billing/checkout', {
-          amount_eur: priceEur,
-          tosAccepted: true
-        });
+        const data = unwrapApiResponse(await apiClient.POST('/api/v5/billing/checkout', {
+          body: {
+            amount_eur: priceEur,
+            tosAccepted: true
+          }
+        }));
 
-        if (response.data.url) {
-          window.location.href = response.data.url;
+        if (data?.url) {
+          window.location.href = data.url;
           return;
         } else {
           throw new Error('No redirect URL provided');
@@ -348,11 +348,13 @@ export default function WalletPage() {
       setSuccess('');
 
       const coinPromoCode = coinPromo?.pricing?.coins ? coinPromo.discount.code : undefined;
-      await axios.post('/api/v5/billing/purchase-coins', {
-        package_id: packageId,
-        tosAccepted: true,
-        ...(coinPromoCode ? { discount_code: coinPromoCode } : {})
-      });
+      unwrapApiResponse(await apiClient.POST('/api/v5/billing/purchase-coins', {
+        body: {
+          package_id: packageId,
+          tosAccepted: true,
+          ...(coinPromoCode ? { discount_code: coinPromoCode } : {})
+        }
+      }));
 
       handleCoinPromoApplied(null);
       setSuccess('Coins purchased successfully!');
@@ -376,13 +378,15 @@ export default function WalletPage() {
       setLoading(prev => ({ ...prev, checkout: true }));
       setError('');
       
-      const response = await axios.post('/api/v5/billing/checkout', {
-        amount_eur: choiceAmount,
-        tosAccepted: true
-      });
+      const data = unwrapApiResponse(await apiClient.POST('/api/v5/billing/checkout', {
+        body: {
+          amount_eur: choiceAmount,
+          tosAccepted: true
+        }
+      }));
 
-      if (response.data.url) {
-        window.location.href = response.data.url;
+      if (data?.url) {
+        window.location.href = data.url;
       } else {
         setError('Failed to initiate checkout: No redirect URL provided');
       }
@@ -403,10 +407,12 @@ export default function WalletPage() {
       setLoading(prev => ({ ...prev, transfer: true }));
       setError('');
       
-      await axios.post('/api/v5/billing/transfer-coins', {
-        recipientEmail: recipientId, // Using ID as email field for now based on backend logic
-        amount: parseInt(transferAmount)
-      });
+      unwrapApiResponse(await apiClient.POST('/api/v5/billing/transfer-coins', {
+        body: {
+          recipientEmail: recipientId, // Using ID as email field for now based on backend logic
+          amount: parseInt(transferAmount)
+        }
+      }));
 
       setSuccess(`Successfully sent ${transferAmount} coins to ${recipientId}`);
       setIsSendOpen(false);
@@ -426,8 +432,7 @@ export default function WalletPage() {
       queryClient.prefetchQuery({
         queryKey: ['transactions'],
         queryFn: async () => {
-          const response = await axios.get('/api/v5/billing/transactions');
-          return response.data;
+          return unwrapApiResponse(await apiClient.GET('/api/v5/billing/transactions'));
         },
         staleTime: 30_000,
       }).catch(() => {});
@@ -435,8 +440,7 @@ export default function WalletPage() {
       queryClient.prefetchQuery({
         queryKey: queryKeys.economy.invoices(),
         queryFn: async () => {
-          const response = await axios.get('/api/v5/billing/invoices');
-          return response.data;
+          return unwrapApiResponse(await apiClient.GET('/api/v5/billing/invoices'));
         },
         staleTime: 30_000,
       }).catch(() => {});
@@ -444,8 +448,7 @@ export default function WalletPage() {
       queryClient.prefetchQuery({
         queryKey: queryKeys.economy.leaderboard(),
         queryFn: async () => {
-          const response = await axios.get('/api/v5/billing/leaderboard');
-          return response.data;
+          return unwrapApiResponse(await apiClient.GET('/api/v5/billing/leaderboard'));
         },
         staleTime: 30_000,
       }).catch(() => {});

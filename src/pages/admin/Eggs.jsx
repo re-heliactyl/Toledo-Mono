@@ -31,7 +31,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { showApiErrorToast } from '@/lib/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import {
   AlertCircle,
   Check,
@@ -82,10 +82,7 @@ export default function AdminEggs() {
   // Fetch locations and nodes for node restriction dropdown
   const { data: locationsNodesData } = useQuery({
     queryKey: ['admin-locations-nodes'],
-    queryFn: async () => {
-      const { data } = await axios.get('/api/admin/locations-nodes');
-      return data;
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/admin/locations-nodes'), 'Failed to load locations and nodes')
   });
 
   const nodesList = React.useMemo(() => {
@@ -114,18 +111,14 @@ export default function AdminEggs() {
   // Fetch eggs and categories
   const { data: eggsData, isLoading, error } = useQuery({
     queryKey: ['admin-eggs'],
-    queryFn: async () => {
-      const { data } = await axios.get('/api/admin/eggs');
-      return data;
-    }
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/admin/eggs'), 'Failed to load eggs')
   });
 
   // Sync mutation
   const syncMutation = useMutation({
     mutationFn: async () => {
       setIsSyncing(true);
-      const { data } = await axios.post('/api/admin/eggs/sync');
-      return data;
+      return unwrapApiResponse(await apiClient.POST('/api/admin/eggs/sync'), 'Failed to sync eggs');
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries(['admin-eggs']);
@@ -144,7 +137,9 @@ export default function AdminEggs() {
   // Toggle egg mutation
   const toggleMutation = useMutation({
     mutationFn: async (eggId) => {
-      const { data } = await axios.patch(`/api/admin/eggs/${eggId}/toggle`);
+      const data = unwrapApiResponse(await apiClient.PATCH('/api/admin/eggs/{id}/toggle', {
+        params: { path: { id: eggId } },
+      }), 'Failed to toggle egg');
       return { eggId, enabled: data.enabled };
     },
     onSuccess: () => {
@@ -158,8 +153,10 @@ export default function AdminEggs() {
   // Update egg mutation
   const updateMutation = useMutation({
     mutationFn: async ({ eggId, updates }) => {
-      const { data } = await axios.patch(`/api/admin/eggs/${eggId}`, updates);
-      return data;
+      return unwrapApiResponse(await apiClient.PATCH('/api/admin/eggs/{id}', {
+        params: { path: { id: eggId } },
+        body: updates,
+      }), 'Failed to update egg');
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['admin-eggs']);
@@ -177,7 +174,9 @@ export default function AdminEggs() {
   // Toggle egg gold only mutation
   const toggleGoldMutation = useMutation({
     mutationFn: async (eggId) => {
-      const { data } = await axios.patch(`/api/admin/eggs/${eggId}/toggle-gold`);
+      const data = unwrapApiResponse(await apiClient.PATCH('/api/admin/eggs/{id}/toggle-gold', {
+        params: { path: { id: eggId } },
+      }), 'Failed to update God Pack only setting');
       return { eggId, goldOnly: data.goldOnly };
     },
     onSuccess: (data) => {
@@ -198,8 +197,9 @@ export default function AdminEggs() {
   // Create category mutation
   const createCategoryMutation = useMutation({
     mutationFn: async (category) => {
-      const { data } = await axios.post('/api/admin/eggs/categories', category);
-      return data;
+      return unwrapApiResponse(await apiClient.POST('/api/admin/eggs/categories', {
+        body: category,
+      }), 'Failed to create category');
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['admin-eggs']);
@@ -217,7 +217,9 @@ export default function AdminEggs() {
 
   const deleteCategoryMutation = useMutation({
     mutationFn: async (category) => {
-      await axios.delete(`/api/admin/eggs/categories/${category.id}`);
+      unwrapApiResponse(await apiClient.DELETE('/api/admin/eggs/categories/{id}', {
+        params: { path: { id: category.id } },
+      }), 'Failed to delete category');
       return category;
     },
     onSuccess: (category) => {

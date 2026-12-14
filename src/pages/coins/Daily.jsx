@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import { formatDate } from '@/lib/format';
 import { TosModal, useTosGate } from '@/components/TosModal';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import {
   Gift,
   Calendar,
@@ -40,8 +40,7 @@ export default function DailyRewardsPage() {
   const { data: claimStatus, isLoading: loadingStatus, refetch: refetchStatus } = useQuery({
     queryKey: ['daily-rewards-status'],
     queryFn: async () => {
-      const response = await axios.get('/api/daily-rewards/status');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/daily-rewards/status'));
     },
     refetchInterval: 60000, // Refetch every minute
   });
@@ -50,8 +49,7 @@ export default function DailyRewardsPage() {
   const { data: claimHistory, isLoading: loadingHistory } = useQuery({
     queryKey: ['daily-rewards-history'],
     queryFn: async () => {
-      const response = await axios.get('/api/daily-rewards/history');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/daily-rewards/history'));
     },
     enabled: activeTab === 'history'
   });
@@ -60,8 +58,7 @@ export default function DailyRewardsPage() {
   const { data: leaderboard, isLoading: loadingLeaderboard } = useQuery({
     queryKey: ['daily-rewards-leaderboard'],
     queryFn: async () => {
-      const response = await axios.get('/api/daily-rewards/leaderboard');
-      return response.data;
+      return unwrapApiResponse(await apiClient.GET('/api/daily-rewards/leaderboard'));
     },
     enabled: activeTab === 'leaderboard'
   });
@@ -94,8 +91,8 @@ export default function DailyRewardsPage() {
       setError('');
       setSuccess('');
 
-      const response = await axios.post('/api/daily-rewards/claim');
-      setClaimResult(response.data);
+      const data = unwrapApiResponse(await apiClient.POST('/api/daily-rewards/claim'));
+      setClaimResult(data);
       setSuccess('Successfully claimed your daily reward!');
 
       // Refetch data
@@ -116,7 +113,7 @@ export default function DailyRewardsPage() {
       setError('');
       setSuccess('');
 
-      const response = await axios.post('/api/daily-rewards/protection', { level });
+      unwrapApiResponse(await apiClient.POST('/api/daily-rewards/protection', { body: { level } }));
       setSuccess(`Successfully purchased ${level} streak protection!`);
 
       // Refetch status

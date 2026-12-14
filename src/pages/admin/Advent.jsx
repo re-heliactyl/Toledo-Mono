@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import {
   CalendarDays,
   Coins,
@@ -157,7 +157,7 @@ export default function AdminAdventCalendar() {
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ADMIN_QUERY_KEY,
-    queryFn: async () => (await axios.get('/api/admin/advent-calendar')).data,
+    queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/admin/advent-calendar'), 'Failed to load advent calendar'),
     enabled: featureEnabled,
     refetchInterval: 60 * 1000,
   });
@@ -178,10 +178,12 @@ export default function AdminAdventCalendar() {
   };
 
   const saveMutation = useMutation({
-    mutationFn: async () => (await axios.put('/api/admin/advent-calendar', {
-      webhookUrl: webhookUrl.trim(),
-      rewards: rewards.map((r) => ({ ...r, label: r.label.trim(), coinValue: r.type === 'coins' ? r.amount : r.coinValue })),
-    })).data,
+    mutationFn: async () => unwrapApiResponse(await apiClient.PUT('/api/admin/advent-calendar', {
+      body: {
+        webhookUrl: webhookUrl.trim(),
+        rewards: rewards.map((r) => ({ ...r, label: r.label.trim(), coinValue: r.type === 'coins' ? r.amount : r.coinValue })),
+      },
+    }), 'Failed to save settings'),
     onSuccess: () => {
       setDirty(false);
       queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEY });
@@ -191,7 +193,9 @@ export default function AdminAdventCalendar() {
   });
 
   const testMutation = useMutation({
-    mutationFn: async () => (await axios.post('/api/admin/advent-calendar/webhook-test', webhookUrl.trim() ? { webhookUrl: webhookUrl.trim() } : {})).data,
+    mutationFn: async () => unwrapApiResponse(await apiClient.POST('/api/admin/advent-calendar/webhook-test', {
+      body: webhookUrl.trim() ? { webhookUrl: webhookUrl.trim() } : {},
+    }), 'Failed to send the test message'),
     onSuccess: () => toast({ title: 'Test sent', description: 'Check your Discord channel.' }),
     onError: (err) => toast({ variant: 'destructive', title: 'Webhook failed', description: errorMessage(err, 'Failed to send the test message') }),
   });

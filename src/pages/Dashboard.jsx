@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import { Archive, ChartPie, CircuitBoard, Cpu, MapPin, Server, Users, Zap } from 'lucide-react';
 import { FAQSection } from '../components/FAQSection';
 import OvernodeAppCard from '../components/OvernodeAppCard';
@@ -160,8 +160,7 @@ export default function Dashboard() {
   const { data: resources, isLoading: loadingResources } = useQuery({
     queryKey: ['resources'],
     queryFn: async () => {
-      const { data } = await axios.get('/api/v5/resources');
-      return data;
+      return unwrapApiResponse(await apiClient.GET('/api/v5/resources'));
     },
     staleTime: 30000,
   });
@@ -170,8 +169,7 @@ export default function Dashboard() {
     queryKey: ['active-boosts'],
     queryFn: async () => {
       try {
-        const { data } = await axios.get('/api/boosts/active');
-        return data;
+        return unwrapApiResponse(await apiClient.GET('/api/boosts/active'));
       } catch (error) {
         if (error.response?.status === 403 && error.response?.data?.error === 'Server boosts are currently disabled') {
           return null;
@@ -188,8 +186,7 @@ export default function Dashboard() {
   const { data: platformStats } = useQuery({
     queryKey: ['platform-stats'],
     queryFn: async () => {
-      const { data } = await axios.get('/api/stats');
-      return data;
+      return unwrapApiResponse(await apiClient.GET('/api/stats'));
     },
     retry: false,
     staleTime: 30000,
