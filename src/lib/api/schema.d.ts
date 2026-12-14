@@ -3462,7 +3462,10 @@ export interface paths {
         /** Get server activity logs */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    page?: number;
+                    limit?: number;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -4469,11 +4472,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            success?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
+                        "text/plain": string;
                     };
                 };
                 /** @description Validation failed or bad request */
@@ -5626,7 +5625,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Get SFTP credentials for the Overnode Desktop app (404 when [desktop_app] is disabled; never rotates an existing password) */
+        /** Get SFTP credentials for the desktop app (404 when [desktop_app] is disabled; never rotates an existing password) */
         post: {
             parameters: {
                 query?: never;
@@ -7986,7 +7985,9 @@ export interface paths {
         /** List plugin categories */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    platform?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -8221,7 +8222,9 @@ export interface paths {
         /** Get plugin details and versions */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    platform?: string;
+                };
                 header?: never;
                 path: {
                     pluginId: string;
@@ -13931,7 +13934,14 @@ export interface paths {
         /** List tickets for current user */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    page?: string;
+                    per_page?: string;
+                    query?: string;
+                    status?: string;
+                    priority?: string;
+                    category?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -19460,7 +19470,14 @@ export interface paths {
         /** List all support tickets (admin/staff) */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    page?: string;
+                    per_page?: string;
+                    query?: string;
+                    status?: string;
+                    priority?: string;
+                    category?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -22770,7 +22787,9 @@ export interface paths {
         /** Bulk fetch user coin balances */
         get: {
             parameters: {
-                query?: never;
+                query: {
+                    ids: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -22845,7 +22864,9 @@ export interface paths {
         /** Bulk fetch user resource allocations */
         get: {
             parameters: {
-                query?: never;
+                query: {
+                    ids: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -22920,7 +22941,9 @@ export interface paths {
         /** Bulk fetch user ban statuses */
         get: {
             parameters: {
-                query?: never;
+                query: {
+                    ids: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -25492,6 +25515,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ticketListQuery: {
+            page?: string;
+            per_page?: string;
+            query?: string;
+            status?: string;
+            priority?: string;
+            category?: string;
+        };
+        bulkUserQuery: {
+            ids: string;
+        };
+        serverLogsQuery: {
+            /** @default 1 */
+            page: number;
+            /** @default 20 */
+            limit: number;
+        };
+        pluginPlatformQuery: {
+            platform?: string;
+        };
         storeBuy: {
             /** @enum {string} */
             resourceType: "ram" | "disk" | "cpu" | "servers";

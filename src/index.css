@@ -202,7 +202,7 @@ html.dark body {
 
 body { overflow-x: hidden; background-color: rgb(var(--th-canvas)); }
 
-/* Seasonal garland bulbs (src/components/seasonal/Decorations.jsx) */
+/* Seasonal garland bulbs (src/components/seasonal/Decorations.tsx) */
 @keyframes seasonal-twinkle {
   0%, 100% { opacity: 0.95; }
   50% { opacity: 0.35; }

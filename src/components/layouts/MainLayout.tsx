@@ -2,13 +2,13 @@ import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { clearTosAcceptance } from '@/components/TosModal';
 import { logoutSession } from '@/lib/sessionCache';
 import {
-  DropdownMenu as RawDropdownMenu,
-  DropdownMenuContent as RawDropdownMenuContent,
-  DropdownMenuItem as RawDropdownMenuItem,
-  DropdownMenuSeparator as RawDropdownMenuSeparator,
-  DropdownMenuTrigger as RawDropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Sheet as RawSheet, SheetContent as RawSheetContent } from '@/components/ui/sheet';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { queryKeys } from '@/lib/queryKeys';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, unwrapApiResponse } from '@/lib/api/client';
@@ -51,8 +51,6 @@ import {
   useEffect,
   useRef,
   useState,
-  type ComponentType,
-  type HTMLAttributes,
   type ReactNode,
 } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -60,45 +58,6 @@ import { useSettings } from '../../hooks/useSettings';
 import { useTheme } from '../../hooks/useTheme';
 import { SkyportShell } from './SkyportShell';
 import { BrandSnowflake, Garland, SeasonalToggle } from '@/components/seasonal/Decorations';
-
-interface DropdownMenuProps {
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  children?: ReactNode;
-}
-
-interface DropdownMenuTriggerProps {
-  asChild?: boolean;
-  children?: ReactNode;
-}
-
-interface DropdownMenuContentProps extends HTMLAttributes<HTMLDivElement> {
-  side?: 'top' | 'right' | 'bottom' | 'left';
-  align?: 'start' | 'center' | 'end';
-  sideOffset?: number;
-}
-
-interface DropdownMenuItemProps extends HTMLAttributes<HTMLDivElement> {
-  onSelect?: () => void;
-}
-
-interface SheetProps {
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  children?: ReactNode;
-}
-
-interface SheetContentProps extends HTMLAttributes<HTMLDivElement> {
-  side?: 'top' | 'right' | 'bottom' | 'left';
-}
-
-const DropdownMenu = RawDropdownMenu as unknown as ComponentType<DropdownMenuProps>;
-const DropdownMenuTrigger = RawDropdownMenuTrigger as unknown as ComponentType<DropdownMenuTriggerProps>;
-const DropdownMenuContent = RawDropdownMenuContent as unknown as ComponentType<DropdownMenuContentProps>;
-const DropdownMenuItem = RawDropdownMenuItem as unknown as ComponentType<DropdownMenuItemProps>;
-const DropdownMenuSeparator = RawDropdownMenuSeparator as unknown as ComponentType<HTMLAttributes<HTMLDivElement>>;
-const Sheet = RawSheet as unknown as ComponentType<SheetProps>;
-const SheetContent = RawSheetContent as unknown as ComponentType<SheetContentProps>;
 
 interface SidebarContextValue {
   sidebarVisible: boolean;

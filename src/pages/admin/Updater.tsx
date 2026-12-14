@@ -1,146 +1,49 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ConfirmDialog as RawConfirmDialog } from '@/components/ConfirmDialog';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import {
-  Card as RawCard,
-  CardContent as RawCardContent,
-  CardHeader as RawCardHeader,
-  CardTitle as RawCardTitle,
-  CardDescription as RawCardDescription,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
 } from '@/components/ui/card';
-import { Button as RawButton } from '@/components/ui/button';
-import { Input as RawInput } from '@/components/ui/input';
-import { Label as RawLabel } from '@/components/ui/label';
-import { Badge as RawBadge } from '@/components/ui/badge';
-import { Switch as RawSwitch } from '@/components/ui/switch';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import {
-  Tabs as RawTabs,
-  TabsContent as RawTabsContent,
-  TabsList as RawTabsList,
-  TabsTrigger as RawTabsTrigger,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
 } from '@/components/ui/tabs';
-import { Alert as RawAlert, AlertDescription as RawAlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
-  Select as RawSelect,
-  SelectContent as RawSelectContent,
-  SelectItem as RawSelectItem,
-  SelectTrigger as RawSelectTrigger,
-  SelectValue as RawSelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@/components/ui/select';
 import {
-  Table as RawTable,
-  TableBody as RawTableBody,
-  TableCell as RawTableCell,
-  TableHead as RawTableHead,
-  TableHeader as RawTableHeader,
-  TableRow as RawTableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from '@/components/ui/table';
 import {
-  Dialog as RawDialog,
-  DialogContent as RawDialogContent,
-  DialogDescription as RawDialogDescription,
-  DialogHeader as RawDialogHeader,
-  DialogTitle as RawDialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
-// Typed views for legacy .jsx UI primitives (zero `any`)
-interface ConfirmDialogProps {
-  trigger: React.ReactNode;
-  title?: string;
-  description?: string;
-  confirmText?: string;
-  cancelText?: string;
-  onConfirm: () => void;
-  variant?: 'default' | 'destructive';
-}
-
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
-  size?: 'default' | 'sm' | 'lg' | 'icon';
-  asChild?: boolean;
-}
-
-interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: 'default' | 'secondary' | 'destructive' | 'outline';
-}
-
-interface SwitchProps {
-  checked?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
-  disabled?: boolean;
-  className?: string;
-}
-
-interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: 'default' | 'destructive';
-}
-
-const ConfirmDialog = RawConfirmDialog as unknown as React.ComponentType<ConfirmDialogProps>;
-const Card = RawCard as unknown as React.ComponentType<React.HTMLAttributes<HTMLDivElement>>;
-const CardHeader = RawCardHeader as unknown as React.ComponentType<React.HTMLAttributes<HTMLDivElement>>;
-const CardTitle = RawCardTitle as unknown as React.ComponentType<React.HTMLAttributes<HTMLHeadingElement>>;
-const CardDescription = RawCardDescription as unknown as React.ComponentType<
-  React.HTMLAttributes<HTMLParagraphElement>
->;
-const CardContent = RawCardContent as unknown as React.ComponentType<React.HTMLAttributes<HTMLDivElement>>;
-const Button = RawButton as unknown as React.ComponentType<ButtonProps>;
-const Input = RawInput as unknown as React.ComponentType<React.InputHTMLAttributes<HTMLInputElement>>;
-const Label = RawLabel as unknown as React.ComponentType<React.LabelHTMLAttributes<HTMLLabelElement>>;
-const Badge = RawBadge as unknown as React.ComponentType<BadgeProps>;
-const Switch = RawSwitch as unknown as React.ComponentType<SwitchProps>;
-const Tabs = RawTabs as unknown as React.ComponentType<{
-  defaultValue?: string;
-  value?: string;
-  onValueChange?: (value: string) => void;
-  className?: string;
-  children?: React.ReactNode;
-}>;
-const TabsList = RawTabsList as unknown as React.ComponentType<React.HTMLAttributes<HTMLDivElement>>;
-const TabsTrigger = RawTabsTrigger as unknown as React.ComponentType<
-  React.ButtonHTMLAttributes<HTMLButtonElement> & { value: string }
->;
-const TabsContent = RawTabsContent as unknown as React.ComponentType<
-  React.HTMLAttributes<HTMLDivElement> & { value: string }
->;
-const Alert = RawAlert as unknown as React.ComponentType<AlertProps>;
-const AlertDescription = RawAlertDescription as unknown as React.ComponentType<
-  React.HTMLAttributes<HTMLDivElement>
->;
-const Select = RawSelect as unknown as React.ComponentType<{
-  value?: string;
-  onValueChange?: (value: string) => void;
-  children?: React.ReactNode;
-}>;
-const SelectTrigger = RawSelectTrigger as unknown as React.ComponentType<
-  React.ButtonHTMLAttributes<HTMLButtonElement>
->;
-const SelectValue = RawSelectValue as unknown as React.ComponentType<{ placeholder?: string }>;
-const SelectContent = RawSelectContent as unknown as React.ComponentType<React.HTMLAttributes<HTMLDivElement>>;
-const SelectItem = RawSelectItem as unknown as React.ComponentType<
-  React.HTMLAttributes<HTMLDivElement> & { value: string }
->;
-const Table = RawTable as unknown as React.ComponentType<React.TableHTMLAttributes<HTMLTableElement>>;
-const TableHeader = RawTableHeader as unknown as React.ComponentType<
-  React.HTMLAttributes<HTMLTableSectionElement>
->;
-const TableBody = RawTableBody as unknown as React.ComponentType<
-  React.HTMLAttributes<HTMLTableSectionElement>
->;
-const TableRow = RawTableRow as unknown as React.ComponentType<React.HTMLAttributes<HTMLTableRowElement>>;
-const TableHead = RawTableHead as unknown as React.ComponentType<React.ThHTMLAttributes<HTMLTableCellElement>>;
-const TableCell = RawTableCell as unknown as React.ComponentType<React.TdHTMLAttributes<HTMLTableCellElement>>;
-const Dialog = RawDialog as unknown as React.ComponentType<{
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  children?: React.ReactNode;
-}>;
-const DialogContent = RawDialogContent as unknown as React.ComponentType<React.HTMLAttributes<HTMLDivElement>>;
-const DialogHeader = RawDialogHeader as unknown as React.ComponentType<React.HTMLAttributes<HTMLDivElement>>;
-const DialogTitle = RawDialogTitle as unknown as React.ComponentType<React.HTMLAttributes<HTMLHeadingElement>>;
-const DialogDescription = RawDialogDescription as unknown as React.ComponentType<
-  React.HTMLAttributes<HTMLParagraphElement>
->;
 import {
   Settings,
   RefreshCw,
