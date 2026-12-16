@@ -23,7 +23,13 @@ import { apiClient, unwrapApiResponse, showApiErrorToast } from '@/lib/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import {
+  Alert, AlertDescription,
+} from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import {
   AlertTriangle,
+  ArrowRightLeft,
   Loader2,
   PowerOff,
   RefreshCw,
@@ -38,9 +44,10 @@ import {
   Pencil,
   Shield,
   Users,
+  XCircle,
   type LucideIcon
 } from 'lucide-react';
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, useEffect, useMemo, useRef, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 interface ServerDetailResponse {
@@ -50,10 +57,41 @@ interface ServerDetailResponse {
     invocation?: string;
     docker_image?: string;
     startup_command_override?: string | null;
+    node?: string;
+    node_details?: {
+      id?: number;
+      name?: string;
+    } | null;
   };
   meta?: {
     isOwner?: boolean;
   };
+}
+
+interface TransferStatusResponse {
+  transferring: boolean;
+  transfer: {
+    id?: number;
+    state?: string;
+    progress_percent?: number;
+    bytes_transferred?: number;
+    total_bytes?: number;
+    target_node_id?: number;
+    source_node_id?: number;
+    error_message?: string | null;
+  } | null;
+  status?: string;
+}
+
+interface NodeListItem {
+  id: string;
+  skyportNodeId?: number;
+  name: string;
+  locationId: string;
+  online: boolean;
+  goldOnly?: boolean;
+  serverCount?: number;
+  maxServers?: number | null;
 }
 
 interface StartupVariableItem {
@@ -103,6 +141,9 @@ const SettingsPage = () => {
     image: ''
   });
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [targetNodeId, setTargetNodeId] = useState('');
+  const [transferError, setTransferError] = useState<string | null>(null);
+  const wasTransferringRef = useRef(false);
 
   // Fetch server details
   const { data: serverData, isLoading: isLoadingServer } = useQuery<ServerDetailResponse | undefined>({
@@ -537,6 +578,96 @@ const SettingsPage = () => {
     }
   });
 
+  const { data: nodesData } = useQuery<NodeListItem[]>({
+    queryKey: queryKeys.infrastructure.nodes,
+    enabled: isOwner,
+    queryFn: async () => {
+      const data = unwrapApiResponse(await apiClient.GET('/api/v5/nodes'));
+      return (Array.isArray(data) ? data : []) as unknown as NodeListItem[];
+    },
+  });
+
+  const { data: transferStatus, isLoading: isLoadingTransfer } = useQuery<TransferStatusResponse | null>({
+    queryKey: ['server', id, 'transfer'],
+    enabled: isOwner && Boolean(id),
+    queryFn: async () => {
+      const data = unwrapApiResponse(
+        await apiClient.GET('/api/server/{id}/transfer', {
+          params: { path: { id } },
+        }),
+        'Failed to load transfer status',
+      );
+      return (data ?? null) as TransferStatusResponse | null;
+    },
+    refetchInterval: (query) => (query.state.data?.transferring ? 2000 : false),
+  });
+
+  useEffect(() => {
+    const isTransferring = Boolean(transferStatus?.transferring);
+    if (wasTransferringRef.current && !isTransferring) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.servers.detail(id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.servers.all });
+      toast({ title: "Transfer complete", description: "Your server has been moved to the new node." });
+    }
+    wasTransferringRef.current = isTransferring;
+  }, [transferStatus?.transferring, id, queryClient, toast]);
+
+  const currentNodeId = serverData?.attributes?.node_details?.id ?? null;
+
+  const eligibleNodes = useMemo(() => {
+    if (!nodesData) return [];
+    return nodesData.filter((node) => {
+      const nodeSkyportId = Number(node.skyportNodeId || node.id);
+      if (currentNodeId !== null && nodeSkyportId === currentNodeId) return false;
+      return node.online !== false;
+    });
+  }, [nodesData, currentNodeId]);
+
+  const startTransferMutation = useMutation({
+    mutationFn: async (nodeId: string) => {
+      return unwrapApiResponse(
+        await apiClient.POST('/api/server/{id}/transfer', {
+          params: { path: { id } },
+          body: { target_node_id: Number(nodeId) },
+        }),
+        'Failed to start server transfer',
+      );
+    },
+    onSuccess: () => {
+      setTransferError(null);
+      toast({ title: "Transfer initiated", description: "Your server transfer has started." });
+      void queryClient.invalidateQueries({ queryKey: ['server', id, 'transfer'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.servers.detail(id) });
+    },
+    onError: (error) => {
+      const msg = error instanceof Error ? error.message : 'Failed to start server transfer';
+      setTransferError(msg);
+      showApiErrorToast(toast, error, 'Failed to start server transfer');
+    },
+  });
+
+  const cancelTransferMutation = useMutation({
+    mutationFn: async () => {
+      return unwrapApiResponse(
+        await apiClient.POST('/api/server/{id}/transfer/cancel', {
+          params: { path: { id } },
+        }),
+        'Failed to cancel server transfer',
+      );
+    },
+    onSuccess: () => {
+      setTransferError(null);
+      toast({ title: "Transfer cancelled", description: "The active server transfer was cancelled." });
+      void queryClient.invalidateQueries({ queryKey: ['server', id, 'transfer'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.servers.detail(id) });
+    },
+    onError: (error) => {
+      const msg = error instanceof Error ? error.message : 'Failed to cancel server transfer';
+      setTransferError(msg);
+      showApiErrorToast(toast, error, 'Failed to cancel server transfer');
+    },
+  });
+
   if (isLoadingServer || isLoadingStartup) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -731,6 +862,140 @@ const SettingsPage = () => {
               </div>
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <ArrowRightLeft className="w-4 h-4" />
+                    Transfer Server
+                  </CardTitle>
+                  <CardDescription>
+                    Move your server to another node. Current node:{' '}
+                    <span className="font-medium text-neutral-200">{server?.node || 'Unknown'}</span>
+                  </CardDescription>
+                </div>
+                {transferStatus?.transferring && (
+                  <Badge variant="secondary" className="bg-amber-500/15 text-amber-300 border-amber-500/30">
+                    Transferring
+                  </Badge>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {!isOwner ? (
+                <p className="text-sm text-neutral-400">
+                  Only the server owner can transfer this server to another node.
+                </p>
+              ) : isLoadingTransfer ? (
+                <div className="flex items-center gap-2 text-sm text-neutral-400">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Checking transfer status...
+                </div>
+              ) : transferStatus?.transferring ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-neutral-300">
+                      State:{' '}
+                      <span className="font-medium text-white capitalize">
+                        {transferStatus.transfer?.state || 'transferring'}
+                      </span>
+                    </span>
+                    <span className="text-neutral-400">
+                      {Math.round(transferStatus.transfer?.progress_percent ?? 0)}%
+                    </span>
+                  </div>
+                  <Progress value={transferStatus.transfer?.progress_percent ?? 0} className="h-2" />
+                  {transferStatus.transfer?.error_message && (
+                    <Alert variant="destructive">
+                      <AlertDescription>{transferStatus.transfer.error_message}</AlertDescription>
+                    </Alert>
+                  )}
+                  <ConfirmDialog
+                    title="Cancel active transfer?"
+                    description="This will abort the ongoing transfer and keep your server on its current node."
+                    confirmText="Cancel Transfer"
+                    variant="destructive"
+                    onConfirm={() => cancelTransferMutation.mutate()}
+                    trigger={
+                      <Button
+                        variant="destructive"
+                        disabled={cancelTransferMutation.isPending}
+                      >
+                        {cancelTransferMutation.isPending ? (
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        ) : (
+                          <XCircle className="w-4 h-4 mr-2" />
+                        )}
+                        Cancel Transfer
+                      </Button>
+                    }
+                  />
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {transferError && (
+                    <Alert variant="destructive">
+                      <AlertDescription>{transferError}</AlertDescription>
+                    </Alert>
+                  )}
+                  <div className="space-y-2">
+                    <Label htmlFor="target-node">Target Node</Label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <Select
+                        value={targetNodeId}
+                        onValueChange={(value) => {
+                          setTargetNodeId(value);
+                          setTransferError(null);
+                        }}
+                      >
+                        <SelectTrigger id="target-node" className="sm:max-w-sm">
+                          <SelectValue placeholder={eligibleNodes.length > 0 ? 'Select a target node' : 'No eligible nodes available'} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {eligibleNodes.map((node) => {
+                            const value = String(node.skyportNodeId || node.id);
+                            return (
+                              <SelectItem key={node.id} value={value}>
+                                {node.name}
+                                {node.goldOnly ? ' (God Pack)' : ''}
+                              </SelectItem>
+                            );
+                          })}
+                        </SelectContent>
+                      </Select>
+                      <ConfirmDialog
+                        title="Transfer server to another node?"
+                        description="Your server will be stopped during the transfer and its primary IP/port allocation will change to an available allocation on the target node."
+                        confirmText="Start Transfer"
+                        onConfirm={() => {
+                          if (targetNodeId) {
+                            startTransferMutation.mutate(targetNodeId);
+                          }
+                        }}
+                        trigger={
+                          <Button
+                            disabled={!targetNodeId || eligibleNodes.length === 0 || startTransferMutation.isPending}
+                          >
+                            {startTransferMutation.isPending ? (
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            ) : (
+                              <ArrowRightLeft className="w-4 h-4 mr-2" />
+                            )}
+                            Transfer Server
+                          </Button>
+                        }
+                      />
+                    </div>
+                    <p className="text-xs text-neutral-500">
+                      A free port allocation on the target node will be assigned automatically.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="startup" className="space-y-4">
@@ -826,6 +1091,140 @@ const SettingsPage = () => {
               </div>
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <ArrowRightLeft className="w-4 h-4" />
+                    Transfer Server
+                  </CardTitle>
+                  <CardDescription>
+                    Move your server to another node. Current node:{' '}
+                    <span className="font-medium text-neutral-200">{server?.node || 'Unknown'}</span>
+                  </CardDescription>
+                </div>
+                {transferStatus?.transferring && (
+                  <Badge variant="secondary" className="bg-amber-500/15 text-amber-300 border-amber-500/30">
+                    Transferring
+                  </Badge>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {!isOwner ? (
+                <p className="text-sm text-neutral-400">
+                  Only the server owner can transfer this server to another node.
+                </p>
+              ) : isLoadingTransfer ? (
+                <div className="flex items-center gap-2 text-sm text-neutral-400">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Checking transfer status...
+                </div>
+              ) : transferStatus?.transferring ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-neutral-300">
+                      State:{' '}
+                      <span className="font-medium text-white capitalize">
+                        {transferStatus.transfer?.state || 'transferring'}
+                      </span>
+                    </span>
+                    <span className="text-neutral-400">
+                      {Math.round(transferStatus.transfer?.progress_percent ?? 0)}%
+                    </span>
+                  </div>
+                  <Progress value={transferStatus.transfer?.progress_percent ?? 0} className="h-2" />
+                  {transferStatus.transfer?.error_message && (
+                    <Alert variant="destructive">
+                      <AlertDescription>{transferStatus.transfer.error_message}</AlertDescription>
+                    </Alert>
+                  )}
+                  <ConfirmDialog
+                    title="Cancel active transfer?"
+                    description="This will abort the ongoing transfer and keep your server on its current node."
+                    confirmText="Cancel Transfer"
+                    variant="destructive"
+                    onConfirm={() => cancelTransferMutation.mutate()}
+                    trigger={
+                      <Button
+                        variant="destructive"
+                        disabled={cancelTransferMutation.isPending}
+                      >
+                        {cancelTransferMutation.isPending ? (
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        ) : (
+                          <XCircle className="w-4 h-4 mr-2" />
+                        )}
+                        Cancel Transfer
+                      </Button>
+                    }
+                  />
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {transferError && (
+                    <Alert variant="destructive">
+                      <AlertDescription>{transferError}</AlertDescription>
+                    </Alert>
+                  )}
+                  <div className="space-y-2">
+                    <Label htmlFor="target-node">Target Node</Label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <Select
+                        value={targetNodeId}
+                        onValueChange={(value) => {
+                          setTargetNodeId(value);
+                          setTransferError(null);
+                        }}
+                      >
+                        <SelectTrigger id="target-node" className="sm:max-w-sm">
+                          <SelectValue placeholder={eligibleNodes.length > 0 ? 'Select a target node' : 'No eligible nodes available'} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {eligibleNodes.map((node) => {
+                            const value = String(node.skyportNodeId || node.id);
+                            return (
+                              <SelectItem key={node.id} value={value}>
+                                {node.name}
+                                {node.goldOnly ? ' (God Pack)' : ''}
+                              </SelectItem>
+                            );
+                          })}
+                        </SelectContent>
+                      </Select>
+                      <ConfirmDialog
+                        title="Transfer server to another node?"
+                        description="Your server will be stopped during the transfer and its primary IP/port allocation will change to an available allocation on the target node."
+                        confirmText="Start Transfer"
+                        onConfirm={() => {
+                          if (targetNodeId) {
+                            startTransferMutation.mutate(targetNodeId);
+                          }
+                        }}
+                        trigger={
+                          <Button
+                            disabled={!targetNodeId || eligibleNodes.length === 0 || startTransferMutation.isPending}
+                          >
+                            {startTransferMutation.isPending ? (
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            ) : (
+                              <ArrowRightLeft className="w-4 h-4 mr-2" />
+                            )}
+                            Transfer Server
+                          </Button>
+                        }
+                      />
+                    </div>
+                    <p className="text-xs text-neutral-500">
+                      A free port allocation on the target node will be assigned automatically.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="variables" className="space-y-4">
@@ -879,6 +1278,140 @@ const SettingsPage = () => {
                   })}
                 </div>
               </ScrollArea>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <ArrowRightLeft className="w-4 h-4" />
+                    Transfer Server
+                  </CardTitle>
+                  <CardDescription>
+                    Move your server to another node. Current node:{' '}
+                    <span className="font-medium text-neutral-200">{server?.node || 'Unknown'}</span>
+                  </CardDescription>
+                </div>
+                {transferStatus?.transferring && (
+                  <Badge variant="secondary" className="bg-amber-500/15 text-amber-300 border-amber-500/30">
+                    Transferring
+                  </Badge>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {!isOwner ? (
+                <p className="text-sm text-neutral-400">
+                  Only the server owner can transfer this server to another node.
+                </p>
+              ) : isLoadingTransfer ? (
+                <div className="flex items-center gap-2 text-sm text-neutral-400">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Checking transfer status...
+                </div>
+              ) : transferStatus?.transferring ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-neutral-300">
+                      State:{' '}
+                      <span className="font-medium text-white capitalize">
+                        {transferStatus.transfer?.state || 'transferring'}
+                      </span>
+                    </span>
+                    <span className="text-neutral-400">
+                      {Math.round(transferStatus.transfer?.progress_percent ?? 0)}%
+                    </span>
+                  </div>
+                  <Progress value={transferStatus.transfer?.progress_percent ?? 0} className="h-2" />
+                  {transferStatus.transfer?.error_message && (
+                    <Alert variant="destructive">
+                      <AlertDescription>{transferStatus.transfer.error_message}</AlertDescription>
+                    </Alert>
+                  )}
+                  <ConfirmDialog
+                    title="Cancel active transfer?"
+                    description="This will abort the ongoing transfer and keep your server on its current node."
+                    confirmText="Cancel Transfer"
+                    variant="destructive"
+                    onConfirm={() => cancelTransferMutation.mutate()}
+                    trigger={
+                      <Button
+                        variant="destructive"
+                        disabled={cancelTransferMutation.isPending}
+                      >
+                        {cancelTransferMutation.isPending ? (
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        ) : (
+                          <XCircle className="w-4 h-4 mr-2" />
+                        )}
+                        Cancel Transfer
+                      </Button>
+                    }
+                  />
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {transferError && (
+                    <Alert variant="destructive">
+                      <AlertDescription>{transferError}</AlertDescription>
+                    </Alert>
+                  )}
+                  <div className="space-y-2">
+                    <Label htmlFor="target-node">Target Node</Label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <Select
+                        value={targetNodeId}
+                        onValueChange={(value) => {
+                          setTargetNodeId(value);
+                          setTransferError(null);
+                        }}
+                      >
+                        <SelectTrigger id="target-node" className="sm:max-w-sm">
+                          <SelectValue placeholder={eligibleNodes.length > 0 ? 'Select a target node' : 'No eligible nodes available'} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {eligibleNodes.map((node) => {
+                            const value = String(node.skyportNodeId || node.id);
+                            return (
+                              <SelectItem key={node.id} value={value}>
+                                {node.name}
+                                {node.goldOnly ? ' (God Pack)' : ''}
+                              </SelectItem>
+                            );
+                          })}
+                        </SelectContent>
+                      </Select>
+                      <ConfirmDialog
+                        title="Transfer server to another node?"
+                        description="Your server will be stopped during the transfer and its primary IP/port allocation will change to an available allocation on the target node."
+                        confirmText="Start Transfer"
+                        onConfirm={() => {
+                          if (targetNodeId) {
+                            startTransferMutation.mutate(targetNodeId);
+                          }
+                        }}
+                        trigger={
+                          <Button
+                            disabled={!targetNodeId || eligibleNodes.length === 0 || startTransferMutation.isPending}
+                          >
+                            {startTransferMutation.isPending ? (
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            ) : (
+                              <ArrowRightLeft className="w-4 h-4 mr-2" />
+                            )}
+                            Transfer Server
+                          </Button>
+                        }
+                      />
+                    </div>
+                    <p className="text-xs text-neutral-500">
+                      A free port allocation on the target node will be assigned automatically.
+                    </p>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
