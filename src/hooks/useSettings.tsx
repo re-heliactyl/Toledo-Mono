@@ -9,8 +9,32 @@ export interface PublicSettingsFeatures {
   coinTransfer?: boolean;
   desktopApp?: boolean;
   godPackVpnAccess?: boolean;
+  promoBanners?: boolean;
+  referrals?: boolean;
+  referralGodPackReward?: boolean;
   staking?: boolean;
   [key: string]: boolean | undefined;
+}
+
+export interface PromoBannersSettings {
+  enabled: boolean;
+  ramWarningEnabled: boolean;
+  ramThresholdPercent: number;
+  renewalPromptEnabled: boolean;
+  veteranAccountDays: number;
+}
+
+export interface ReferralSettings {
+  enabled: boolean;
+  referrerCoins: number;
+  claimerCoins: number;
+  godPackReward: {
+    enabled: boolean;
+    requiredReferrals: number;
+    trialDays: number;
+    discountPercent: number;
+    promoCodeValidDays: number;
+  };
 }
 
 export interface PublicSettings {
@@ -22,6 +46,10 @@ export interface PublicSettings {
   panelUrl?: string;
   pterodactyl?: string;
   features?: PublicSettingsFeatures;
+  promotions?: {
+    banners?: PromoBannersSettings;
+  };
+  referrals?: ReferralSettings;
   [key: string]: unknown;
 }
 

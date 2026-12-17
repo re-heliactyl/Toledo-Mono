@@ -19,6 +19,8 @@ import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSettings } from '@/hooks/useSettings';
+import { HighRamPromoBanner, type BundlePromoStatus } from '@/components/ContextualPromoBanner';
 
 interface EggItem {
   id: string;
@@ -936,6 +938,21 @@ export default function ServersPage() {
     }
   };
 
+  const { settings } = useSettings();
+
+  const { data: bundleStatus } = useQuery<BundlePromoStatus | null>({
+    queryKey: queryKeys.economy.bundles,
+    queryFn: async () => {
+      try {
+        return unwrapApiResponse(await apiClient.GET('/api/bundles/status')) as unknown as BundlePromoStatus;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
+
   const { data: servers, isLoading: loadingServers } = useQuery({
     queryKey: queryKeys.servers.list(),
     queryFn: async () => {
@@ -1115,6 +1132,22 @@ export default function ServersPage() {
 
   const hasSubuserServers = filteredSubuserServers.length > 0;
 
+  // Find the owned server with the highest live RAM utilization for contextual upgrade banner
+  const highestRamServer = Array.isArray(servers)
+    ? servers.reduce<{ id: string; name: string; pct: number } | null>((best, srv) => {
+        const srvId = srv.attributes.identifier;
+        const limitMb = srv.attributes.limits?.memory ?? 0;
+        const usedMb = serverStats[srvId]?.memory ?? 0;
+        const state = serverStatus[srvId];
+        if (!srvId || limitMb <= 0 || state === 'offline') return best;
+        const pct = (usedMb / limitMb) * 100;
+        if (!best || pct > best.pct) {
+          return { id: srvId, name: srv.attributes.name, pct };
+        }
+        return best;
+      }, null)
+    : null;
+
   return (
     <div className="space-y-8 p-6 max-w-screen-2xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1144,6 +1177,16 @@ export default function ServersPage() {
       </div>
 
       <div className="space-y-8">
+        {highestRamServer && (
+          <HighRamPromoBanner
+            ramPercent={highestRamServer.pct}
+            serverName={highestRamServer.name}
+            serverId={highestRamServer.id}
+            bundleStatus={bundleStatus}
+            bannerConfig={settings?.promotions?.banners}
+          />
+        )}
+
         {/* Owned Servers Section */}
         <div className="space-y-4">
           <h2 className="text-lg font-medium flex items-center gap-2 text-th-muted uppercase text-xs tracking-wider">

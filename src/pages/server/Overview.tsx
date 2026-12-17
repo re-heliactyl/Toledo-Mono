@@ -18,6 +18,12 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
+import { useSettings } from "@/hooks/useSettings";
+import {
+  HighRamPromoBanner,
+  RenewalPromoBanner,
+  type BundlePromoStatus,
+} from "@/components/ContextualPromoBanner";
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import { parseSkyportStats } from '@/lib/skyportStats';
@@ -467,6 +473,20 @@ export default function ConsolePage() {
     })) as ServerOverviewResponse | undefined
   });
 
+  const { settings } = useSettings();
+  const { data: bundleStatus } = useQuery<BundlePromoStatus | null>({
+    queryKey: queryKeys.economy.bundles,
+    queryFn: async () => {
+      try {
+        return unwrapApiResponse(await apiClient.GET('/api/bundles/status')) as unknown as BundlePromoStatus;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
+
   const server = serverData?.attributes ?? null;
   const isOwner = !isLoadingServer && (serverData?.meta?.isOwner ?? false);
 
@@ -553,6 +573,10 @@ export default function ConsolePage() {
         ? { label: 'Renew now', className: 'bg-amber-500/15 text-amber-200 border-amber-500/30' }
         : { label: 'Active', className: 'bg-emerald-500/15 text-emerald-200 border-emerald-500/30' };
   const showRenewalCard = isRenewalLoading || Boolean(renewalStatus) || Boolean(renewalError);
+  const memoryLimitMb = server?.limits?.memory ?? 0;
+  const memoryUsageMb = Number.parseFloat(stats.memory) || 0;
+  const ramUsagePercent =
+    memoryLimitMb > 0 && serverState !== 'offline' ? (memoryUsageMb / memoryLimitMb) * 100 : 0;
 
   const writeFile = async (path: string, content: string): Promise<boolean> => {
     try {
@@ -1224,6 +1248,16 @@ export default function ConsolePage() {
         </Card>
       )}
 
+      {isOwner && (
+        <HighRamPromoBanner
+          ramPercent={ramUsagePercent}
+          serverName={server?.name}
+          serverId={id}
+          bundleStatus={bundleStatus}
+          bannerConfig={settings?.promotions?.banners}
+        />
+      )}
+
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 p-4 rounded-lg border border-white/5">
         <div className="flex items-center gap-2 min-w-0">
           <Server className="w-4 h-4 text-neutral-400 shrink-0" />
@@ -1521,6 +1555,15 @@ export default function ConsolePage() {
                   </p>
                 )}
               </div>
+              {isOwner && (
+                <RenewalPromoBanner
+                  needsRenewal={renewalCanRenew || renewalExpired}
+                  isExpired={renewalExpired}
+                  serverId={id}
+                  bundleStatus={bundleStatus}
+                  bannerConfig={settings?.promotions?.banners}
+                />
+              )}
             </>
           ) : null}
         </CardContent>

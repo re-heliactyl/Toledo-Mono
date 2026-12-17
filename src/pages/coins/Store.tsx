@@ -1,5 +1,6 @@
 import type { components } from '@/lib/api/schema';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   Server,
@@ -69,9 +70,18 @@ interface StoreConfig {
 interface BundleStatus {
   subscriptionDays?: number;
   prices?: Partial<Record<BundleType, number>>;
+  activePacks?: Record<
+    string,
+    {
+      daysRemaining?: number;
+      hasStripeSubscription?: boolean;
+      expiresAt?: string;
+    }
+  >;
   hasAutoRenew?: boolean;
   hasUpgradedPack?: boolean;
   hasGodPack?: boolean;
+  hasPaidGodPack?: boolean;
   mantleBundleCard?: boolean;
   perks?: {
     appAfkAccess?: boolean;
@@ -128,9 +138,12 @@ function PerkItem({ title, children }: { title?: string; children?: React.ReactN
 
 export default function StorePage() {
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
   const { allowUserThemes } = useTheme();
   const { settings } = useSettings();
   const [activeTab, setActiveTab] = useState<StoreTab>('bundles');
+  const highlightedBundle = searchParams.get('highlight') as BundleType | null;
+  const autoAppliedPromoRef = useRef<string | null>(null);
   const [loading, setLoading] = useState<Record<string, boolean>>({});
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -185,6 +198,34 @@ export default function StorePage() {
     retry: false,
     enabled: activeTab === 'boosts'
   });
+
+  // Auto-apply promo code passed via ?promo=CODE (e.g. from referral milestone reward)
+  useEffect(() => {
+    const promoParam = searchParams.get('promo')?.trim();
+    if (!promoParam || autoAppliedPromoRef.current === promoParam) return;
+    autoAppliedPromoRef.current = promoParam;
+    setActiveTab('bundles');
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const quote = unwrapApiResponse(
+          await apiClient.POST('/api/v5/discounts/quote', { body: { code: promoParam } }),
+        ) as PromoQuote;
+        if (!cancelled) {
+          setAppliedPromo(quote);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(getApiErrorMessage(err, 'Promo code could not be applied'));
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams]);
 
   // Handle dialog animations
   useEffect(() => {
@@ -661,13 +702,20 @@ export default function StorePage() {
           {/* Bundle product cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Auto Renew Card */}
-            <div className="border border-th-line rounded-lg bg-transparent flex flex-col">
+            <div className={`border rounded-lg bg-transparent flex flex-col ${highlightedBundle === 'auto_renew' ? 'border-blue-500/60 ring-1 ring-blue-500/40' : 'border-th-line'}`}>
               <div className="p-4 pb-3 border-b border-th-line">
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-raised border border-white/5">
-                    <InfinityIcon className="w-4 h-4 text-blue-400" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-raised border border-white/5">
+                      <InfinityIcon className="w-4 h-4 text-blue-400" />
+                    </div>
+                    <h3 className="font-normal text-sm">Auto Renew</h3>
                   </div>
-                  <h3 className="font-normal text-sm">Auto Renew</h3>
+                  {highlightedBundle === 'auto_renew' && (
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-blue-500/20 text-blue-200 border border-blue-500/30">
+                      Recommended
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="p-4 pb-3 space-y-4 flex-1">
@@ -717,13 +765,20 @@ export default function StorePage() {
             </div>
 
             {/* Upgraded Pack Card */}
-            <div className="border border-th-line rounded-lg bg-transparent flex flex-col">
+            <div className={`border rounded-lg bg-transparent flex flex-col ${highlightedBundle === 'upgraded_pack' ? 'border-purple-500/60 ring-1 ring-purple-500/40' : 'border-th-line'}`}>
               <div className="p-4 pb-3 border-b border-th-line">
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-raised border border-white/5">
-                    <Star className="w-4 h-4 text-purple-400" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-raised border border-white/5">
+                      <Star className="w-4 h-4 text-purple-400" />
+                    </div>
+                    <h3 className="font-normal text-sm">Upgraded Pack</h3>
                   </div>
-                  <h3 className="font-normal text-sm">Upgraded Pack</h3>
+                  {highlightedBundle === 'upgraded_pack' && (
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-purple-500/20 text-purple-200 border border-purple-500/30">
+                      Recommended
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="p-4 pb-3 space-y-4 flex-1">
@@ -776,13 +831,20 @@ export default function StorePage() {
             </div>
 
             {/* God Pack Card */}
-            <div className="border border-th-line rounded-lg bg-transparent flex flex-col">
+            <div className={`border rounded-lg bg-transparent flex flex-col ${highlightedBundle === 'god_pack' ? 'border-amber-500/60 ring-1 ring-amber-500/40' : 'border-th-line'}`}>
               <div className="p-4 pb-3 border-b border-th-line">
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-raised border border-white/5">
-                    <Shield className="w-4 h-4 text-amber-400" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-raised border border-white/5">
+                      <Shield className="w-4 h-4 text-amber-400" />
+                    </div>
+                    <h3 className="font-normal text-sm">God Pack</h3>
                   </div>
-                  <h3 className="font-normal text-sm">God Pack</h3>
+                  {highlightedBundle === 'god_pack' && (
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/30">
+                      Recommended
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="p-4 pb-3 space-y-4 flex-1">
@@ -833,28 +895,38 @@ export default function StorePage() {
                   </li>
                 </ul>
               </div>
-              <div className="p-4 pt-2">
-                {bundleStatus?.hasGodPack ? (
+              <div className="p-4 pt-2 space-y-2">
+                {bundleStatus?.hasPaidGodPack ? (
                   <div className="w-full py-2 text-center rounded-md bg-emerald-500/10 text-emerald-400 text-sm font-medium">
                     Currently Active
                   </div>
                 ) : (
-                  <button
-                    className={`w-full py-2 flex items-center justify-center rounded-md font-medium text-sm transition active:scale-95 ${
-                      loading.god_pack
-                        ? 'bg-white/20 text-white/60 cursor-not-allowed'
-                        : 'bg-white text-black hover:bg-white/90'
-                    }`}
-                    onClick={() => purchaseSubscription('god_pack')}
-                    disabled={loading.god_pack}
-                  >
-                    {loading.god_pack ? (
-                      <RefreshCw className="w-4 h-4 animate-spin mr-2" />
-                    ) : (
-                      <CreditCard className="w-4 h-4 mr-2" />
+                  <>
+                    {bundleStatus?.hasGodPack && (
+                      <div className="w-full py-1.5 px-3 text-center rounded-md bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-medium">
+                        Free Trial Active
+                        {typeof bundleStatus.activePacks?.god_pack?.daysRemaining === 'number'
+                          ? ` (${bundleStatus.activePacks.god_pack.daysRemaining}d left)`
+                          : ''}
+                      </div>
                     )}
-                    Subscribe Now
-                  </button>
+                    <button
+                      className={`w-full py-2 flex items-center justify-center rounded-md font-medium text-sm transition active:scale-95 ${
+                        loading.god_pack
+                          ? 'bg-white/20 text-white/60 cursor-not-allowed'
+                          : 'bg-white text-black hover:bg-white/90'
+                      }`}
+                      onClick={() => purchaseSubscription('god_pack')}
+                      disabled={loading.god_pack}
+                    >
+                      {loading.god_pack ? (
+                        <RefreshCw className="w-4 h-4 animate-spin mr-2" />
+                      ) : (
+                        <CreditCard className="w-4 h-4 mr-2" />
+                      )}
+                      {bundleStatus?.hasGodPack ? 'Subscribe & Renew Now' : 'Subscribe Now'}
+                    </button>
+                  </>
                 )}
               </div>
             </div>

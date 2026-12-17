@@ -1,4 +1,4 @@
-import { AlertCircle, AlertTriangle, Coins, Copy, Gift, HelpCircle, Key, Loader2, Monitor, RefreshCw, ShieldCheck, Smartphone, Trash2, User, Globe, MapPin, Clock, LogOut } from 'lucide-react';
+import { AlertCircle, AlertTriangle, ArrowRight, Check, Coins, Copy, Gift, HelpCircle, Key, Loader2, Monitor, RefreshCw, Shield, ShieldCheck, Smartphone, Tag, Trash2, User, Users, Globe, MapPin, Clock, LogOut } from 'lucide-react';
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -39,6 +39,43 @@ interface UserSession {
   createdAt?: string | null;
 }
 
+interface ReferralStatusData {
+  enabled: boolean;
+  code: string | null;
+  createdAt: string | null;
+  referralCount: number;
+  hasClaimedCode: boolean;
+  claimedCode: string | null;
+  rewards: {
+    referrerCoins: number;
+    claimerCoins: number;
+  };
+  milestone: {
+    enabled: boolean;
+    requiredReferrals: number;
+    trialDays: number;
+    discountPercent: number;
+    promoCodeValidDays: number;
+    progress: number;
+    unlocked: boolean;
+    grant: {
+      grantedAt: string;
+      trialDays: number;
+      trialExpiresAt: string;
+      trialActive: boolean;
+      promoCode: string | null;
+      discountPercent: number;
+      promoExpiresAt: string | null;
+      promoUsed: boolean;
+      promoActive: boolean;
+    } | null;
+  };
+  recentReferrals: Array<{
+    username: string;
+    claimedAt: string;
+  }>;
+}
+
 function getErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
 }
@@ -71,6 +108,12 @@ const AccountPage = () => {
   const [sessionsError, setSessionsError] = useState<string | null>(null);
   const [disconnecting, setDisconnecting] = useState<string | null>(null);
   const [revokingOthers, setRevokingOthers] = useState(false);
+
+  // Referrals state
+  const [referralStatus, setReferralStatus] = useState<ReferralStatusData | null>(null);
+  const [referralsLoading, setReferralsLoading] = useState(false);
+  const [copiedReferralCode, setCopiedReferralCode] = useState(false);
+  const [copiedPromoCode, setCopiedPromoCode] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -123,11 +166,28 @@ const AccountPage = () => {
     }
   }, []);
 
+  const fetchReferralStatus = useCallback(async () => {
+    try {
+      setReferralsLoading(true);
+      const data = unwrapApiResponse(
+        await apiClient.GET('/api/referrals/status'),
+        'Failed to load referral status',
+      ) as ReferralStatusData;
+      setReferralStatus(data);
+    } catch (err) {
+      console.error('Failed to fetch referral status:', err);
+    } finally {
+      setReferralsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (activeTab === 'sessions') {
       fetchSessions();
+    } else if (activeTab === 'referrals') {
+      fetchReferralStatus();
     }
-  }, [activeTab, fetchSessions]);
+  }, [activeTab, fetchSessions, fetchReferralStatus]);
 
   const revokeOtherSessions = async () => {
     try {
@@ -247,8 +307,13 @@ const AccountPage = () => {
       if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string' && data.error) {
         setMessage({ type: 'error', text: data.error });
       } else {
-        setMessage({ type: 'success', text: 'Successfully claimed referral code! You received 250 coins.' });
+        const awarded =
+          data && typeof data === 'object' && 'coinsAwarded' in data && typeof data.coinsAwarded === 'number'
+            ? data.coinsAwarded
+            : (referralStatus?.rewards.claimerCoins ?? 250);
+        setMessage({ type: 'success', text: `Successfully claimed referral code! You received ${awarded} coins.` });
         setClaimCode('');
+        void fetchReferralStatus();
       }
     } catch (error) {
       setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to claim code. Please try again.') });
@@ -274,6 +339,7 @@ const AccountPage = () => {
       } else {
         setMessage({ type: 'success', text: 'Successfully created referral code!' });
         setNewCode('');
+        void fetchReferralStatus();
       }
     } catch (error) {
       setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to generate code. Please try again.') });
@@ -744,108 +810,381 @@ const AccountPage = () => {
         {/* Referrals Content */}
         {activeTab === 'referrals' && (
           <div className="space-y-6">
-            {/* Referral Info */}
-            <div className="border border-th-line rounded-lg bg-transparent">
-              <div className="p-4 pb-3 border-b border-th-line">
-                <div className="flex items-center gap-2">
-                  <HelpCircle className="h-5 w-5" />
-                  <h3 className="font-normal text-lg">How Referrals Work</h3>
-                </div>
+            {referralsLoading && !referralStatus ? (
+              <div className="border border-th-line rounded-lg p-8 flex items-center justify-center">
+                <RefreshCw className="w-5 h-5 animate-spin text-th-muted" />
               </div>
-              <div className="p-4">
-                <div className="bg-th-raised border border-th-line rounded-lg p-4">
-                  <h3 className="font-medium mb-3">Rewards</h3>
-                  <ul className="space-y-2 text-sm text-th-muted">
-                    <li className="flex items-center gap-2">
-                      <Coins className="h-4 w-4 text-yellow-500" />
-                      <p>When someone uses your code, you get <span className="text-yellow-500 font-medium">80 coins</span></p>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Gift className="h-4 w-4 text-yellow-500" />
-                      <p>They receive <span className="text-yellow-500 font-medium">250 coins</span> for using a referral code</p>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <User className="h-4 w-4 text-yellow-500" />
-                      <p>Each user can only claim one referral code</p>
-                    </li>
-                  </ul>
-                </div>
+            ) : referralStatus && !referralStatus.enabled ? (
+              <div className="border border-th-line rounded-lg p-6 text-center text-sm text-th-muted">
+                The referral program is currently disabled.
               </div>
-            </div>
-
-            {/* Generate Code */}
-            <div className="border border-th-line rounded-lg bg-transparent">
-              <div className="p-4 pb-3 border-b border-th-line">
-                <h3 className="font-normal text-lg">Generate Referral Code</h3>
-                <p className="text-sm text-th-muted mt-1">
-                  Create a unique code for others to use
-                </p>
-              </div>
-              <div className="p-4 space-y-4">
-                <div className="flex flex-col md:flex-row gap-3">
-                  <input
-                    placeholder="Enter desired code (max 15 chars)"
-                    value={newCode}
-                    onChange={(e) => setNewCode(e.target.value)}
-                    maxLength={15}
-                    className="flex-1 px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleGenerateCode}
-                    disabled={isSubmitting}
-                    className={`px-4 py-2 rounded-md font-medium text-sm transition active:scale-95 ${isSubmitting
-                        ? 'bg-white/20 text-white/60 cursor-not-allowed'
-                        : 'bg-white text-black hover:bg-white/90'
-                      }`}
-                  >
-                    {isSubmitting ? 'Creating...' : 'Generate'}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Claim Code */}
-            <div className="border border-th-line rounded-lg bg-transparent">
-              <div className="p-4 pb-3 border-b border-th-line">
-                <h3 className="font-normal text-lg">Claim Referral Code</h3>
-                <p className="text-sm text-th-muted mt-1">
-                  Enter a referral code to claim 250 coins. The code owner will receive 80 coins.
-                </p>
-              </div>
-              <div className="p-4 space-y-4">
-                <div className="flex flex-col md:flex-row gap-3">
-                  <input
-                    placeholder="Enter referral code"
-                    value={claimCode}
-                    onChange={(e) => setClaimCode(e.target.value)}
-                    maxLength={15}
-                    className="flex-1 px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleClaimCode}
-                    disabled={isSubmitting}
-                    className={`px-4 py-2 rounded-md font-medium text-sm transition active:scale-95 ${isSubmitting
-                        ? 'bg-white/20 text-white/60 cursor-not-allowed'
-                        : 'bg-white text-black hover:bg-white/90'
-                      }`}
-                  >
-                    {isSubmitting ? 'Claiming...' : 'Claim Code'}
-                  </button>
+            ) : (
+              <>
+                {/* Referral Info */}
+                <div className="border border-th-line rounded-lg bg-transparent">
+                  <div className="p-4 pb-3 border-b border-th-line">
+                    <div className="flex items-center gap-2">
+                      <HelpCircle className="h-5 w-5" />
+                      <h3 className="font-normal text-lg">How Referrals Work</h3>
+                    </div>
+                  </div>
+                  <div className="p-4">
+                    <div className="bg-th-raised border border-th-line rounded-lg p-4">
+                      <h3 className="font-medium mb-3">Rewards</h3>
+                      <ul className="space-y-2 text-sm text-th-muted">
+                        <li className="flex items-center gap-2">
+                          <Coins className="h-4 w-4 text-yellow-500 shrink-0" />
+                          <p>
+                            When someone uses your code, you get{' '}
+                            <span className="text-yellow-500 font-medium">
+                              {referralStatus?.rewards.referrerCoins ?? 80} coins
+                            </span>
+                          </p>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <Gift className="h-4 w-4 text-yellow-500 shrink-0" />
+                          <p>
+                            They receive{' '}
+                            <span className="text-yellow-500 font-medium">
+                              {referralStatus?.rewards.claimerCoins ?? 250} coins
+                            </span>{' '}
+                            for using a referral code
+                          </p>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <User className="h-4 w-4 text-yellow-500 shrink-0" />
+                          <p>Each user can claim one referral code, and you can share your code with multiple friends</p>
+                        </li>
+                        {referralStatus?.milestone.enabled && (
+                          <li className="flex items-center gap-2">
+                            <Shield className="h-4 w-4 text-amber-400 shrink-0" />
+                            <p>
+                              Refer{' '}
+                              <span className="text-amber-400 font-medium">
+                                {referralStatus.milestone.requiredReferrals} friends
+                              </span>{' '}
+                              to unlock a{' '}
+                              <span className="text-amber-400 font-medium">
+                                {referralStatus.milestone.trialDays}-day free God Pack trial
+                              </span>{' '}
+                              plus a{' '}
+                              <span className="text-emerald-400 font-medium">
+                                {referralStatus.milestone.discountPercent}% off
+                              </span>{' '}
+                              promo code for renewing your first month!
+                            </p>
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  </div>
                 </div>
 
-                {message && (
-                  <div className={`rounded-md p-3 flex items-start ${message.type === 'error' ? 'border border-red-500/20 bg-red-500/10 text-red-500' : 'border border-green-500/20 bg-green-500/10 text-green-500'}`}>
-                    {message.type === 'error' ?
-                      <AlertCircle className="w-4 h-4 mt-0.5 mr-2 flex-shrink-0" /> :
-                      <HelpCircle className="w-4 h-4 mt-0.5 mr-2 flex-shrink-0" />
-                    }
-                    <span className="text-sm">{message.text}</span>
+                {/* God Pack Referral Milestone */}
+                {referralStatus?.milestone.enabled && (
+                  <div className="border border-amber-500/30 bg-amber-500/5 rounded-lg">
+                    <div className="p-4 pb-3 border-b border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Shield className="h-5 w-5 text-amber-400" />
+                        <h3 className="font-normal text-lg">God Pack Referral Milestone</h3>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md border w-fit ${
+                          referralStatus.milestone.unlocked
+                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                            : 'bg-amber-500/15 text-amber-200 border-amber-500/30'
+                        }`}
+                      >
+                        {referralStatus.milestone.unlocked
+                          ? 'Unlocked'
+                          : `${referralStatus.milestone.progress} / ${referralStatus.milestone.requiredReferrals} referrals`}
+                      </span>
+                    </div>
+                    <div className="p-4 space-y-4">
+                      <div>
+                        <div className="flex justify-between text-xs text-th-muted mb-1.5">
+                          <span>Progress toward free {referralStatus.milestone.trialDays}-day God Pack trial</span>
+                          <span>
+                            {referralStatus.milestone.progress} / {referralStatus.milestone.requiredReferrals}
+                          </span>
+                        </div>
+                        <div className="h-2 bg-th-raised rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all ${
+                              referralStatus.milestone.unlocked ? 'bg-emerald-400' : 'bg-amber-400'
+                            }`}
+                            style={{
+                              width: `${Math.min(
+                                100,
+                                Math.round(
+                                  (referralStatus.milestone.progress /
+                                    Math.max(1, referralStatus.milestone.requiredReferrals)) *
+                                    100,
+                                ),
+                              )}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      {referralStatus.milestone.grant ? (
+                        <div className="rounded-lg border border-th-line bg-th-raised p-4 space-y-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                              <p className="text-sm font-medium text-white">
+                                {referralStatus.milestone.grant.trialDays}-day God Pack Free Trial
+                              </p>
+                              <p className="text-xs text-th-muted mt-0.5">
+                                {referralStatus.milestone.grant.trialActive
+                                  ? `Active until ${new Date(referralStatus.milestone.grant.trialExpiresAt).toLocaleString()}`
+                                  : `Ended on ${new Date(referralStatus.milestone.grant.trialExpiresAt).toLocaleDateString()}`}
+                              </p>
+                            </div>
+                            <span
+                              className={`text-xs font-medium px-2 py-0.5 rounded w-fit ${
+                                referralStatus.milestone.grant.trialActive
+                                  ? 'bg-emerald-500/15 text-emerald-300'
+                                  : 'bg-white/10 text-th-muted'
+                              }`}
+                            >
+                              {referralStatus.milestone.grant.trialActive ? 'Trial Active' : 'Trial Ended'}
+                            </span>
+                          </div>
+
+                          {referralStatus.milestone.grant.promoCode && (
+                            <div className="pt-3 border-t border-th-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <Tag className="w-4 h-4 text-emerald-400" />
+                                  <span className="text-sm font-medium text-white">
+                                    -{referralStatus.milestone.grant.discountPercent}% First-Month Renewal Promo Code
+                                  </span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      const code = referralStatus.milestone.grant?.promoCode;
+                                      if (!code) return;
+                                      try {
+                                        await navigator.clipboard.writeText(code);
+                                        setCopiedPromoCode(true);
+                                        setTimeout(() => setCopiedPromoCode(false), 1800);
+                                      } catch {
+                                        // Ignore clipboard failures
+                                      }
+                                    }}
+                                    className="inline-flex items-center gap-1.5 font-mono text-xs px-2.5 py-1 rounded border border-dashed border-white/30 hover:border-white/60 text-white transition"
+                                  >
+                                    {referralStatus.milestone.grant.promoCode}
+                                    {copiedPromoCode ? (
+                                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                    ) : (
+                                      <Copy className="w-3.5 h-3.5 text-th-muted" />
+                                    )}
+                                  </button>
+                                  {referralStatus.milestone.grant.promoUsed ? (
+                                    <span className="text-xs text-th-muted">Already redeemed</span>
+                                  ) : referralStatus.milestone.grant.promoExpiresAt ? (
+                                    <span className="text-xs text-th-muted">
+                                      Valid until {new Date(referralStatus.milestone.grant.promoExpiresAt).toLocaleDateString()}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              </div>
+
+                              {referralStatus.milestone.grant.promoActive && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    navigate(
+                                      `/coins/store?highlight=god_pack&promo=${encodeURIComponent(
+                                        referralStatus.milestone.grant?.promoCode ?? '',
+                                      )}`,
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white text-black hover:bg-white/90 text-xs font-medium transition active:scale-95 whitespace-nowrap"
+                                >
+                                  Renew God Pack (-{referralStatus.milestone.grant.discountPercent}%)
+                                  <ArrowRight className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-th-muted">
+                          Invite{' '}
+                          <strong className="text-white font-medium">
+                            {Math.max(0, referralStatus.milestone.requiredReferrals - referralStatus.milestone.progress)}{' '}
+                            more {referralStatus.milestone.requiredReferrals - referralStatus.milestone.progress === 1 ? 'person' : 'people'}
+                          </strong>{' '}
+                          with your referral code to automatically activate your {referralStatus.milestone.trialDays}-day God Pack trial and receive your personal -{referralStatus.milestone.discountPercent}% renewal code.
+                        </p>
+                      )}
+                    </div>
                   </div>
                 )}
-              </div>
-            </div>
+
+                {/* Your Referral Code / Generate Code */}
+                <div className="border border-th-line rounded-lg bg-transparent">
+                  <div className="p-4 pb-3 border-b border-th-line flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="font-normal text-lg">
+                        {referralStatus?.code ? 'Your Referral Code' : 'Generate Referral Code'}
+                      </h3>
+                      <p className="text-sm text-th-muted mt-1">
+                        {referralStatus?.code
+                          ? 'Share this code with friends to earn coins and unlock rewards'
+                          : 'Create a unique code for others to use'}
+                      </p>
+                    </div>
+                    {referralStatus?.code && (
+                      <div className="flex items-center gap-1.5 text-xs text-th-muted bg-th-raised border border-th-line px-2.5 py-1 rounded-md">
+                        <Users className="w-3.5 h-3.5" />
+                        <span>
+                          {referralStatus.referralCount}{' '}
+                          {referralStatus.referralCount === 1 ? 'referral' : 'referrals'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-4 space-y-4">
+                    {referralStatus?.code ? (
+                      <>
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-th-raised border border-th-line rounded-lg p-3">
+                          <span className="font-mono text-base font-medium text-white tracking-wide">
+                            {referralStatus.code}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!referralStatus.code) return;
+                              try {
+                                await navigator.clipboard.writeText(referralStatus.code);
+                                setCopiedReferralCode(true);
+                                setTimeout(() => setCopiedReferralCode(false), 1800);
+                              } catch {
+                                // Ignore clipboard failures
+                              }
+                            }}
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-white text-black hover:bg-white/90 text-xs font-medium transition active:scale-95"
+                          >
+                            {copiedReferralCode ? (
+                              <>
+                                <Check className="w-3.5 h-3.5" />
+                                Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" />
+                                Copy Code
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        {referralStatus.recentReferrals.length > 0 && (
+                          <div className="space-y-2">
+                            <p className="text-xs font-medium text-th-muted uppercase tracking-wider">
+                              Recent Referrals
+                            </p>
+                            <div className="divide-y divide-th-line border border-th-line rounded-md">
+                              {referralStatus.recentReferrals.map((ref, idx) => (
+                                <div
+                                  key={`${ref.username}-${ref.claimedAt}-${idx}`}
+                                  className="px-3 py-2 flex items-center justify-between text-xs"
+                                >
+                                  <span className="text-white font-medium">{ref.username}</span>
+                                  <span className="text-th-muted">
+                                    {formatRelativeDate(ref.claimedAt)}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="flex flex-col md:flex-row gap-3">
+                        <input
+                          placeholder="Enter desired code (max 15 chars)"
+                          value={newCode}
+                          onChange={(e) => setNewCode(e.target.value)}
+                          maxLength={15}
+                          className="flex-1 px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleGenerateCode}
+                          disabled={isSubmitting}
+                          className={`px-4 py-2 rounded-md font-medium text-sm transition active:scale-95 ${
+                            isSubmitting
+                              ? 'bg-white/20 text-white/60 cursor-not-allowed'
+                              : 'bg-white text-black hover:bg-white/90'
+                          }`}
+                        >
+                          {isSubmitting ? 'Creating...' : 'Generate'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Claim Code */}
+                <div className="border border-th-line rounded-lg bg-transparent">
+                  <div className="p-4 pb-3 border-b border-th-line">
+                    <h3 className="font-normal text-lg">Claim Referral Code</h3>
+                    <p className="text-sm text-th-muted mt-1">
+                      Enter a referral code to claim {referralStatus?.rewards.claimerCoins ?? 250} coins. The code owner will receive {referralStatus?.rewards.referrerCoins ?? 80} coins.
+                    </p>
+                  </div>
+                  <div className="p-4 space-y-4">
+                    {referralStatus?.hasClaimedCode ? (
+                      <div className="rounded-md p-3 border border-emerald-500/20 bg-emerald-500/10 text-emerald-300 text-sm flex items-center gap-2">
+                        <Check className="w-4 h-4 shrink-0" />
+                        <span>
+                          You have already claimed a referral code
+                          {referralStatus.claimedCode ? ` (${referralStatus.claimedCode})` : ''}.
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col md:flex-row gap-3">
+                        <input
+                          placeholder="Enter referral code"
+                          value={claimCode}
+                          onChange={(e) => setClaimCode(e.target.value)}
+                          maxLength={15}
+                          className="flex-1 px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none focus:border-white/5 focus:ring-1 focus:ring-white/20 transition-colors"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleClaimCode}
+                          disabled={isSubmitting}
+                          className={`px-4 py-2 rounded-md font-medium text-sm transition active:scale-95 ${
+                            isSubmitting
+                              ? 'bg-white/20 text-white/60 cursor-not-allowed'
+                              : 'bg-white text-black hover:bg-white/90'
+                          }`}
+                        >
+                          {isSubmitting ? 'Claiming...' : 'Claim Code'}
+                        </button>
+                      </div>
+                    )}
+
+                    {message && (
+                      <div className={`rounded-md p-3 flex items-start ${message.type === 'error' ? 'border border-red-500/20 bg-red-500/10 text-red-500' : 'border border-green-500/20 bg-green-500/10 text-green-500'}`}>
+                        {message.type === 'error' ?
+                          <AlertCircle className="w-4 h-4 mt-0.5 mr-2 flex-shrink-0" /> :
+                          <HelpCircle className="w-4 h-4 mt-0.5 mr-2 flex-shrink-0" />
+                        }
+                        <span className="text-sm">{message.text}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>

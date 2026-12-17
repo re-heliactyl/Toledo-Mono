@@ -17752,6 +17752,27 @@ export interface paths {
                             } & {
                                 [key: string]: unknown;
                             };
+                            promotions?: {
+                                banners: {
+                                    enabled: boolean;
+                                    ramWarningEnabled: boolean;
+                                    ramThresholdPercent: number;
+                                    renewalPromptEnabled: boolean;
+                                    veteranAccountDays: number;
+                                };
+                            };
+                            referrals?: {
+                                enabled: boolean;
+                                referrerCoins: number;
+                                claimerCoins: number;
+                                godPackReward: {
+                                    enabled: boolean;
+                                    requiredReferrals: number;
+                                    trialDays: number;
+                                    discountPercent: number;
+                                    promoCodeValidDays: number;
+                                };
+                            };
                         } & {
                             [key: string]: unknown;
                         };
@@ -19189,6 +19210,112 @@ export interface paths {
                             success?: boolean;
                         } & {
                             [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation failed or bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized - invalid session or missing API token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden - insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Resource not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/referrals/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get current user referral status and milestone reward progress */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful operation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            code: string | null;
+                            createdAt: string | null;
+                            referralCount: number;
+                            hasClaimedCode: boolean;
+                            claimedCode: string | null;
+                            rewards: {
+                                referrerCoins: number;
+                                claimerCoins: number;
+                            };
+                            milestone: {
+                                enabled: boolean;
+                                requiredReferrals: number;
+                                trialDays: number;
+                                discountPercent: number;
+                                promoCodeValidDays: number;
+                                progress: number;
+                                unlocked: boolean;
+                                grant: {
+                                    grantedAt: string;
+                                    trialDays: number;
+                                    trialExpiresAt: string;
+                                    trialActive: boolean;
+                                    promoCode: string | null;
+                                    discountPercent: number;
+                                    promoExpiresAt: string | null;
+                                    promoUsed: boolean;
+                                    promoActive: boolean;
+                                } | null;
+                            };
+                            recentReferrals: {
+                                username: string;
+                                claimedAt: string;
+                            }[];
                         };
                     };
                 };
@@ -26017,8 +26144,65 @@ export interface components {
             } & {
                 [key: string]: unknown;
             };
+            promotions?: {
+                banners: {
+                    enabled: boolean;
+                    ramWarningEnabled: boolean;
+                    ramThresholdPercent: number;
+                    renewalPromptEnabled: boolean;
+                    veteranAccountDays: number;
+                };
+            };
+            referrals?: {
+                enabled: boolean;
+                referrerCoins: number;
+                claimerCoins: number;
+                godPackReward: {
+                    enabled: boolean;
+                    requiredReferrals: number;
+                    trialDays: number;
+                    discountPercent: number;
+                    promoCodeValidDays: number;
+                };
+            };
         } & {
             [key: string]: unknown;
+        };
+        referralStatusResponse: {
+            enabled: boolean;
+            code: string | null;
+            createdAt: string | null;
+            referralCount: number;
+            hasClaimedCode: boolean;
+            claimedCode: string | null;
+            rewards: {
+                referrerCoins: number;
+                claimerCoins: number;
+            };
+            milestone: {
+                enabled: boolean;
+                requiredReferrals: number;
+                trialDays: number;
+                discountPercent: number;
+                promoCodeValidDays: number;
+                progress: number;
+                unlocked: boolean;
+                grant: {
+                    grantedAt: string;
+                    trialDays: number;
+                    trialExpiresAt: string;
+                    trialActive: boolean;
+                    promoCode: string | null;
+                    discountPercent: number;
+                    promoExpiresAt: string | null;
+                    promoUsed: boolean;
+                    promoActive: boolean;
+                } | null;
+            };
+            recentReferrals: {
+                username: string;
+                claimedAt: string;
+            }[];
         };
         ticketListQuery: {
             page?: string;
