@@ -29,18 +29,9 @@ function getSafeLootLabsRedirect(rawUrl: unknown): string | null {
   if (typeof rawUrl !== 'string') return null;
   try {
     const target = new URL(rawUrl);
-    const hostname = target.hostname.toLowerCase();
-    const isLootLabsHost =
-      hostname === 'loot-link.com' ||
-      hostname === 'www.loot-link.com' ||
-      hostname === 'lootlabs.gg' ||
-      hostname.endsWith('.lootlabs.gg');
-    if (
-      target.protocol === 'https:' &&
-      isLootLabsHost &&
-      !target.username &&
-      !target.password
-    ) {
+    // The backend validates LootLabs and configured redirect hosts. The client
+    // additionally rejects executable schemes and embedded credentials.
+    if (target.protocol === 'https:' && !target.username && !target.password) {
       return target.toString();
     }
   } catch {
@@ -195,8 +186,8 @@ export function LootLabsEarnCard({
       return unwrapApiResponse(result);
     },
     onSuccess: (data) => {
-      // Only navigate to HTTPS LootLabs hosts. A scheme-only check would allow
-      // an arbitrary HTTPS host if the API response or configuration is compromised.
+      // The backend validates LootLabs and configured redirect hosts. The client
+      // only permits HTTPS destinations without embedded credentials.
       const target = getSafeLootLabsRedirect(data?.url);
       if (target) {
         window.location.href = target;
