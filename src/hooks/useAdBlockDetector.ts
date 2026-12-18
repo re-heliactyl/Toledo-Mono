@@ -126,6 +126,7 @@ export function useAdBlockDetector(
   const shortCircuit = shouldShortCircuit(adsConfig);
   const [adBlockDetected, setAdBlockDetected] = useState(false);
   const [checked, setChecked] = useState(() => shortCircuit);
+  const wasShortCircuitRef = useRef(shortCircuit);
   const [isChecking, setIsChecking] = useState(false);
   const runningRef = useRef(false);
   const mountedRef = useRef(true);
@@ -188,7 +189,16 @@ export function useAdBlockDetector(
       setAdBlockDetected(false);
       setChecked(true);
       setIsChecking(false);
+      wasShortCircuitRef.current = true;
       return;
+    }
+
+    if (wasShortCircuitRef.current) {
+      // Just activated after a short-circuit: require a fresh probe before
+      // reporting "checked" so consumers never read a stale "not blocked" state
+      // (e.g. the AFK pages must not send ad_status=false before the first probe).
+      setChecked(false);
+      wasShortCircuitRef.current = false;
     }
 
     void recheck();

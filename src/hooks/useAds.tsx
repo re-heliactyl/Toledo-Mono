@@ -1,12 +1,11 @@
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useState,
   type ReactNode,
 } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { queryKeys } from '@/lib/queryKeys';
@@ -35,7 +34,6 @@ export interface AdsContextValue {
   isLoading: boolean;
   isTabHidden: boolean;
   canShowAds: boolean;
-  refreshAdsConfig: () => Promise<void>;
 }
 
 const AdsContext = createContext<AdsContextValue | null>(null);
@@ -47,7 +45,6 @@ function isBrowserDntEnabled(): boolean {
 
 export function AdsProvider({ children }: { children: ReactNode }) {
   const sessionUserId = useSessionUserId();
-  const queryClient = useQueryClient();
   const [isTabHidden, setIsTabHidden] = useState<boolean>(() =>
     typeof document !== 'undefined' ? document.hidden : false,
   );
@@ -75,10 +72,6 @@ export function AdsProvider({ children }: { children: ReactNode }) {
     retry: 1,
   });
 
-  const refreshAdsConfig = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: ['ads', 'config'] });
-  }, [queryClient]);
-
   const dntSuppressed = Boolean(
     adsConfig?.respectDnt && (adsConfig.dntActive || isBrowserDntEnabled()),
   );
@@ -97,7 +90,6 @@ export function AdsProvider({ children }: { children: ReactNode }) {
         isLoading,
         isTabHidden,
         canShowAds,
-        refreshAdsConfig,
       }}
     >
       {children}

@@ -120,19 +120,30 @@ export function AdSlot({ slot, className = '' }: AdSlotProps) {
 
       const doc = iframe.contentDocument;
       if (doc) {
-        const atOptionsPayload = JSON.stringify({
+        doc.open();
+        doc.write(
+          '<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;display:flex;align-items:center;justify-content:center;}</style></head><body></body></html>',
+        );
+        doc.close();
+
+        // Build dynamic content through DOM APIs instead of interpolating it into
+        // an HTML string: JSON.stringify() does not escape "<", so a crafted config
+        // value containing "</script>" could break out of an inline script element
+        // written via doc.write() and inject same-origin script into the page.
+        const atOptionsScript = doc.createElement('script');
+        atOptionsScript.textContent = `window.atOptions=${JSON.stringify({
           key: slotConfig.atOptionsKey,
           format: 'iframe',
           height: activeHeight,
           width: activeWidth,
           params: {},
-        });
-        const escapedUrl = slotConfig.scriptUrl.replace(/"/g, '&quot;');
-        doc.open();
-        doc.write(
-          `<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;display:flex;align-items:center;justify-content:center;}</style></head><body><script>window.atOptions=${atOptionsPayload};</script><script type="text/javascript" src="${escapedUrl}"></script></body></html>`,
-        );
-        doc.close();
+        })};`;
+        doc.body.appendChild(atOptionsScript);
+
+        const adScript = doc.createElement('script');
+        adScript.type = 'text/javascript';
+        adScript.src = slotConfig.scriptUrl;
+        doc.body.appendChild(adScript);
       }
 
       return () => {

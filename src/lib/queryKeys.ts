@@ -57,7 +57,6 @@ export const queryKeys = {
   ads: {
     config: (userId?: string | null) => ['ads', 'config', userId ?? 'anon'] as const,
     lootlabsStatus: ['ads', 'lootlabs', 'status'] as const,
-    lootlabsSession: (token: string) => ['ads', 'lootlabs', 'session', token] as const,
   },
 
   // Tickets & Support

@@ -88,13 +88,14 @@ export function LootLabsEarnCard({
     };
 
     if (resultFlag === 'success') {
-      const coinsParam = searchParams.get('coins');
-      const hoursParam = searchParams.get('hours');
-      if (variant === 'renewal' && hoursParam) {
-        toast.success(`Server extended by +${hoursParam}h via LootLabs!`);
-      } else {
-        toast.success(`Reward credited: +${coinsParam || status?.rewardCoins || 50} coins!`);
-      }
+      // Redirect parameters (coins=, hours=) are client-controllable and cannot
+      // be verified here, so never render them as confirmed reward amounts. Show a
+      // generic confirmation and let the invalidated queries reflect server state.
+      toast.success(
+        variant === 'renewal'
+          ? 'LootLabs task completed — your server extension is being processed.'
+          : 'LootLabs task completed — your reward is being credited.',
+      );
       void queryClient.invalidateQueries({ queryKey: queryKeys.ads.lootlabsStatus });
       if (serverId) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.servers.renewal(serverId) });
@@ -158,7 +159,6 @@ export function LootLabsEarnCard({
     queryClient,
     serverId,
     variant,
-    status?.rewardCoins,
   ]);
 
   const startMutation = useMutation({
@@ -171,9 +171,20 @@ export function LootLabsEarnCard({
       return unwrapApiResponse(result);
     },
     onSuccess: (data) => {
-      if (data?.url) {
-        window.location.href = data.url;
+      // The task URL comes from the server; only navigate to secure links and
+      // reject script or other unexpected schemes.
+      let target: URL | null = null;
+      try {
+        target = new URL(data?.url ?? '');
+      } catch {
+        target = null;
       }
+      if (target && target.protocol === 'https:') {
+        window.location.href = target.toString();
+        return;
+      }
+      toast.error('Unable to start LootLabs task right now.');
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ads.lootlabsStatus });
     },
     onError: (err) => {
       toast.error(getApiErrorMessage(err, 'Unable to start LootLabs task right now.'));
