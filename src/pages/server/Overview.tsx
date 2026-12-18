@@ -24,6 +24,7 @@ import {
   RenewalPromoBanner,
   type BundlePromoStatus,
 } from "@/components/ContextualPromoBanner";
+import { LootLabsEarnCard } from "@/components/ads/LootLabsEarnCard";
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import { parseSkyportStats } from '@/lib/skyportStats';
@@ -1555,6 +1556,9 @@ export default function ConsolePage() {
                   </p>
                 )}
               </div>
+              {isOwner && (
+                <LootLabsEarnCard variant="renewal" serverId={id} />
+              )}
               {isOwner && (
                 <RenewalPromoBanner
                   needsRenewal={renewalCanRenew || renewalExpired}

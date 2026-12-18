@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ChevronRight, Server, Globe, Shield, Zap, Menu, X, CircleCheck, ExternalLink, Download } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 import OvernodeAppCard from '../components/OvernodeAppCard';
+import { AdSlot } from '../components/ads/AdSlot';
 
 interface FeatureCardProps {
   icon: React.ReactElement<{ className?: string }>;
@@ -352,6 +353,7 @@ const LandingPage = () => {
               </ul>
             </div>
           </div>
+          <AdSlot slot="vitrine_footer" className="mb-8" />
           <div className="pt-8 border-t border-th-line flex flex-col md:flex-row justify-between items-center">
             <p className="text-sm text-th-muted mb-4 md:mb-0">
               © {new Date().getFullYear()} {siteName}. All rights reserved.

@@ -31,6 +31,7 @@ import { useSettings } from '../../hooks/useSettings';
 import { useTheme } from '@/hooks/useTheme';
 import { usePromotions, PromotionsBanner, PromoCodeInput, DiscountedPrice, type PromoQuote } from '@/components/Promotions';
 import { TosModal, useTosGate } from '@/components/TosModal';
+import { AdSlot } from '@/components/ads/AdSlot';
 
 type BoostType = components['schemas']['boostApply']['boostType'];
 type BoostDuration = components['schemas']['boostApply']['duration'];
@@ -1389,6 +1390,8 @@ export default function StorePage() {
         onAccept={handleTosAccept}
         onCancel={handleTosCancel}
       />
+
+      <AdSlot slot="dashboard_store_bottom" className="mt-6" />
     </div>
   );
 }

@@ -9,6 +9,8 @@ import { useIsTopScreen } from '../nav/Stack';
 import { Section } from '../ui';
 import { fetchAfkConfig } from './api';
 import { economyKey, formatCoins } from './shared';
+import { useAds } from '@/hooks/useAds';
+import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
 
 const CYCLE_MS = 60_000;
 // The server stops a session that has been silent for 30s once it has seen a ping.
@@ -78,6 +80,8 @@ function useWakeLock(active: boolean): boolean {
 export function AfkScreen() {
   const queryClient = useQueryClient();
   const isTop = useIsTopScreen();
+  const { adsConfig } = useAds();
+  const { adBlockDetected, checked: adBlockChecked } = useAdBlockDetector(adsConfig);
   const config = useQuery({ queryKey: economyKey('afk'), queryFn: fetchAfkConfig });
   const [state, setState] = useState<AfkState>({ kind: 'connecting' });
   const [attempt, setAttempt] = useState(0);
@@ -88,6 +92,9 @@ export function AfkScreen() {
   const [now, setNow] = useState(() => Date.now());
   const capRef = useRef(0);
   capRef.current = config.data?.dailyCap ?? 0;
+  const wsRef = useRef<WebSocket | null>(null);
+  const adBlockRef = useRef({ detected: adBlockDetected, checked: adBlockChecked });
+  adBlockRef.current = { detected: adBlockDetected, checked: adBlockChecked };
 
   const enabled = config.data?.enabled !== false;
   const visible = usePageVisible();
@@ -109,12 +116,18 @@ export function AfkScreen() {
     }
     setState({ kind: 'connecting' });
     const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    wsRef.current = ws;
     let closedByUs = false;
     let pinger = 0;
     // Pinging opts this session into the server's liveness check: if the phone
     // sleeps before the socket closes, timers freeze, pings stop and so does AFK.
     const ping = () => {
-      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping' }));
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'ping' }));
+        if (adBlockRef.current.checked) {
+          ws.send(JSON.stringify({ type: 'ad_status', adBlockDetected: adBlockRef.current.detected }));
+        }
+      }
     };
 
     ws.onopen = () => {
@@ -136,6 +149,13 @@ export function AfkScreen() {
         setNextAt(Date.now() + (nextIn || CYCLE_MS));
         // Total paid on this connection, kept by the server.
         if (typeof data.sessionEarned === 'number') setEarned(data.sessionEarned);
+        if (data.paused === true) {
+          setState({ kind: 'paused' });
+        }
+      } else if (data.type === 'afk_paused') {
+        setState({ kind: 'paused' });
+      } else if (data.type === 'afk_resumed') {
+        setState({ kind: 'running' });
       } else if (data.type === 'afk_reward') {
         const amount = Number(data.amount) || 0;
         if (typeof data.sessionEarned === 'number') setEarned(data.sessionEarned);
@@ -147,6 +167,7 @@ export function AfkScreen() {
     };
     ws.onclose = (event) => {
       window.clearInterval(pinger);
+      if (wsRef.current === ws) wsRef.current = null;
       if (closedByUs) return;
       setState({ kind: 'stopped', ...describeClose(event.code, capRef.current) });
     };
@@ -154,9 +175,18 @@ export function AfkScreen() {
     return () => {
       closedByUs = true;
       window.clearInterval(pinger);
+      if (wsRef.current === ws) wsRef.current = null;
       ws.close();
     };
   }, [isTop, visible, config.data, enabled, attempt, queryClient]);
+
+  useEffect(() => {
+    const ws = wsRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN || !adBlockChecked) return;
+    try {
+      ws.send(JSON.stringify({ type: 'ad_status', adBlockDetected }));
+    } catch {}
+  }, [adBlockChecked, adBlockDetected]);
 
   // Network drops: try again on our own a few seconds later.
   useEffect(() => {

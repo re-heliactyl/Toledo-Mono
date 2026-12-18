@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDate } from '@/lib/format';
 import { TosModal, useTosGate } from '@/components/TosModal';
+import { LootLabsEarnCard } from '@/components/ads/LootLabsEarnCard';
 import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
 import {
   Gift,
@@ -478,6 +479,7 @@ export default function DailyRewardsPage() {
 
           {/* Streak info sidebar */}
           <div className="lg:col-span-1 space-y-6">
+            <LootLabsEarnCard variant="coins" />
             <div className="border border-th-line rounded-lg bg-transparent">
               <div className="p-4 pb-3 border-b border-th-line">
                 <h3 className="font-normal text-lg">Your Streak Info</h3>

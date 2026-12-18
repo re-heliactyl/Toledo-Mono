@@ -7,6 +7,8 @@ import TwoFactorAuth from './TwoFactorAuth';
 import { useToast } from '@/hooks/use-toast';
 import { formatRelativeDate } from '@/lib/format';
 import { apiClient, unwrapApiResponse } from '@/lib/api/client';
+import { useAds } from '@/hooks/useAds';
+import { AdFreeBadge } from '@/components/ads/AdBlockNotice';
 
 type AccountTab = 'account' | 'security' | 'sessions' | 'referrals';
 
@@ -83,6 +85,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
 const AccountPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { adsConfig } = useAds();
   const [activeTab, setActiveTab] = useState<AccountTab>("account");
   const [claimCode, setClaimCode] = useState('');
   const [newCode, setNewCode] = useState('');
@@ -462,6 +465,9 @@ const AccountPage = () => {
                 <div className="py-1 px-2 rounded text-xs bg-th-raised border border-th-line font-mono truncate">
                   {userData.id}
                 </div>
+                {adsConfig?.enabled && adsConfig.adFree && (
+                  <AdFreeBadge reason={adsConfig.adFreeReason} />
+                )}
               </div>
               <p className="mt-1 text-th-muted truncate">
                 {userData.email}

@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import type { PublicSettings } from '@/hooks/useSettings';
 import { BrandSnowflake, Garland, SeasonalToggle } from '@/components/seasonal/Decorations';
+import { AdSlot } from '@/components/ads/AdSlot';
 
 // Layout shell reproducing the Skyport Panel v1 "inset" sidebar layout.
 // MainLayout owns all data; this component only renders it.
@@ -163,6 +164,7 @@ function SidebarBody({ data, onNavigate }: { data: ShellData; onNavigate?: () =>
 
       {/* Footer */}
       <div className="flex flex-col gap-2 p-2">
+        {!onNavigate && <AdSlot slot="sidebar_desktop" />}
         <div className="rounded-md border border-sp-sidebar-accent px-2.5 py-2">
           <div className="flex items-center justify-between text-xs">
             <span className="text-sp-sidebar-fg/70">Coins</span>

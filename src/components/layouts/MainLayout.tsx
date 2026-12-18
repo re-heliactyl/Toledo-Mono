@@ -58,6 +58,7 @@ import { useSettings } from '../../hooks/useSettings';
 import { useTheme } from '../../hooks/useTheme';
 import { SkyportShell } from './SkyportShell';
 import { BrandSnowflake, Garland, SeasonalToggle } from '@/components/seasonal/Decorations';
+import { AdSlot } from '@/components/ads/AdSlot';
 
 interface SidebarContextValue {
   sidebarVisible: boolean;
@@ -640,6 +641,7 @@ const MainLayout = () => {
 
               {/* Bottom Section with user profile moved here */}
               <div>
+                <AdSlot slot="sidebar_desktop" className="mb-3" />
                 {/* Coins Balance Section */}
                 <div className="px-4 py-3 bg-th-panel-3/50 rounded-xl mb-4">
                   <div className={`flex items-center justify-between ${settings?.features?.coinTransfer !== false ? 'mb-2' : ''}`}>
