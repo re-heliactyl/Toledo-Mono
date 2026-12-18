@@ -25,6 +25,30 @@ function formatRemainingTime(seconds: number): string {
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 }
 
+function getSafeLootLabsRedirect(rawUrl: unknown): string | null {
+  if (typeof rawUrl !== 'string') return null;
+  try {
+    const target = new URL(rawUrl);
+    const hostname = target.hostname.toLowerCase();
+    const isLootLabsHost =
+      hostname === 'loot-link.com' ||
+      hostname === 'www.loot-link.com' ||
+      hostname === 'lootlabs.gg' ||
+      hostname.endsWith('.lootlabs.gg');
+    if (
+      target.protocol === 'https:' &&
+      isLootLabsHost &&
+      !target.username &&
+      !target.password
+    ) {
+      return target.toString();
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function LootLabsEarnCard({
   variant = 'coins',
   serverId,
@@ -171,16 +195,11 @@ export function LootLabsEarnCard({
       return unwrapApiResponse(result);
     },
     onSuccess: (data) => {
-      // The task URL comes from the server; only navigate to secure links and
-      // reject script or other unexpected schemes.
-      let target: URL | null = null;
-      try {
-        target = new URL(data?.url ?? '');
-      } catch {
-        target = null;
-      }
-      if (target && target.protocol === 'https:') {
-        window.location.href = target.toString();
+      // Only navigate to HTTPS LootLabs hosts. A scheme-only check would allow
+      // an arbitrary HTTPS host if the API response or configuration is compromised.
+      const target = getSafeLootLabsRedirect(data?.url);
+      if (target) {
+        window.location.href = target;
         return;
       }
       toast.error('Unable to start LootLabs task right now.');

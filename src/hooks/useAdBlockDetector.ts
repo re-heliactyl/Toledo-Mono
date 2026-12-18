@@ -80,14 +80,19 @@ async function runNetworkProbe(scriptUrl: string): Promise<boolean> {
     return false;
   }
 
-  const normalizedUrl = scriptUrl.startsWith('//')
-    ? `${window.location.protocol}${scriptUrl}`
-    : scriptUrl;
+  const normalizedUrl = scriptUrl.startsWith('//') ? `https:${scriptUrl}` : scriptUrl;
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(normalizedUrl);
+  } catch {
+    return false;
+  }
+  if (parsedUrl.protocol !== 'https:' || parsedUrl.username || parsedUrl.password) return false;
 
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 5000);
   try {
-    await fetch(normalizedUrl, {
+    await fetch(parsedUrl.toString(), {
       method: 'HEAD',
       mode: 'no-cors',
       cache: 'no-store',

@@ -17,6 +17,8 @@ const FORBIDDEN_ROUTE_PREFIXES = [
   '/admin',
 ] as const;
 
+const AD_IFRAME_SANDBOX = 'allow-scripts';
+
 function isForbiddenAdPath(pathname: string): boolean {
   return FORBIDDEN_ROUTE_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(prefix),
@@ -42,8 +44,48 @@ function useMediaMatches(query: string): boolean {
 
 function isSafeScriptUrl(url: string): boolean {
   if (!url) return false;
-  if (url.startsWith('//')) return true;
-  return url.startsWith('https://') || url.startsWith('http://');
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
+function escapeInlineScriptJson(value: unknown): string {
+  return (JSON.stringify(value) ?? 'null')
+    .replace(/&/g, '\\u0026')
+    .replace(/</g, '\\u003C')
+    .replace(/>/g, '\\u003E')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+function escapeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildBannerSrcDoc(scriptUrl: string, atOptionsKey: string, width: number, height: number): string {
+  const atOptions = escapeInlineScriptJson({
+    key: atOptionsKey,
+    format: 'iframe',
+    height,
+    width,
+    params: {},
+  });
+  const safeScriptUrl = escapeHtmlAttribute(scriptUrl);
+  return `<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;display:flex;align-items:center;justify-content:center;}</style></head><body><script>window.atOptions=${atOptions};</script><script src="${safeScriptUrl}"></script></body></html>`;
+}
+
+function buildNativeSrcDoc(containerId: string, scriptUrl: string): string {
+  const safeContainerId = escapeHtmlAttribute(containerId);
+  const safeScriptUrl = escapeHtmlAttribute(scriptUrl);
+  return `<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;}</style></head><body><div id="${safeContainerId}"></div><script src="${safeScriptUrl}"></script></body></html>`;
 }
 
 export function AdSlot({ slot, className = '' }: AdSlotProps) {
@@ -69,6 +111,9 @@ export function AdSlot({ slot, className = '' }: AdSlotProps) {
       adsConfig.adsterra?.enabled &&
       slotConfig &&
       slotConfig.enabled &&
+      (slotConfig.type === 'banner'
+        ? Boolean(slotConfig.atOptionsKey)
+        : Boolean(slotConfig.containerId)) &&
       isSafeScriptUrl(slotConfig.scriptUrl) &&
       (!slotConfig.desktopOnly || isXlDesktop),
   );
@@ -116,55 +161,38 @@ export function AdSlot({ slot, className = '' }: AdSlotProps) {
       iframe.style.maxWidth = '100%';
       iframe.style.background = 'transparent';
 
+      // An opaque origin prevents the third-party ad script from reaching the
+      // parent DOM, cookies, or storage. Dynamic values are escaped before being
+      // embedded in the static srcdoc shell; no config value is HTML-parsed raw.
+      iframe.setAttribute('sandbox', AD_IFRAME_SANDBOX);
+      iframe.referrerPolicy = 'no-referrer';
+      iframe.srcdoc = buildBannerSrcDoc(
+        slotConfig.scriptUrl,
+        slotConfig.atOptionsKey,
+        activeWidth,
+        activeHeight,
+      );
       container.appendChild(iframe);
-
-      const doc = iframe.contentDocument;
-      if (doc) {
-        doc.open();
-        doc.write(
-          '<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;display:flex;align-items:center;justify-content:center;}</style></head><body></body></html>',
-        );
-        doc.close();
-
-        // Build dynamic content through DOM APIs instead of interpolating it into
-        // an HTML string: JSON.stringify() does not escape "<", so a crafted config
-        // value containing "</script>" could break out of an inline script element
-        // written via doc.write() and inject same-origin script into the page.
-        const atOptionsScript = doc.createElement('script');
-        atOptionsScript.textContent = `window.atOptions=${JSON.stringify({
-          key: slotConfig.atOptionsKey,
-          format: 'iframe',
-          height: activeHeight,
-          width: activeWidth,
-          params: {},
-        })};`;
-        doc.body.appendChild(atOptionsScript);
-
-        const adScript = doc.createElement('script');
-        adScript.type = 'text/javascript';
-        adScript.src = slotConfig.scriptUrl;
-        doc.body.appendChild(adScript);
-      }
 
       return () => {
         container.innerHTML = '';
       };
     }
 
-    // Native banner placement inside an isolated ref container.
-    const nativeTarget = document.createElement('div');
-    if (slotConfig.containerId) {
-      nativeTarget.id = slotConfig.containerId;
-    }
-    nativeTarget.className = 'w-full flex items-center justify-center';
-
-    const script = document.createElement('script');
-    script.async = true;
-    script.setAttribute('data-cfasync', 'false');
-    script.src = slotConfig.scriptUrl;
-
-    container.appendChild(nativeTarget);
-    container.appendChild(script);
+    // Native ads also run in an opaque-origin frame. The configured container
+    // ID and script URL are escaped before being placed in the srcdoc shell.
+    const iframe = document.createElement('iframe');
+    iframe.title = adsConfig?.labelText || 'Sponsored';
+    iframe.style.width = '100%';
+    iframe.style.height = `${reservedMinHeight}px`;
+    iframe.style.border = '0';
+    iframe.style.overflow = 'hidden';
+    iframe.style.display = 'block';
+    iframe.style.background = 'transparent';
+    iframe.setAttribute('sandbox', AD_IFRAME_SANDBOX);
+    iframe.referrerPolicy = 'no-referrer';
+    iframe.srcdoc = buildNativeSrcDoc(slotConfig.containerId, slotConfig.scriptUrl);
+    container.appendChild(iframe);
 
     return () => {
       container.innerHTML = '';
@@ -177,6 +205,7 @@ export function AdSlot({ slot, className = '' }: AdSlotProps) {
     slotConfig?.atOptionsKey,
     activeWidth,
     activeHeight,
+    reservedMinHeight,
     adsConfig?.labelText,
   ]);
 
