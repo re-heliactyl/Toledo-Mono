@@ -11,6 +11,7 @@ import {
   clearPendingPwaDiscordFlow,
   consumeInitialPwaAuthError,
   formatPairingCode,
+  getHandoffSubtitle,
   isIosDevice,
 } from '../lib/pwaDiscordFlow';
 
@@ -37,9 +38,10 @@ export function SignIn() {
   const queryClient = useQueryClient();
   const { settings } = useSettings();
   const [pending, setPending] = useState<'discord' | 'passkey' | null>(null);
-  const [error, setError] = useState<string | null>(() =>
+  const [initialError] = useState<string | null>(() =>
     consumeInitialPwaAuthError(settings?.features?.godPackVpnAccess),
   );
+  const [error, setError] = useState<string | null>(initialError);
   const passkeysSupported = typeof window !== 'undefined' && 'PublicKeyCredential' in window;
   const ios = isIosDevice();
 
@@ -48,12 +50,14 @@ export function SignIn() {
     awaitingHandoff,
     setAwaitingHandoff,
     checkingHandoff,
+    statusMessage,
     discordHref,
     checkHandoffStatus,
     handleDiscordClick,
     cancelHandoff,
   } = usePwaDiscordHandoff({
     ios,
+    hasInitialError: Boolean(initialError),
     setPending,
     setError,
   });
@@ -89,7 +93,7 @@ export function SignIn() {
         </h1>
         <p className="app-subtitle">
           {awaitingHandoff
-            ? 'Approve the Discord sign-in in the browser window, then tap Done to return here.'
+            ? getHandoffSubtitle(ios)
             : 'Manage your servers from your phone.'}
         </p>
       </div>
@@ -105,7 +109,7 @@ export function SignIn() {
             type="button"
             className="app-button app-button--primary app-button--block"
             disabled={checkingHandoff}
-            onClick={() => void checkHandoffStatus(flow)}
+            onClick={() => void checkHandoffStatus(flow, { manual: true })}
           >
             <RefreshCw size={16} className={checkingHandoff ? 'app-spin' : undefined} />
             {checkingHandoff ? 'Checking…' : 'I finished signing in'}
@@ -117,6 +121,7 @@ export function SignIn() {
           >
             Cancel
           </button>
+          {statusMessage && <p className="app-note">{statusMessage}</p>}
           {error && <p className="app-error">{error}</p>}
         </div>
       ) : (

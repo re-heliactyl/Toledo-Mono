@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, RefreshCw, RotateCw, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ArrowRight, RefreshCw, RotateCw, ShieldAlert, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import type { AdFreeReason, AdsConfig } from '@/hooks/useAds';
-import { AD_FREE_REASON_LABELS, formatExemptionUpgradeCta } from './adSlotShared';
+import { AD_FREE_REASON_LABELS } from './adSlotShared';
+import {
+  formatAdBlockDescription,
+  getAdBlockPromoInfo,
+  type AdBlockNoticeContext,
+} from './adBlockPromo';
 
 export interface AdFreeBadgeProps {
   reason?: AdFreeReason;
@@ -23,6 +28,7 @@ export function AdFreeBadge({ reason, className = '' }: AdFreeBadgeProps) {
 }
 
 export interface AdBlockNoticeProps {
+  context?: AdBlockNoticeContext;
   showUpgradeCta?: boolean;
   exemptions?: AdsConfig['exemptions'];
   isChecking?: boolean;
@@ -32,15 +38,18 @@ export interface AdBlockNoticeProps {
 }
 
 export function AdBlockNotice({
+  context = 'afk',
   showUpgradeCta = true,
   exemptions,
   isChecking = false,
   onRecheck,
   title = 'AFK coin earning paused',
-  description = 'An ad blocker was detected on this page. Non-intrusive ads on the AFK page help fund free servers — disable your ad blocker here to resume earning coins.',
+  description,
 }: AdBlockNoticeProps) {
   const [recheckAttempted, setRecheckAttempted] = useState(false);
-  const upgradeCtaLabel = showUpgradeCta ? formatExemptionUpgradeCta(exemptions) : null;
+  const promo = showUpgradeCta ? getAdBlockPromoInfo(exemptions) : null;
+  const resolvedDescription =
+    description ?? formatAdBlockDescription(context, exemptions, showUpgradeCta);
 
   const handleRecheck = () => {
     setRecheckAttempted(true);
@@ -57,9 +66,58 @@ export function AdBlockNotice({
           {title}
         </h3>
         <p className="text-sm text-th-muted break-words">
-          {description}
+          {resolvedDescription}
         </p>
       </div>
+
+      {promo && promo.packs.length > 0 && (
+        <div
+          className={`mx-auto grid max-w-2xl gap-2.5 text-left ${
+            promo.packs.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 max-w-md'
+          }`}
+        >
+          {promo.packs.map((pack) => {
+            const isGod = pack.type === 'god_pack';
+            const Icon = isGod ? Sparkles : Zap;
+            return (
+              <Link
+                key={pack.type}
+                to={pack.webTo}
+                className={`group flex items-center justify-between gap-3 rounded-lg border bg-th-raised/80 px-3.5 py-3 transition active:scale-[0.99] ${
+                  isGod
+                    ? 'border-amber-500/35 hover:border-amber-400/70 hover:bg-amber-500/10'
+                    : 'border-purple-500/35 hover:border-purple-400/70 hover:bg-purple-500/10'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${
+                      isGod
+                        ? 'border-amber-500/30 bg-amber-500/15 text-amber-400'
+                        : 'border-purple-500/30 bg-purple-500/15 text-purple-400'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-white leading-tight">
+                      {pack.title}
+                    </div>
+                    <div className="text-xs text-th-muted mt-0.5 leading-snug break-words">
+                      {pack.subtitle}
+                    </div>
+                  </div>
+                </div>
+                <ArrowRight
+                  className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+                    isGod ? 'text-amber-400' : 'text-purple-400'
+                  }`}
+                />
+              </Link>
+            );
+          })}
+        </div>
+      )}
 
       <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-2.5 sm:gap-3 pt-1">
         <button
@@ -72,16 +130,28 @@ export function AdBlockNotice({
           <span>{isChecking ? 'Checking...' : 'I disabled my ad blocker'}</span>
         </button>
 
-        {upgradeCtaLabel && (
+        {promo && promo.packs.length === 0 && promo.autoRenewExempt && (
           <Link
-            to="/coins/store"
+            to="/coins/store?highlight=auto_renew"
             className="inline-flex w-full sm:w-auto max-w-full items-center justify-center gap-1.5 rounded-md border border-th-line bg-th-raised/70 px-4 py-2.5 text-center text-xs font-medium leading-snug text-white transition hover:bg-th-raised active:scale-95"
           >
-            <span className="min-w-0 break-words">{upgradeCtaLabel}</span>
+            <span className="min-w-0 break-words">Enable Auto Renew to go ad-free</span>
             <ArrowRight className="h-3.5 w-3.5 shrink-0" />
           </Link>
         )}
       </div>
+
+      {promo && promo.packs.length > 0 && promo.autoRenewExempt && (
+        <p className="text-xs text-th-muted">
+          <Link
+            to="/coins/store?highlight=auto_renew"
+            className="underline underline-offset-2 hover:text-white transition-colors"
+          >
+            Auto Renew
+          </Link>{' '}
+          also removes all ads.
+        </p>
+      )}
 
       {recheckAttempted && !isChecking && (
         <div className="flex flex-col items-center gap-2 pt-1">

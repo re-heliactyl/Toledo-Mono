@@ -17,7 +17,13 @@ export function LootLabsEarnCard({
   className = '',
 }: LootLabsEarnCardProps) {
   const { settings } = useSettings();
-  const { adsConfig, isError: adsConfigError, isNetworkError: adsConfigNetworkError, refetchAdsConfig } = useAds();
+  const {
+    adsConfig,
+    isError: adsConfigError,
+    isNetworkError: adsConfigNetworkError,
+    refetchAdsConfig,
+    isKnownAdFree,
+  } = useAds();
   const {
     adBlockDetected,
     isChecking: isCheckingAdBlock,
@@ -25,10 +31,12 @@ export function LootLabsEarnCard({
   } = useAdBlockDetector(adsConfig);
   const [retryingConfig, setRetryingConfig] = useState(false);
 
-  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, !adsConfig, {
-    isNetworkError: adsConfigNetworkError,
-    adsEnabledHint: settings ? Boolean(settings.features?.adsEnabled) : undefined,
-  });
+  const isAdsConfigBlocked =
+    !isKnownAdFree &&
+    checkAdsConfigBlocked(adsConfigError, !adsConfig, {
+      isNetworkError: adsConfigNetworkError,
+      adsEnabledHint: settings ? Boolean(settings.features?.adsEnabled) : undefined,
+    });
   const {
     lootlabsEnabled,
     status,

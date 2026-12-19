@@ -11,6 +11,8 @@ import {
   clearPrivateSession,
   getSessionSignal,
   isSigningOut as isSessionSigningOut,
+  parseSessionAdStatus,
+  setSessionAdStatus,
   useIsSigningOut,
   useSessionUserId,
 } from './lib/sessionCache';
@@ -354,6 +356,10 @@ const ProtectedRoute = ({ children }: { children: ReactNode }) => {
             : undefined;
         if (data.authenticated === false || !bindSessionUser(userId)) {
           throw new Error('Unauthorized');
+        }
+        const nextAdStatus = parseSessionAdStatus(data);
+        if (nextAdStatus) {
+          setSessionAdStatus(nextAdStatus);
         }
         setIsChecking(false);
       } catch (error) {

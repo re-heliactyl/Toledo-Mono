@@ -1186,8 +1186,8 @@ export default function ServersPage() {
       <div className="space-y-8">
         {shouldGateServers ? (
           <AdBlockNotice
+            context="servers"
             title="Server management blocked"
-            description="An ad blocker was detected on this page. Non-intrusive ads help keep free servers online — disable your ad blocker here to view and manage your servers."
             showUpgradeCta={serverGate.adsConfig?.antiAdblock?.showUpgradeCta !== false}
             exemptions={serverGate.adsConfig?.exemptions}
             isChecking={serverGate.isChecking}

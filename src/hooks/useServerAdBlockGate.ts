@@ -28,6 +28,7 @@ export function useServerAdBlockGate(
     isError: adsConfigError,
     isNetworkError: adsConfigNetworkError,
     refetchAdsConfig,
+    isKnownAdFree,
   } = useAds();
   const {
     adBlockDetected,
@@ -45,20 +46,23 @@ export function useServerAdBlockGate(
           : settings.features?.adsEnabled,
       )
     : undefined;
-  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, !adsConfig, {
-    isNetworkError: adsConfigNetworkError,
-    adsEnabledHint,
-  });
+  const isAdsConfigBlocked =
+    !isKnownAdFree &&
+    checkAdsConfigBlocked(adsConfigError, !adsConfig, {
+      isNetworkError: adsConfigNetworkError,
+      adsEnabledHint,
+    });
   const gateEnabled = Boolean(
-    adsConfig?.enabled &&
+    !isKnownAdFree &&
+      adsConfig?.enabled &&
       (!isPwa || adsConfig.enabledOnPwa) &&
-      !adsConfig.adFree &&
       adsConfig.antiAdblock?.enabled &&
       adsConfig.antiAdblock?.blockServersIfAdblock,
   );
   const isBlocked = Boolean((gateEnabled && adBlockDetected) || isAdsConfigBlocked);
   const isPendingCheck = Boolean(
-    !isBlocked &&
+    !isKnownAdFree &&
+      !isBlocked &&
       ((gateEnabled && !adBlockChecked) || (adsConfigLoading && adsEnabledHint === true)),
   );
 

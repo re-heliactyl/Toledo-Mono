@@ -10,6 +10,8 @@ import {
   getSessionUserId,
   isSigningOut,
   logoutSession,
+  parseSessionAdStatus,
+  setSessionAdStatus,
 } from '@/lib/sessionCache';
 
 /* ───────────── Narrowing helpers ───────────── */
@@ -144,7 +146,12 @@ export async function fetchSessionStatus(): Promise<SessionStatus> {
     clearPrivateSession(status);
     return status;
   }
-  return bindSessionUser(asRecord(data.user).id) ? 'authenticated' : 'signed_out';
+  if (!bindSessionUser(asRecord(data.user).id)) return 'signed_out';
+  const nextAdStatus = parseSessionAdStatus(data);
+  if (nextAdStatus) {
+    setSessionAdStatus(nextAdStatus);
+  }
+  return 'authenticated';
 }
 
 export function readCachedDashboard(identity: string | null): Dashboard | undefined {

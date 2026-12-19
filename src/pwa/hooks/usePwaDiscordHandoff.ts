@@ -8,19 +8,44 @@ import {
   buildPwaDiscordLoginUrl,
   clearPendingPwaDiscordFlow,
   createPwaDiscordFlow,
+  formatPairingCode,
+  isBackForwardNavigation,
   readPendingPwaFlow,
+  shouldRestorePendingPwaFlow,
   writePendingPwaFlow,
   type PendingPwaDiscordFlow,
 } from '../lib/pwaDiscordFlow';
 
+const RATE_LIMIT_BACKOFF_MS = 30_000;
+
+export interface CheckHandoffOptions {
+  manual?: boolean;
+}
+
 export interface UsePwaDiscordHandoffOptions {
   ios: boolean;
+  hasInitialError?: boolean;
   setPending: (value: 'discord' | 'passkey' | null) => void;
   setError: (value: string | null) => void;
 }
 
+async function isBrowserSessionAuthenticated(): Promise<boolean> {
+  try {
+    const stateRes = await apiClient.GET('/api/v5/state');
+    if (!stateRes.response.ok || !stateRes.data) return false;
+    return (
+      stateRes.data.authenticated === true &&
+      stateRes.data.banned !== true &&
+      stateRes.data.twoFactorPending !== true
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function usePwaDiscordHandoff({
   ios,
+  hasInitialError = false,
   setPending,
   setError,
 }: UsePwaDiscordHandoffOptions) {
@@ -28,7 +53,9 @@ export function usePwaDiscordHandoff({
   const [flow, setFlow] = useState<PendingPwaDiscordFlow | null>(null);
   const [awaitingHandoff, setAwaitingHandoff] = useState(false);
   const [checkingHandoff, setCheckingHandoff] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const pollingRef = useRef(false);
+  const rateLimitedUntilRef = useRef(0);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -48,14 +75,28 @@ export function usePwaDiscordHandoff({
   const resetPendingFlow = useCallback(
     (message: string | null) => {
       clearPendingPwaDiscordFlow();
+      rateLimitedUntilRef.current = 0;
       if (!mountedRef.current) return;
       setAwaitingHandoff(false);
       setPending(null);
+      setStatusMessage(null);
       setError(message);
       void refreshFlow();
     },
     [refreshFlow, setError, setPending],
   );
+
+  const completeSignIn = useCallback(async () => {
+    clearPendingPwaDiscordFlow();
+    rateLimitedUntilRef.current = 0;
+    if (mountedRef.current) {
+      setAwaitingHandoff(false);
+      setPending(null);
+      setStatusMessage(null);
+      setError(null);
+    }
+    await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+  }, [queryClient, setError, setPending]);
 
   const exchangeMutation = useMutation({
     mutationFn: async (codeVerifier: string) =>
@@ -72,36 +113,65 @@ export function usePwaDiscordHandoff({
   // Restore an in-progress handoff (e.g. returning from an external browser) or prepare a fresh PKCE flow.
   useEffect(() => {
     const saved = readPendingPwaFlow();
-    if (saved) {
+    if (
+      shouldRestorePendingPwaFlow(saved, {
+        ios,
+        isBackForward: isBackForwardNavigation(),
+        hasInitialError,
+      }) &&
+      saved
+    ) {
       setFlow(saved);
-      if (saved.active) {
-        setAwaitingHandoff(true);
-        setPending('discord');
-        return;
-      }
+      setAwaitingHandoff(true);
+      setPending('discord');
+      return;
+    }
+    if (saved?.active) {
+      clearPendingPwaDiscordFlow();
     }
     void refreshFlow();
-  }, [refreshFlow, setPending]);
+  }, [hasInitialError, ios, refreshFlow, setPending]);
 
   const checkHandoffStatus = useCallback(
-    async (activeFlow: PendingPwaDiscordFlow) => {
+    async (activeFlow: PendingPwaDiscordFlow, options?: CheckHandoffOptions) => {
+      const manual = Boolean(options?.manual);
       if (pollingRef.current) return;
+      if (!manual && Date.now() < rateLimitedUntilRef.current) return;
       if (Date.now() - activeFlow.createdAt > PWA_FLOW_TTL_MS) {
         resetPendingFlow('Discord sign-in expired. Please try again.');
         return;
       }
 
       pollingRef.current = true;
-      if (mountedRef.current) setCheckingHandoff(true);
+      if (mountedRef.current) {
+        setCheckingHandoff(true);
+        if (manual) {
+          setError(null);
+          setStatusMessage(null);
+        }
+      }
       try {
         const data = await exchangeAsyncRef.current(activeFlow.codeVerifier);
         if (data?.status === 'authenticated') {
-          clearPendingPwaDiscordFlow();
-          if (mountedRef.current) {
-            setAwaitingHandoff(false);
-            setPending(null);
-          }
-          await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+          await completeSignIn();
+          return;
+        }
+        if (rateLimitedUntilRef.current > 0) {
+          rateLimitedUntilRef.current = 0;
+          if (mountedRef.current) setError(null);
+        }
+
+        // Shared-cookie browsers (common on Android Chrome/Samsung Internet) complete
+        // OAuth directly without creating a PKCE handoff token; check session state too.
+        if ((manual || !ios) && (await isBrowserSessionAuthenticated())) {
+          await completeSignIn();
+          return;
+        }
+
+        if (manual && mountedRef.current) {
+          setStatusMessage(
+            `Still waiting for Discord confirmation. Approve the sign-in in your browser (code ${formatPairingCode(activeFlow.pairingCode)}), or tap Cancel to start over.`,
+          );
         }
       } catch (err) {
         if (err instanceof ApiClientError) {
@@ -109,15 +179,24 @@ export function usePwaDiscordHandoff({
             resetPendingFlow('This account is suspended and cannot sign in.');
           } else if (err.status === 410 || err.status === 404 || err.status === 400) {
             resetPendingFlow('Discord sign-in expired. Please try again.');
+          } else if (err.status === 429) {
+            rateLimitedUntilRef.current = Date.now() + RATE_LIMIT_BACKOFF_MS;
+            if (mountedRef.current) {
+              setStatusMessage(null);
+              setError('Too many sign-in checks. Wait a moment and try again, or tap Cancel to start over.');
+            }
+          } else if (manual && mountedRef.current) {
+            setError('Could not verify your sign-in right now. Please try again.');
           }
+        } else if (manual && mountedRef.current) {
+          setError('Network error while checking sign-in. Check your connection and try again.');
         }
-        // Transient network error while returning from background; next poll will retry.
       } finally {
         pollingRef.current = false;
         if (mountedRef.current) setCheckingHandoff(false);
       }
     },
-    [queryClient, resetPendingFlow, setPending],
+    [completeSignIn, ios, resetPendingFlow, setError],
   );
 
   useEffect(() => {
@@ -152,6 +231,8 @@ export function usePwaDiscordHandoff({
 
   const handleDiscordClick = useCallback(() => {
     setError(null);
+    setStatusMessage(null);
+    rateLimitedUntilRef.current = 0;
     setPending('discord');
     clearPrivateSession();
     if (flow) {
@@ -177,6 +258,7 @@ export function usePwaDiscordHandoff({
     awaitingHandoff,
     setAwaitingHandoff,
     checkingHandoff,
+    statusMessage,
     discordHref: buildPwaDiscordLoginUrl(flow, ios),
     checkHandoffStatus,
     handleDiscordClick,

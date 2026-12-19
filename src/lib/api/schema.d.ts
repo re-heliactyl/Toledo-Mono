@@ -15839,7 +15839,23 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success?: boolean;
+                            authenticated: boolean;
+                            twoFactorPending: boolean;
+                            twoFactorEnabled: boolean;
+                            banned: boolean;
+                            ban?: unknown;
+                            admin: boolean;
+                            permissions: string[];
+                            roles: unknown[];
+                            adFree: boolean;
+                            /** @enum {string|null} */
+                            adFreeReason: "god_pack" | "upgraded_pack" | "auto_renew" | "role" | "manual" | null;
+                            site_name: string;
+                            user: {
+                                id: string;
+                                username: string;
+                                email: string;
+                            };
                         } & {
                             [key: string]: unknown;
                         };
@@ -28206,6 +28222,27 @@ export interface components {
             mobileHeight: number;
             minHeightPx: number;
             desktopOnly: boolean;
+        };
+        apiV5StateResponse: {
+            authenticated: boolean;
+            twoFactorPending: boolean;
+            twoFactorEnabled: boolean;
+            banned: boolean;
+            ban?: unknown;
+            admin: boolean;
+            permissions: string[];
+            roles: unknown[];
+            adFree: boolean;
+            /** @enum {string|null} */
+            adFreeReason: "god_pack" | "upgraded_pack" | "auto_renew" | "role" | "manual" | null;
+            site_name: string;
+            user: {
+                id: string;
+                username: string;
+                email: string;
+            };
+        } & {
+            [key: string]: unknown;
         };
         adsConfigResponse: {
             enabled: boolean;

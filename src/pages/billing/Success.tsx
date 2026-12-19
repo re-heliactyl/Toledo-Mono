@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { CheckCircle, AlertCircle, RefreshCw, FileText, Calendar, CreditCard, ArrowRight, Package } from 'lucide-react';
 import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
+import { queryKeys } from '@/lib/queryKeys';
+import { clearPersistedSlotBlock } from '@/components/ads/adSlotShared';
+import { parseSessionAdStatus, setSessionAdStatus } from '@/lib/sessionCache';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -19,6 +23,7 @@ export default function BillingSuccess() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const sessionId = searchParams.get('session_id');
   const isSubscription = location.pathname.includes('subscription');
   const [status, setStatus] = useState<VerificationStatus>('verifying');
@@ -44,6 +49,17 @@ export default function BillingSuccess() {
           setBundleType(typeof data?.type === 'string' ? data.type : null);
           const typeName = data?.type === 'auto_renew' ? 'Auto Renew' : data?.type === 'upgraded_pack' ? 'Upgraded Pack' : 'God Pack';
           setMessage(`Your ${typeName} subscription is now active!`);
+          clearPersistedSlotBlock();
+          void queryClient.invalidateQueries({ queryKey: queryKeys.economy.bundles });
+          void queryClient.invalidateQueries({ queryKey: ['ads', 'config'] });
+          void apiClient
+            .GET('/api/v5/state')
+            .then((stateRes) => {
+              if (!stateRes.response.ok) return;
+              const nextAdStatus = parseSessionAdStatus(stateRes.data);
+              if (nextAdStatus) setSessionAdStatus(nextAdStatus);
+            })
+            .catch(() => {});
         } else {
           const data = unwrapApiResponse(await apiClient.GET('/api/v5/billing/verify-checkout', {
             params: { query: { session_id: sessionId } },
@@ -69,7 +85,7 @@ export default function BillingSuccess() {
 
     const timeout = setTimeout(verifyPayment, 1000);
     return () => clearTimeout(timeout);
-  }, [sessionId, isSubscription]);
+  }, [sessionId, isSubscription, queryClient]);
 
   useEffect(() => {
     if (status === 'success') {

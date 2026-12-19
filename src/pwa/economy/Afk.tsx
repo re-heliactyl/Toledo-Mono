@@ -88,6 +88,8 @@ export function AfkScreen() {
     isError: adsConfigError,
     isNetworkError: adsConfigNetworkError,
     refetchAdsConfig,
+    isKnownAdFree,
+    effectiveAdFreeReason,
   } = useAds();
   const {
     adBlockDetected,
@@ -99,27 +101,30 @@ export function AfkScreen() {
   const adsOnPwaHint = settings
     ? Boolean(settings.features?.adsEnabled && settings.features?.adsOnPwa)
     : undefined;
-  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, Boolean(config.data), {
-    isNetworkError: adsConfigNetworkError,
-    adsEnabledHint: adsOnPwaHint,
-  });
-  const effectiveAdBlockDetected = adBlockDetected || isAdsConfigBlocked;
+  const isAdsConfigBlocked =
+    !isKnownAdFree &&
+    checkAdsConfigBlocked(adsConfigError, Boolean(config.data), {
+      isNetworkError: adsConfigNetworkError,
+      adsEnabledHint: adsOnPwaHint,
+    });
+  const effectiveAdBlockDetected = isKnownAdFree ? false : adBlockDetected || isAdsConfigBlocked;
   const effectiveAdBlockChecked =
     adBlockChecked ||
+    isKnownAdFree ||
     isAdsConfigBlocked ||
     Boolean(!adsConfig && adsConfigError && settings && adsOnPwaHint === false);
   const pwaAdsEnabled = Boolean(
-    (adsConfig?.enabled && adsConfig.enabledOnPwa) || isAdsConfigBlocked,
+    (adsConfig?.enabled && adsConfig.enabledOnPwa) || (!isKnownAdFree && isAdsConfigBlocked),
   );
   const [serverPauseReason, setServerPauseReason] = useState<string | null>(null);
   const showAdBlockNotice = Boolean(
-    (pwaAdsEnabled &&
-      !adsConfig?.adFree &&
-      adsConfig?.antiAdblock?.enabled &&
-      adsConfig.antiAdblock?.pauseAfkEarning &&
-      adBlockDetected) ||
-      isAdsConfigBlocked ||
-      (pwaAdsEnabled && serverPauseReason === 'adblock'),
+    !isKnownAdFree &&
+      ((pwaAdsEnabled &&
+        adsConfig?.antiAdblock?.enabled &&
+        adsConfig.antiAdblock?.pauseAfkEarning &&
+        adBlockDetected) ||
+        isAdsConfigBlocked ||
+        (pwaAdsEnabled && serverPauseReason === 'adblock')),
   );
   const [state, setState] = useState<AfkState>({ kind: 'connecting' });
   const [attempt, setAttempt] = useState(0);
@@ -295,7 +300,10 @@ export function AfkScreen() {
               {state.kind === 'stopped'
                 ? state.reason
                 : state.kind === 'paused'
-                  ? serverPauseReason === 'adblock' || serverPauseReason === 'adblock_unverified' || isAdsConfigBlocked
+                  ? !isKnownAdFree &&
+                    (serverPauseReason === 'adblock' ||
+                      serverPauseReason === 'adblock_unverified' ||
+                      isAdsConfigBlocked)
                     ? 'Paused. Disable your ad blocker to keep earning coins.'
                     : 'Paused. AFK only counts while this screen is open.'
                 : state.kind === 'connecting'
@@ -309,9 +317,9 @@ export function AfkScreen() {
                 Try again
               </button>
             )}
-            {pwaAdsEnabled && adsConfig?.adFree && (
+            {isKnownAdFree && (adsConfig?.enabledOnPwa || adsOnPwaHint === true) && (
               <div style={{ display: 'flex', justifyContent: 'center', marginTop: 10 }}>
-                <PwaAdFreeBadge reason={adsConfig.adFreeReason} />
+                <PwaAdFreeBadge reason={effectiveAdFreeReason} />
               </div>
             )}
           </Section>
@@ -346,8 +354,8 @@ export function AfkScreen() {
           {showAdBlockNotice && (
             <Section delayed>
               <PwaAdBlockNotice
+                context="afk"
                 title="AFK coin earning paused"
-                description="An ad blocker was detected on this page. Disable your ad blocker here to resume earning coins."
                 showUpgradeCta={adsConfig?.antiAdblock?.showUpgradeCta !== false}
                 exemptions={adsConfig?.exemptions}
                 isChecking={isCheckingAdBlock}

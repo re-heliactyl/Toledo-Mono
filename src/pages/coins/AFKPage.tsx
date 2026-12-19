@@ -20,7 +20,14 @@ interface AfkWsMessage {
 
 export default function AFKPage() {
   const { settings } = useSettings();
-  const { adsConfig, isError: adsConfigError, isNetworkError: adsConfigNetworkError, refetchAdsConfig } = useAds();
+  const {
+    adsConfig,
+    isError: adsConfigError,
+    isNetworkError: adsConfigNetworkError,
+    refetchAdsConfig,
+    isKnownAdFree,
+    effectiveAdFreeReason,
+  } = useAds();
   const {
     adBlockDetected,
     checked: adBlockChecked,
@@ -45,13 +52,16 @@ export default function AFKPage() {
 
   // If /api/afk/config loaded while /api/ads/config failed online, a content
   // blocker likely blocked the `/api/ads/config` endpoint itself.
-  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, Boolean(afkConfig), {
-    isNetworkError: adsConfigNetworkError,
-    adsEnabledHint: settings ? Boolean(settings.features?.adsEnabled) : undefined,
-  });
-  const effectiveAdBlockDetected = adBlockDetected || isAdsConfigBlocked;
+  const isAdsConfigBlocked =
+    !isKnownAdFree &&
+    checkAdsConfigBlocked(adsConfigError, Boolean(afkConfig), {
+      isNetworkError: adsConfigNetworkError,
+      adsEnabledHint: settings ? Boolean(settings.features?.adsEnabled) : undefined,
+    });
+  const effectiveAdBlockDetected = isKnownAdFree ? false : adBlockDetected || isAdsConfigBlocked;
   const effectiveAdBlockChecked =
     adBlockChecked ||
+    isKnownAdFree ||
     isAdsConfigBlocked ||
     Boolean(!adsConfig && adsConfigError && settings && !settings.features?.adsEnabled);
 
@@ -66,13 +76,13 @@ export default function AFKPage() {
   };
 
   const shouldPauseOnAdBlock = Boolean(
-    adsConfig?.enabled &&
-      !adsConfig.adFree &&
+    !isKnownAdFree &&
+      adsConfig?.enabled &&
       adsConfig.antiAdblock?.enabled &&
       adsConfig.antiAdblock?.pauseAfkEarning,
   );
   const isAfkPaused = Boolean(
-    serverPaused || (shouldPauseOnAdBlock && adBlockDetected) || isAdsConfigBlocked,
+    !isKnownAdFree && (serverPaused || (shouldPauseOnAdBlock && adBlockDetected) || isAdsConfigBlocked),
   );
   const isAfkPausedRef = useRef(isAfkPaused);
   isAfkPausedRef.current = isAfkPaused;
@@ -219,8 +229,8 @@ export default function AFKPage() {
           <p className="text-th-muted">Earn coins passively by keeping this page open, up to the daily cap</p>
         </div>
         <div className="flex items-center gap-2">
-          {adsConfig?.enabled && adsConfig.adFree && (
-            <AdFreeBadge reason={adsConfig.adFreeReason} />
+          {isKnownAdFree && (adsConfig?.enabled || settings?.features?.adsEnabled) && (
+            <AdFreeBadge reason={effectiveAdFreeReason} />
           )}
           <div
             className={`py-1 px-4 text-xs rounded-md ${
@@ -307,6 +317,7 @@ export default function AFKPage() {
 
       {isAfkPaused ? (
         <AdBlockNotice
+          context="afk"
           showUpgradeCta={adsConfig?.antiAdblock?.showUpgradeCta !== false}
           exemptions={adsConfig?.exemptions}
           isChecking={isCheckingAdBlock}

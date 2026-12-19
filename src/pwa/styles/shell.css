@@ -409,10 +409,11 @@
 }
 
 .app-brand img {
-  width: 36px;
+  width: auto;
+  max-width: 140px;
   height: 36px;
   border-radius: var(--app-radius-button);
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .app-brand span {

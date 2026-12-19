@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ApiClientError, apiClient, unwrapApiResponse } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { queryKeys } from '@/lib/queryKeys';
-import { useSessionUserId } from '@/lib/sessionCache';
+import { useSessionAdStatus, useSessionUserId } from '@/lib/sessionCache';
 
 export type AdSlotConfig = components['schemas']['adsSlotConfigResponse'];
 export type AdsConfig = components['schemas']['adsConfigResponse'];
@@ -23,6 +23,9 @@ export interface AdsContextValue {
   isNetworkError: boolean;
   refetchAdsConfig: () => Promise<unknown>;
   isTabHidden: boolean;
+  /** True when live `/api/ads/config` or block-resistant `/api/v5/state` confirms the user is ad-free. */
+  isKnownAdFree: boolean;
+  effectiveAdFreeReason: AdFreeReason;
 }
 
 const AdsContext = createContext<AdsContextValue | null>(null);
@@ -64,6 +67,7 @@ export function isAdsConfigBlocked(
 
 export function AdsProvider({ children }: { children: ReactNode }) {
   const sessionUserId = useSessionUserId();
+  const sessionAdStatus = useSessionAdStatus();
   const [isTabHidden, setIsTabHidden] = useState<boolean>(() =>
     typeof document !== 'undefined' ? document.hidden : false,
   );
@@ -99,6 +103,18 @@ export function AdsProvider({ children }: { children: ReactNode }) {
 
   // HTTP errors (4xx/5xx) came from the server itself, not from an ad blocker.
   const isNetworkError = Boolean(isError && error !== null && !(error instanceof ApiClientError));
+  // Live `/api/ads/config` is authoritative when loaded; fall back to `/api/v5/state`
+  // when `/api/ads/config` is pending or blocked by an ad blocker.
+  const isKnownAdFree = adsConfig
+    ? adsConfig.adFree === true
+    : sessionAdStatus?.adFree === true;
+  const effectiveAdFreeReason: AdFreeReason = adsConfig
+    ? adsConfig.adFree
+      ? adsConfig.adFreeReason
+      : null
+    : sessionAdStatus?.adFree
+      ? sessionAdStatus.adFreeReason
+      : null;
 
   return (
     <AdsContext.Provider
@@ -109,6 +125,8 @@ export function AdsProvider({ children }: { children: ReactNode }) {
         isNetworkError,
         refetchAdsConfig: refetch,
         isTabHidden,
+        isKnownAdFree,
+        effectiveAdFreeReason,
       }}
     >
       {children}

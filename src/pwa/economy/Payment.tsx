@@ -3,6 +3,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
 import { resolveErrorDetails } from '@/lib/errorCatalog';
+import { apiClient } from '@/lib/api';
+import { clearPersistedSlotBlock } from '@/components/ads/adSlotShared';
+import { parseSessionAdStatus, setSessionAdStatus } from '@/lib/sessionCache';
 import { haptic } from '../haptics';
 import { Screen } from '../nav/Screen';
 import { Section } from '../ui';
@@ -31,10 +34,22 @@ export function PaymentResult() {
       haptic('success');
       void queryClient.invalidateQueries({ queryKey: ['pwa', 'economy'] });
       void queryClient.invalidateQueries({ queryKey: ['pwa', 'dashboard'] });
+      if (subscription) {
+        clearPersistedSlotBlock();
+        void queryClient.invalidateQueries({ queryKey: ['ads', 'config'] });
+        void apiClient
+          .GET('/api/v5/state')
+          .then((stateRes) => {
+            if (!stateRes.response.ok) return;
+            const nextAdStatus = parseSessionAdStatus(stateRes.data);
+            if (nextAdStatus) setSessionAdStatus(nextAdStatus);
+          })
+          .catch(() => {});
+      }
     } else if (result.isError) {
       haptic('warning');
     }
-  }, [result.isSuccess, result.isError, queryClient]);
+  }, [result.isSuccess, result.isError, subscription, queryClient]);
 
   const failed = !sessionId || result.isError;
 

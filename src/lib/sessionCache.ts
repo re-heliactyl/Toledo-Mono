@@ -2,12 +2,44 @@ import { useSyncExternalStore } from 'react';
 import axios, { type AxiosInstance } from 'axios';
 import type { Query, QueryClient } from '@tanstack/react-query';
 import { DEFAULT_THEME_ID, THEME_STORAGE_KEY } from './themes';
+import type { components } from '@/lib/api/schema';
+
+export type SessionAdFreeReason = components['schemas']['apiV5StateResponse']['adFreeReason'];
+
+export interface SessionAdStatus {
+  adFree: boolean;
+  adFreeReason: SessionAdFreeReason;
+}
+
+const VALID_AD_FREE_REASONS = new Set<Exclude<SessionAdFreeReason, null>>([
+  'god_pack',
+  'upgraded_pack',
+  'auto_renew',
+  'role',
+  'manual',
+]);
+
+export function parseSessionAdStatus(value: unknown): SessionAdStatus | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const record = value as { adFree?: unknown; adFreeReason?: unknown };
+  if (typeof record.adFree !== 'boolean') return null;
+  const rawReason = record.adFreeReason;
+  const adFreeReason: SessionAdFreeReason =
+    typeof rawReason === 'string' && VALID_AD_FREE_REASONS.has(rawReason as Exclude<SessionAdFreeReason, null>)
+      ? (rawReason as SessionAdFreeReason)
+      : null;
+  return {
+    adFree: record.adFree,
+    adFreeReason: record.adFree ? adFreeReason : null,
+  };
+}
 
 export const dashboardCacheKey = 'pwa_dashboard_cache';
 export const sessionQueryKey = ['pwa', 'session'] as const;
 const boundaryKey = 'toledo_session_boundary';
 let client: QueryClient | undefined;
 let userId: string | null = null;
+let adStatus: SessionAdStatus | null = null;
 let controller = new AbortController();
 let logoutPromise: Promise<void> | null = null;
 const listeners = new Set<() => void>();
@@ -23,6 +55,26 @@ export function getSessionUserId(): string | null {
 
 export function useSessionUserId(): string | null {
   return useSyncExternalStore(subscribe, getSessionUserId);
+}
+
+export function getSessionAdStatus(): SessionAdStatus | null {
+  return adStatus;
+}
+
+export function useSessionAdStatus(): SessionAdStatus | null {
+  return useSyncExternalStore(subscribe, getSessionAdStatus);
+}
+
+export function setSessionAdStatus(next: SessionAdStatus | null): void {
+  const same =
+    adStatus === next ||
+    (adStatus !== null &&
+      next !== null &&
+      adStatus.adFree === next.adFree &&
+      adStatus.adFreeReason === next.adFreeReason);
+  if (same) return;
+  adStatus = next;
+  listeners.forEach((listener) => listener());
 }
 
 export function useIsSigningOut(): boolean {
@@ -88,6 +140,7 @@ function publishBoundary(): void {
 
 export function clearPrivateSession(status = 'signed_out', broadcast = true): void {
   userId = null;
+  adStatus = null;
   purgePrivateQueries();
   clearDashboardCache();
   clearSessionPreferences();
@@ -110,6 +163,7 @@ export function bindSessionUser(value: unknown): boolean {
   const changedAccount = userId !== null;
   purgePrivateQueries();
   if (changedAccount) {
+    adStatus = null;
     clearDashboardCache();
     clearSessionPreferences();
   }

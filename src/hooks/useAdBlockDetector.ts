@@ -412,6 +412,9 @@ export function useAdBlockDetector(
 
   useEffect(() => {
     if (shortCircuit) {
+      if (adsConfig?.adFree === true) {
+        clearPersistedSlotBlock();
+      }
       setAdBlockDetected(false);
       setChecked(true);
       setIsChecking(false);

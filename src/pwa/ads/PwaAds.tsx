@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { ArrowRight, Clock, Coins, RefreshCw, RotateCw, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Clock, Coins, RefreshCw, RotateCw, ShieldAlert, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import { useSettings } from '@/hooks/useSettings';
 import {
   isAdsConfigBlocked as checkAdsConfigBlocked,
@@ -14,11 +14,15 @@ import { useServerAdBlockGate } from '@/hooks/useServerAdBlockGate';
 import {
   AD_FREE_REASON_LABELS,
   computeAdSlotView,
-  formatExemptionUpgradeCta,
   mountAdSlotIframe,
   useAdSlotRemountVersion,
   useMediaMatches,
 } from '@/components/ads/adSlotShared';
+import {
+  formatAdBlockDescription,
+  getAdBlockPromoInfo,
+  type AdBlockNoticeContext,
+} from '@/components/ads/adBlockPromo';
 import { formatRemainingTime, useLootLabsEarn } from '@/components/ads/lootLabsShared';
 import { Screen } from '../nav/Screen';
 import { Section, SkeletonPanel } from '../ui';
@@ -32,7 +36,7 @@ export function PwaServerAccessGate() {
         <Section>
           <PwaAdBlockNotice
             title="Server management blocked"
-            description="An ad blocker was detected on this device. Non-intrusive ads help keep free servers online — disable your ad blocker and return to Home or Servers to verify and access your servers."
+            context="servers_gate"
             showUpgradeCta={gate.adsConfig?.antiAdblock?.showUpgradeCta !== false}
             exemptions={gate.adsConfig?.exemptions}
             isChecking={gate.isChecking}
@@ -129,20 +133,24 @@ export function PwaAdFreeBadge({ reason }: { reason?: AdFreeReason }) {
 export function PwaAdBlockNotice({
   title,
   description,
+  context = 'afk',
   showUpgradeCta = true,
   exemptions,
   isChecking = false,
   onRecheck,
 }: {
   title: string;
-  description: string;
+  description?: string;
+  context?: AdBlockNoticeContext;
   showUpgradeCta?: boolean;
   exemptions?: AdsConfig['exemptions'];
   isChecking?: boolean;
   onRecheck: () => void;
 }) {
   const [recheckAttempted, setRecheckAttempted] = useState(false);
-  const upgradeCtaLabel = showUpgradeCta ? formatExemptionUpgradeCta(exemptions) : null;
+  const promo = showUpgradeCta ? getAdBlockPromoInfo(exemptions) : null;
+  const resolvedDescription =
+    description ?? formatAdBlockDescription(context, exemptions, showUpgradeCta);
 
   const handleRecheck = () => {
     setRecheckAttempted(true);
@@ -155,7 +163,31 @@ export function PwaAdBlockNotice({
         <ShieldAlert size={22} />
       </div>
       <h3>{title}</h3>
-      <p>{description}</p>
+      <p>{resolvedDescription}</p>
+      {promo && promo.packs.length > 0 && (
+        <div className="app-ad-promos">
+          {promo.packs.map((pack) => {
+            const isGod = pack.type === 'god_pack';
+            const Icon = isGod ? Sparkles : Zap;
+            return (
+              <Link
+                key={pack.type}
+                to={pack.pwaTo}
+                className={`app-ad-promo ${isGod ? 'app-ad-promo--god' : 'app-ad-promo--upgraded'}`}
+              >
+                <span className="app-ad-promo-icon">
+                  <Icon size={15} />
+                </span>
+                <span className="app-ad-promo-copy">
+                  <strong>{pack.title}</strong>
+                  <span>{pack.subtitle}</span>
+                </span>
+                <ArrowRight size={14} className="app-ad-promo-arrow" />
+              </Link>
+            );
+          })}
+        </div>
+      )}
       <div className="app-ad-notice-actions">
         <button
           type="button"
@@ -166,13 +198,18 @@ export function PwaAdBlockNotice({
           <RefreshCw size={15} className={isChecking ? 'app-spin' : undefined} />
           <span>{isChecking ? 'Checking...' : 'I disabled my ad blocker'}</span>
         </button>
-        {upgradeCtaLabel && (
+        {promo && promo.packs.length === 0 && promo.autoRenewExempt && (
           <Link to="/store?tab=packs" className="app-button app-button--outline app-button--block">
-            <span>{upgradeCtaLabel}</span>
+            <span>Enable Auto Renew to go ad-free</span>
             <ArrowRight size={14} />
           </Link>
         )}
       </div>
+      {promo && promo.packs.length > 0 && promo.autoRenewExempt && (
+        <p className="app-ad-promo-note">
+          <Link to="/store?tab=packs">Auto Renew</Link> also removes all ads.
+        </p>
+      )}
       {recheckAttempted && !isChecking && (
         <div className="app-ad-notice-reload">
           <p>Already turned it off? On iOS, reload the app so the blocker rules clear.</p>
@@ -197,6 +234,7 @@ export function PwaLootLabsEarnCard({ section = false }: { section?: boolean } =
     isError: adsConfigError,
     isNetworkError: adsConfigNetworkError,
     refetchAdsConfig,
+    isKnownAdFree,
   } = useAds();
   const {
     adBlockDetected,
@@ -208,10 +246,12 @@ export function PwaLootLabsEarnCard({ section = false }: { section?: boolean } =
   const adsOnPwaHint = settings
     ? Boolean(settings.features?.adsEnabled && settings.features?.adsOnPwa)
     : undefined;
-  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, !adsConfig, {
-    isNetworkError: adsConfigNetworkError,
-    adsEnabledHint: adsOnPwaHint,
-  });
+  const isAdsConfigBlocked =
+    !isKnownAdFree &&
+    checkAdsConfigBlocked(adsConfigError, !adsConfig, {
+      isNetworkError: adsConfigNetworkError,
+      adsEnabledHint: adsOnPwaHint,
+    });
 
   const {
     lootlabsEnabled,

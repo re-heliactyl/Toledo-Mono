@@ -57,8 +57,8 @@ export function Home() {
           <Section title="Servers" delayed>
             {gate.isBlocked ? (
               <PwaAdBlockNotice
+                context="servers"
                 title="Server management blocked"
-                description="An ad blocker was detected on this page. Non-intrusive ads help keep free servers online — disable your ad blocker here to view and manage your servers."
                 showUpgradeCta={gate.adsConfig?.antiAdblock?.showUpgradeCta !== false}
                 exemptions={gate.adsConfig?.exemptions}
                 isChecking={gate.isChecking}

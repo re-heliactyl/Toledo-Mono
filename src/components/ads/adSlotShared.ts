@@ -146,48 +146,6 @@ export const AD_FREE_REASON_LABELS: Record<Exclude<AdFreeReason, null>, string> 
   manual: 'VIP Exemption',
 };
 
-export function formatExemptionUpgradeCta(exemptions?: AdsConfig['exemptions']): string | null {
-  if (!exemptions) {
-    return null;
-  }
-
-  const normalizedPacks = new Set(
-    (exemptions.exemptPacks ?? []).map((pack) => pack.trim().toLowerCase()),
-  );
-  const packLabels: string[] = [];
-  if (normalizedPacks.has('god_pack')) {
-    packLabels.push('God Pack');
-  }
-  if (normalizedPacks.has('upgraded_pack')) {
-    packLabels.push('Upgraded Pack');
-  }
-  const autoRenewEnabled = Boolean(
-    exemptions.exemptAutoRenew || normalizedPacks.has('auto_renew'),
-  );
-
-  if (packLabels.length === 0 && !autoRenewEnabled) {
-    return null;
-  }
-
-  if (packLabels.length === 0) {
-    return 'Enable Auto Renew to go ad-free';
-  }
-
-  if (packLabels.length === 1 && !autoRenewEnabled) {
-    return `Upgrade to ${packLabels[0]} to go ad-free`;
-  }
-
-  if (packLabels.length === 1 && autoRenewEnabled) {
-    return `${packLabels[0]} or Auto Renew — go ad-free`;
-  }
-
-  const joinedPacks = packLabels.join(', ');
-  if (autoRenewEnabled) {
-    return `Go ad-free: ${joinedPacks}, or Auto Renew`;
-  }
-  return `Go ad-free: ${packLabels[0]} or ${packLabels[1]}`;
-}
-
 export function isForbiddenAdPath(pathname: string): boolean {
   return FORBIDDEN_ROUTE_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(prefix),

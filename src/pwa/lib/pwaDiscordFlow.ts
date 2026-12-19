@@ -3,7 +3,8 @@ import { resolveAuthError } from '@/lib/authErrors';
 
 const PWA_DISCORD_FLOW_KEY = 'pwa_discord_auth';
 export const PWA_FLOW_TTL_MS = 10 * 60 * 1000;
-export const PWA_POLL_INTERVAL_MS = 3000;
+// 5s polling stays within the backend 120 req / 15 min exchange limit over the 10-minute flow TTL.
+export const PWA_POLL_INTERVAL_MS = 5000;
 
 export interface PendingPwaDiscordFlow {
   codeVerifier: string;
@@ -20,6 +21,35 @@ export function isIosDevice(): boolean {
     /iPad|iPhone|iPod/.test(ua) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   );
+}
+
+export function isBackForwardNavigation(): boolean {
+  if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') {
+    return false;
+  }
+  const entries = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  return entries[0]?.type === 'back_forward';
+}
+
+export function shouldRestorePendingPwaFlow(
+  flow: PendingPwaDiscordFlow | null,
+  options: { ios: boolean; isBackForward: boolean; hasInitialError: boolean },
+): boolean {
+  if (!flow || !flow.active || options.hasInitialError) {
+    return false;
+  }
+  // On Android / non-iOS browsers, pressing Back from same-tab Discord OAuth reloads
+  // or restores the sign-in screen without an external handoff window open.
+  if (!options.ios && options.isBackForward) {
+    return false;
+  }
+  return true;
+}
+
+export function getHandoffSubtitle(ios: boolean): string {
+  return ios
+    ? 'Approve the Discord sign-in in the browser window, then tap Done to return here.'
+    : 'Finish approving the Discord sign-in in your browser, then return here.';
 }
 
 export function formatPairingCode(code: string): string {
@@ -117,6 +147,7 @@ export function consumeInitialPwaAuthError(godPackVpnAccess?: boolean): string |
   const error = params.get('error');
   if (!error) return null;
 
+  clearPendingPwaDiscordFlow();
   params.delete('error');
   const nextQuery = params.toString();
   const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash}`;
