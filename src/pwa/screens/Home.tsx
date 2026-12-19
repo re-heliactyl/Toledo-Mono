@@ -5,6 +5,7 @@ import { useDashboard, useNotifications } from '../queries';
 import { Screen } from '../nav/Screen';
 import { BarButton, EmptyPanel, QuotaCell, Section, SkeletonPanel } from '../ui';
 import { ServerRow } from './ServerRow';
+import { PwaAdSlot } from '../ads/PwaAds';
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -78,6 +79,7 @@ export function Home() {
               </div>
             )}
           </Section>
+          <PwaAdSlot slot="dashboard_store_bottom" section />
         </>
       )}
     </Screen>

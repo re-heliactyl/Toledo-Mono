@@ -31,6 +31,7 @@ import {
 } from './api';
 import { economyKey, formatCoins, formatCountdown, formatDay, formatEur, useTermsGate } from './shared';
 import { packsKey, transactionsKey, walletKey } from './keys';
+import { PwaAdSlot } from '../ads/PwaAds';
 
 type Tab = 'packs' | 'resources' | 'boosts';
 
@@ -61,6 +62,7 @@ export function Store() {
       {tab === 'resources' && <Resources withTosGate={withTosGate} />}
       {tab === 'boosts' && <Boosts withTosGate={withTosGate} balance={store.data?.balance ?? 0} />}
       {tab === 'packs' && <Packs withTosGate={withTosGate} />}
+      <PwaAdSlot slot="dashboard_store_bottom" section />
       {sheet}
     </Screen>
   );

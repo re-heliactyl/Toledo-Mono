@@ -3,20 +3,37 @@ import { queryKeys } from '@/lib/queryKeys';
 import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import { AlertCircle, Clock, Coins, Zap } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useSettings } from '@/hooks/useSettings';
+import { isAdsConfigBlocked as checkAdsConfigBlocked, useAds } from '@/hooks/useAds';
+import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
+import { AdBlockNotice, AdFreeBadge } from '@/components/ads/AdBlockNotice';
+import { AdSlot } from '@/components/ads/AdSlot';
 
 interface AfkWsMessage {
   type?: string;
   nextRewardIn?: number;
   coinsPerMinute?: number;
   dailyCap?: number;
+  paused?: boolean;
+  reason?: string;
 }
 
 export default function AFKPage() {
+  const { settings } = useSettings();
+  const { adsConfig, isError: adsConfigError, isNetworkError: adsConfigNetworkError, refetchAdsConfig } = useAds();
+  const {
+    adBlockDetected,
+    checked: adBlockChecked,
+    isChecking: isCheckingAdBlock,
+    recheck: recheckAdBlock,
+  } = useAdBlockDetector(adsConfig);
+
   const [connected, setConnected] = useState(false);
   const [nextReward, setNextReward] = useState(60000);
   const [coinsPerMinute, setCoinsPerMinute] = useState(1);
   const [, setTotalEarned] = useState(0);
   const [sessionTime, setSessionTime] = useState(0);
+  const [serverPaused, setServerPaused] = useState(false);
   const [error, setError] = useState('');
 
   const { data: afkConfig, isLoading: loadingConfig } = useQuery({
@@ -26,15 +43,60 @@ export default function AFKPage() {
     }
   });
 
+  // If /api/afk/config loaded while /api/ads/config failed online, a content
+  // blocker likely blocked the `/api/ads/config` endpoint itself.
+  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, Boolean(afkConfig), {
+    isNetworkError: adsConfigNetworkError,
+    adsEnabledHint: settings ? Boolean(settings.features?.adsEnabled) : undefined,
+  });
+  const effectiveAdBlockDetected = adBlockDetected || isAdsConfigBlocked;
+  const effectiveAdBlockChecked =
+    adBlockChecked ||
+    isAdsConfigBlocked ||
+    Boolean(!adsConfig && adsConfigError && settings && !settings.features?.adsEnabled);
+
+  const wsRef = useRef<WebSocket | null>(null);
+  const adBlockStateRef = useRef({
+    detected: effectiveAdBlockDetected,
+    checked: effectiveAdBlockChecked,
+  });
+  adBlockStateRef.current = {
+    detected: effectiveAdBlockDetected,
+    checked: effectiveAdBlockChecked,
+  };
+
+  const shouldPauseOnAdBlock = Boolean(
+    adsConfig?.enabled &&
+      !adsConfig.adFree &&
+      adsConfig.antiAdblock?.enabled &&
+      adsConfig.antiAdblock?.pauseAfkEarning,
+  );
+  const isAfkPaused = Boolean(
+    serverPaused || (shouldPauseOnAdBlock && adBlockDetected) || isAdsConfigBlocked,
+  );
+  const isAfkPausedRef = useRef(isAfkPaused);
+  isAfkPausedRef.current = isAfkPaused;
+
   const afkConfigRef = useRef(afkConfig);
   useEffect(() => { afkConfigRef.current = afkConfig; }, [afkConfig]);
 
   useEffect(() => {
     const ws = new WebSocket('/ws');
+    wsRef.current = ws;
 
     ws.onopen = () => {
       setConnected(true);
       setError('');
+      if (adBlockStateRef.current.checked) {
+        try {
+          ws.send(
+            JSON.stringify({
+              type: 'ad_status',
+              adBlockDetected: adBlockStateRef.current.detected,
+            }),
+          );
+        } catch {}
+      }
     };
 
     ws.onmessage = (event: MessageEvent<string>) => {
@@ -49,7 +111,14 @@ export default function AFKPage() {
         const perMin = data.coinsPerMinute ?? 0;
         setNextReward(rewardIn);
         setCoinsPerMinute(perMin);
-        setTotalEarned(prev => prev + (rewardIn === 0 ? perMin : 0));
+        setServerPaused(Boolean(data.paused));
+        if (!data.paused) {
+          setTotalEarned(prev => prev + (rewardIn === 0 ? perMin : 0));
+        }
+      } else if (data.type === 'afk_paused') {
+        setServerPaused(true);
+      } else if (data.type === 'afk_resumed') {
+        setServerPaused(false);
       } else if (data.type === 'daily_cap_reached') {
         setConnected(false);
         setError(`Daily cap of ${data.dailyCap ?? 0} coins reached. Come back tomorrow!`);
@@ -59,6 +128,9 @@ export default function AFKPage() {
 
     ws.onclose = (event: CloseEvent) => {
       setConnected(false);
+      if (wsRef.current === ws) {
+        wsRef.current = null;
+      }
       if (event.code === 4001) {
         setError('You must be logged in to earn AFK rewards');
       } else if (event.code === 4002) {
@@ -72,16 +144,44 @@ export default function AFKPage() {
       }
     };
 
-    // Track session time
+    // Track session time only while actively earning
     const interval = setInterval(() => {
-      setSessionTime(prev => prev + 1);
+      if (!isAfkPausedRef.current) {
+        setSessionTime(prev => prev + 1);
+      }
     }, 1000);
 
     return () => {
       ws.close();
+      if (wsRef.current === ws) {
+        wsRef.current = null;
+      }
       clearInterval(interval);
     };
   }, []);
+
+  // Synchronize Anti-AdBlock status with the backend AFK WebSocket so pausing cannot be bypassed via CSS/DOM hiding.
+  useEffect(() => {
+    if (!connected || !effectiveAdBlockChecked) return;
+    const sendStatus = () => {
+      const ws = wsRef.current;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        try {
+          ws.send(JSON.stringify({ type: 'ad_status', adBlockDetected: effectiveAdBlockDetected }));
+        } catch {}
+      }
+    };
+
+    sendStatus();
+    const intervalMs = Math.max(5000, adsConfig?.antiAdblock?.checkIntervalMs ?? 15000);
+    const heartbeat = window.setInterval(sendStatus, intervalMs);
+    return () => window.clearInterval(heartbeat);
+  }, [
+    connected,
+    effectiveAdBlockChecked,
+    effectiveAdBlockDetected,
+    adsConfig?.antiAdblock?.checkIntervalMs,
+  ]);
 
   const formatTime = (seconds: number) => {
     const hrs = Math.floor(seconds / 3600);
@@ -113,13 +213,26 @@ export default function AFKPage() {
 
   return (
     <div className="space-y-6 p-6 max-w-screen-2xl mx-auto">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Earn coins (AFK page)</h1>
           <p className="text-th-muted">Earn coins passively by keeping this page open, up to the daily cap</p>
         </div>
-        <div className={`py-1 px-4 text-xs rounded-md ${connected ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 'bg-red-500/10 text-red-500 border border-red-500/20'}`}>
-          {connected ? 'Connected' : 'Connection failure'}
+        <div className="flex items-center gap-2">
+          {adsConfig?.enabled && adsConfig.adFree && (
+            <AdFreeBadge reason={adsConfig.adFreeReason} />
+          )}
+          <div
+            className={`py-1 px-4 text-xs rounded-md ${
+              !connected
+                ? 'bg-red-500/10 text-red-500 border border-red-500/20'
+                : isAfkPaused
+                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                  : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+            }`}
+          >
+            {!connected ? 'Connection failure' : isAfkPaused ? 'Paused' : 'Connected'}
+          </div>
         </div>
       </div>
 
@@ -192,24 +305,38 @@ export default function AFKPage() {
         </div>
       )}
 
-      <div className="border border-th-line rounded-lg bg-transparent">
-        <div className="p-4 pb-3 border-b border-th-line">
-          <h3 className="font-normal text-sm">Next Reward</h3>
-        </div>
-        <div className="px-4 py-3">
-          <div className="h-2 bg-th-raised rounded-full overflow-hidden">
-            <div
-              className="h-full bg-neutral-300 rounded-full"
-              style={{ width: `${((60000 - nextReward) / 60000) * 100}%` }}
-            ></div>
+      {isAfkPaused ? (
+        <AdBlockNotice
+          showUpgradeCta={adsConfig?.antiAdblock?.showUpgradeCta !== false}
+          exemptions={adsConfig?.exemptions}
+          isChecking={isCheckingAdBlock}
+          onRecheck={() => {
+            if (adsConfigError) {
+              void refetchAdsConfig();
+            }
+            void recheckAdBlock({ manual: true });
+          }}
+        />
+      ) : (
+        <div className="border border-th-line rounded-lg bg-transparent">
+          <div className="p-4 pb-3 border-b border-th-line">
+            <h3 className="font-normal text-sm">Next Reward</h3>
+          </div>
+          <div className="px-4 py-3">
+            <div className="h-2 bg-th-raised rounded-full overflow-hidden">
+              <div
+                className="h-full bg-neutral-300 rounded-full"
+                style={{ width: `${((60000 - nextReward) / 60000) * 100}%` }}
+              ></div>
+            </div>
+          </div>
+          <div className="px-4 pb-4">
+            <p className="text-xs text-th-muted">
+              Next reward in {Math.ceil(nextReward / 1000)} seconds
+            </p>
           </div>
         </div>
-        <div className="px-4 pb-4">
-          <p className="text-xs text-th-muted">
-            Next reward in {Math.ceil(nextReward / 1000)} seconds
-          </p>
-        </div>
-      </div>
+      )}
 
       <div className="border border-th-line rounded-lg bg-transparent">
         <div className="p-4 pb-3 border-b border-th-line">
@@ -224,6 +351,13 @@ export default function AFKPage() {
           </p>
         </div>
       </div>
+
+      {/* Non-intrusive banner & native ads placed below primary content to prevent CLS */}
+      <div className="flex justify-center">
+        <AdSlot slot="afk_banner" className="w-full max-w-[760px]" />
+      </div>
+
+      <AdSlot slot="afk_native" className="w-full" />
     </div>
   );
 }

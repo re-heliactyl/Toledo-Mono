@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { SettingsProvider } from '@/hooks/useSettings';
+import { AdsProvider } from '@/hooks/useAds';
 import { PwaApp } from './PwaApp';
 import { initializeSessionCache } from '@/lib/sessionCache';
 import './pwa.css';
@@ -31,8 +32,10 @@ export function mountPwa(container: HTMLElement): void {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <SettingsProvider>
-            <PwaApp />
-            <Toaster theme="dark" position="top-center" />
+            <AdsProvider>
+              <PwaApp />
+              <Toaster theme="dark" position="top-center" />
+            </AdsProvider>
           </SettingsProvider>
         </BrowserRouter>
       </QueryClientProvider>

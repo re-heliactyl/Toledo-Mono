@@ -5,6 +5,7 @@ import { Archive, ChartPie, CircuitBoard, Cpu, MapPin, Server, Users, Zap, type 
 import { FAQSection } from '../components/FAQSection';
 import OvernodeAppCard from '../components/OvernodeAppCard';
 import { useSettings } from '@/hooks/useSettings';
+import { AdSlot } from '@/components/ads/AdSlot';
 
 interface ResourceCardProps {
   icon: LucideIcon;
@@ -359,6 +360,8 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      <AdSlot slot="dashboard_store_bottom" />
     </div>
   );
 }

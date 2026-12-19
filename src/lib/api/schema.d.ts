@@ -17743,6 +17743,8 @@ export interface paths {
                                 christmasEffects: boolean;
                                 adventCalendar: boolean;
                                 godPackVpnAccess: boolean;
+                                adsEnabled?: boolean;
+                                adsOnPwa?: boolean;
                             } & {
                                 [key: string]: boolean;
                             };
@@ -26104,6 +26106,633 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ads/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get public Adsterra, Anti-AdBlock, and LootLabs configuration along with dynamic user ad-free status */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful operation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            enabledOnPwa: boolean;
+                            respectDnt: boolean;
+                            dntActive: boolean;
+                            labelText: string;
+                            adFree: boolean;
+                            /** @enum {string|null} */
+                            adFreeReason: "god_pack" | "upgraded_pack" | "auto_renew" | "role" | "manual" | null;
+                            exemptions: {
+                                exemptPacks: string[];
+                                exemptAutoRenew: boolean;
+                            };
+                            antiAdblock: {
+                                enabled: boolean;
+                                pauseAfkEarning: boolean;
+                                blockServersIfAdblock: boolean;
+                                blockLootlabsIfAdblock: boolean;
+                                showUpgradeCta: boolean;
+                                checkIntervalMs: number;
+                            };
+                            adsterra: {
+                                enabled: boolean;
+                                pauseWhenTabHidden: boolean;
+                                frameUrl: string;
+                                slots: {
+                                    vitrine_footer: {
+                                        enabled: boolean;
+                                        /** @enum {string} */
+                                        type: "banner" | "native";
+                                        scriptUrl: string;
+                                        containerId: string;
+                                        atOptionsKey: string;
+                                        width: number;
+                                        height: number;
+                                        mobileWidth: number;
+                                        mobileHeight: number;
+                                        minHeightPx: number;
+                                        desktopOnly: boolean;
+                                    };
+                                    afk_banner: {
+                                        enabled: boolean;
+                                        /** @enum {string} */
+                                        type: "banner" | "native";
+                                        scriptUrl: string;
+                                        containerId: string;
+                                        atOptionsKey: string;
+                                        width: number;
+                                        height: number;
+                                        mobileWidth: number;
+                                        mobileHeight: number;
+                                        minHeightPx: number;
+                                        desktopOnly: boolean;
+                                    };
+                                    afk_native: {
+                                        enabled: boolean;
+                                        /** @enum {string} */
+                                        type: "banner" | "native";
+                                        scriptUrl: string;
+                                        containerId: string;
+                                        atOptionsKey: string;
+                                        width: number;
+                                        height: number;
+                                        mobileWidth: number;
+                                        mobileHeight: number;
+                                        minHeightPx: number;
+                                        desktopOnly: boolean;
+                                    };
+                                    dashboard_store_bottom: {
+                                        enabled: boolean;
+                                        /** @enum {string} */
+                                        type: "banner" | "native";
+                                        scriptUrl: string;
+                                        containerId: string;
+                                        atOptionsKey: string;
+                                        width: number;
+                                        height: number;
+                                        mobileWidth: number;
+                                        mobileHeight: number;
+                                        minHeightPx: number;
+                                        desktopOnly: boolean;
+                                    };
+                                    sidebar_desktop: {
+                                        enabled: boolean;
+                                        /** @enum {string} */
+                                        type: "banner" | "native";
+                                        scriptUrl: string;
+                                        containerId: string;
+                                        atOptionsKey: string;
+                                        width: number;
+                                        height: number;
+                                        mobileWidth: number;
+                                        mobileHeight: number;
+                                        minHeightPx: number;
+                                        desktopOnly: boolean;
+                                    };
+                                };
+                            };
+                            lootlabs: {
+                                enabled: boolean;
+                                rewardCoins: number;
+                                dailyLimit: number;
+                                cooldownMinutes: number;
+                                allowServerRenewalReward: boolean;
+                                renewalExtensionHours: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Validation failed or bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized - invalid session or missing API token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden - insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Resource not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ads/lootlabs/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get authenticated user LootLabs quota, cooldown, and reward configuration */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful operation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            rewardCoins: number;
+                            dailyLimit: number;
+                            completedToday: number;
+                            remainingToday: number;
+                            cooldownMinutes: number;
+                            cooldownRemainingSeconds: number;
+                            nextAvailableAt: string | null;
+                            allowServerRenewalReward: boolean;
+                            renewalExtensionHours: number;
+                            blockedByAdblock: boolean;
+                        };
+                    };
+                };
+                /** @description Validation failed or bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized - invalid session or missing API token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden - insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Resource not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ads/lootlabs/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a tracked LootLabs session and generate a monetized task link */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @default coins
+                         * @enum {string}
+                         */
+                        purpose?: "coins" | "server_renewal";
+                        serverId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Successful operation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            url: string;
+                            expiresAt: string;
+                            /** @enum {string} */
+                            purpose: "coins" | "server_renewal";
+                            rewardCoins: number;
+                            renewalExtensionHours: number;
+                        };
+                    };
+                };
+                /** @description Validation failed or bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized - invalid session or missing API token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden - insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Resource not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ads/lootlabs/session/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check completion status of a LootLabs session owned by the current user */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful operation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "pending" | "verified" | "completed" | "expired" | "rejected";
+                            /** @enum {string} */
+                            purpose: "coins" | "server_renewal";
+                            serverId: string | null;
+                            rewardCoins: number;
+                            renewalExtensionHours: number;
+                            expiresAt: string;
+                            completedAt: string | null;
+                        };
+                    };
+                };
+                /** @description Validation failed or bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized - invalid session or missing API token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden - insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Resource not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ads/lootlabs/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Server-verified LootLabs completion callback / postback (GET) */
+        get: {
+            parameters: {
+                query?: {
+                    token?: string;
+                    unique_id?: string;
+                    puid?: string;
+                    subid?: string;
+                    click_id?: string;
+                    ip?: string;
+                    secret?: string;
+                    sig?: string;
+                    format?: "json" | "html";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful operation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            /** @enum {string} */
+                            status: "verified" | "completed";
+                            alreadyVerified?: boolean;
+                            alreadyCompleted?: boolean;
+                            pendingReturn?: boolean;
+                            /** @enum {string} */
+                            purpose: "coins" | "server_renewal";
+                            serverId: string | null;
+                            rewardCoins: number;
+                            renewalExtensionHours: number;
+                        };
+                    };
+                };
+                /** @description Validation failed or bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized - invalid session or missing API token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden - insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Resource not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Server-verified LootLabs completion callback / postback (POST) */
+        post: {
+            parameters: {
+                query?: {
+                    token?: string;
+                    unique_id?: string;
+                    puid?: string;
+                    subid?: string;
+                    click_id?: string;
+                    ip?: string;
+                    secret?: string;
+                    sig?: string;
+                    format?: "json" | "html";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        token?: string;
+                        unique_id?: string;
+                        puid?: string;
+                        subid?: string;
+                        click_id?: string;
+                        ip?: string;
+                        secret?: string;
+                        sig?: string;
+                    };
+                    "application/x-www-form-urlencoded": {
+                        token?: string;
+                        unique_id?: string;
+                        puid?: string;
+                        subid?: string;
+                        click_id?: string;
+                        ip?: string;
+                        secret?: string;
+                        sig?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Successful operation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            /** @enum {string} */
+                            status: "verified" | "completed";
+                            alreadyVerified?: boolean;
+                            alreadyCompleted?: boolean;
+                            pendingReturn?: boolean;
+                            /** @enum {string} */
+                            purpose: "coins" | "server_renewal";
+                            serverId: string | null;
+                            rewardCoins: number;
+                            renewalExtensionHours: number;
+                        };
+                    };
+                };
+                /** @description Validation failed or bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized - invalid session or missing API token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden - insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Resource not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -26116,6 +26745,8 @@ export interface components {
             christmasEffects: boolean;
             adventCalendar: boolean;
             godPackVpnAccess: boolean;
+            adsEnabled?: boolean;
+            adsOnPwa?: boolean;
         } & {
             [key: string]: boolean;
         };
@@ -26135,6 +26766,8 @@ export interface components {
                 christmasEffects: boolean;
                 adventCalendar: boolean;
                 godPackVpnAccess: boolean;
+                adsEnabled?: boolean;
+                adsOnPwa?: boolean;
             } & {
                 [key: string]: boolean;
             };
@@ -27010,6 +27643,206 @@ export interface components {
         desktopAuthExchange: {
             code: string;
             codeVerifier: string;
+        };
+        lootlabsStart: {
+            /**
+             * @default coins
+             * @enum {string}
+             */
+            purpose: "coins" | "server_renewal";
+            serverId?: string;
+        };
+        lootlabsTokenParam: {
+            token: string;
+        };
+        lootlabsCallbackQuery: {
+            token?: string;
+            unique_id?: string;
+            puid?: string;
+            subid?: string;
+            click_id?: string;
+            ip?: string;
+            secret?: string;
+            sig?: string;
+            /** @enum {string} */
+            format?: "json" | "html";
+        };
+        lootlabsCallbackBody: {
+            token?: string;
+            unique_id?: string;
+            puid?: string;
+            subid?: string;
+            click_id?: string;
+            ip?: string;
+            secret?: string;
+            sig?: string;
+        };
+        adsSlotConfigResponse: {
+            enabled: boolean;
+            /** @enum {string} */
+            type: "banner" | "native";
+            scriptUrl: string;
+            containerId: string;
+            atOptionsKey: string;
+            width: number;
+            height: number;
+            mobileWidth: number;
+            mobileHeight: number;
+            minHeightPx: number;
+            desktopOnly: boolean;
+        };
+        adsConfigResponse: {
+            enabled: boolean;
+            enabledOnPwa: boolean;
+            respectDnt: boolean;
+            dntActive: boolean;
+            labelText: string;
+            adFree: boolean;
+            /** @enum {string|null} */
+            adFreeReason: "god_pack" | "upgraded_pack" | "auto_renew" | "role" | "manual" | null;
+            exemptions: {
+                exemptPacks: string[];
+                exemptAutoRenew: boolean;
+            };
+            antiAdblock: {
+                enabled: boolean;
+                pauseAfkEarning: boolean;
+                blockServersIfAdblock: boolean;
+                blockLootlabsIfAdblock: boolean;
+                showUpgradeCta: boolean;
+                checkIntervalMs: number;
+            };
+            adsterra: {
+                enabled: boolean;
+                pauseWhenTabHidden: boolean;
+                frameUrl: string;
+                slots: {
+                    vitrine_footer: {
+                        enabled: boolean;
+                        /** @enum {string} */
+                        type: "banner" | "native";
+                        scriptUrl: string;
+                        containerId: string;
+                        atOptionsKey: string;
+                        width: number;
+                        height: number;
+                        mobileWidth: number;
+                        mobileHeight: number;
+                        minHeightPx: number;
+                        desktopOnly: boolean;
+                    };
+                    afk_banner: {
+                        enabled: boolean;
+                        /** @enum {string} */
+                        type: "banner" | "native";
+                        scriptUrl: string;
+                        containerId: string;
+                        atOptionsKey: string;
+                        width: number;
+                        height: number;
+                        mobileWidth: number;
+                        mobileHeight: number;
+                        minHeightPx: number;
+                        desktopOnly: boolean;
+                    };
+                    afk_native: {
+                        enabled: boolean;
+                        /** @enum {string} */
+                        type: "banner" | "native";
+                        scriptUrl: string;
+                        containerId: string;
+                        atOptionsKey: string;
+                        width: number;
+                        height: number;
+                        mobileWidth: number;
+                        mobileHeight: number;
+                        minHeightPx: number;
+                        desktopOnly: boolean;
+                    };
+                    dashboard_store_bottom: {
+                        enabled: boolean;
+                        /** @enum {string} */
+                        type: "banner" | "native";
+                        scriptUrl: string;
+                        containerId: string;
+                        atOptionsKey: string;
+                        width: number;
+                        height: number;
+                        mobileWidth: number;
+                        mobileHeight: number;
+                        minHeightPx: number;
+                        desktopOnly: boolean;
+                    };
+                    sidebar_desktop: {
+                        enabled: boolean;
+                        /** @enum {string} */
+                        type: "banner" | "native";
+                        scriptUrl: string;
+                        containerId: string;
+                        atOptionsKey: string;
+                        width: number;
+                        height: number;
+                        mobileWidth: number;
+                        mobileHeight: number;
+                        minHeightPx: number;
+                        desktopOnly: boolean;
+                    };
+                };
+            };
+            lootlabs: {
+                enabled: boolean;
+                rewardCoins: number;
+                dailyLimit: number;
+                cooldownMinutes: number;
+                allowServerRenewalReward: boolean;
+                renewalExtensionHours: number;
+            };
+        };
+        lootlabsStatusResponse: {
+            enabled: boolean;
+            rewardCoins: number;
+            dailyLimit: number;
+            completedToday: number;
+            remainingToday: number;
+            cooldownMinutes: number;
+            cooldownRemainingSeconds: number;
+            nextAvailableAt: string | null;
+            allowServerRenewalReward: boolean;
+            renewalExtensionHours: number;
+            blockedByAdblock: boolean;
+        };
+        lootlabsStartResponse: {
+            url: string;
+            expiresAt: string;
+            /** @enum {string} */
+            purpose: "coins" | "server_renewal";
+            rewardCoins: number;
+            renewalExtensionHours: number;
+        };
+        lootlabsSessionStatusResponse: {
+            /** @enum {string} */
+            status: "pending" | "verified" | "completed" | "expired" | "rejected";
+            /** @enum {string} */
+            purpose: "coins" | "server_renewal";
+            serverId: string | null;
+            rewardCoins: number;
+            renewalExtensionHours: number;
+            expiresAt: string;
+            completedAt: string | null;
+        };
+        lootlabsCallbackResponse: {
+            /** @enum {boolean} */
+            success: true;
+            /** @enum {string} */
+            status: "verified" | "completed";
+            alreadyVerified?: boolean;
+            alreadyCompleted?: boolean;
+            pendingReturn?: boolean;
+            /** @enum {string} */
+            purpose: "coins" | "server_renewal";
+            serverId: string | null;
+            rewardCoins: number;
+            renewalExtensionHours: number;
         };
     };
     responses: never;

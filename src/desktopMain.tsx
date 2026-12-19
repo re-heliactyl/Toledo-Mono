@@ -15,6 +15,7 @@ import { Toaster } from 'sonner';
 import { SettingsProvider } from './hooks/useSettings';
 import { ThemeProvider } from './hooks/useTheme';
 import { SeasonalProvider } from './hooks/useSeasonal';
+import { AdsProvider } from './hooks/useAds';
 import { isUserBannedError, redirectToBannedPage } from './lib/api';
 import { initializeSessionCache } from './lib/sessionCache';
 import './index.css';
@@ -49,8 +50,10 @@ export function mountDesktop(container: HTMLElement): void {
           <SettingsProvider>
             <ThemeProvider>
               <SeasonalProvider>
-                <App />
-                <Toaster theme="dark" richColors position="bottom-right" />
+                <AdsProvider>
+                  <App />
+                  <Toaster theme="dark" richColors position="bottom-right" />
+                </AdsProvider>
               </SeasonalProvider>
             </ThemeProvider>
           </SettingsProvider>

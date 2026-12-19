@@ -51,6 +51,8 @@ interface TransactionDetailsObject {
   description?: string;
   streak?: number;
   totalReturned?: number;
+  rewardCoins?: number;
+  extensionHours?: number;
 }
 
 interface BillingTransaction {
@@ -305,6 +307,14 @@ export default function WalletPage() {
       return details.description || `Saving disabled refund (${details.totalReturned ?? txn.amount} coins)`;
     }
 
+    if (type === 'lootlabs_reward') {
+      return details.description || `LootLabs reward (+${details.rewardCoins ?? txn.amount} coins)`;
+    }
+
+    if (type === 'lootlabs_renewal') {
+      return details.description || `LootLabs server renewal (+${details.extensionHours ?? 24}h)`;
+    }
+
     if (type === 'spend') {
       return details.description || 'Spend';
     }
@@ -322,7 +332,7 @@ export default function WalletPage() {
     } else if (txn.type === 'purchase' && detailsObj?.amount_eur) {
       isCurrency = true;
     } else if (
-      ['coin_purchase', 'transfer_sent', 'transfer_received', 'daily_claim', 'daily claim', 'advent_reward', 'stake_create', 'stake_claim', 'stake_refund', 'store_purchase', 'store purchase', 'boost_purchase', 'boost_refund', 'boost_extend'].includes(txn.type) ||
+      ['coin_purchase', 'transfer_sent', 'transfer_received', 'daily_claim', 'daily claim', 'advent_reward', 'lootlabs_reward', 'stake_create', 'stake_claim', 'stake_refund', 'store_purchase', 'store purchase', 'boost_purchase', 'boost_refund', 'boost_extend'].includes(txn.type) ||
       (txn.type === 'purchase' && detailsObj?.package_amount)
     ) {
       isCoins = true;

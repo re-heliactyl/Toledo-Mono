@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { Navigate, Route, Routes, useNavigate, type Location } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate, type Location } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSettings } from '@/hooks/useSettings';
 import { fetchSessionStatus } from './data';
@@ -44,6 +44,11 @@ const NotificationSettings = lazy(() =>
   import('./screens/Notifications').then((m) => ({ default: m.NotificationSettings })),
 );
 
+function RedirectWithSearch({ to }: { to: string }) {
+  const { search } = useLocation();
+  return <Navigate to={`${to}${search}`} replace />;
+}
+
 function ScreenFallback() {
   return (
     <div className="app-screen" style={{ display: 'flex' }}>
@@ -79,7 +84,7 @@ function renderRoute(location: Location) {
         <Route path="/billing" element={<Navigate to="/wallet" replace />} />
         <Route path="/coins/store" element={<Navigate to="/store" replace />} />
         <Route path="/coins/staking" element={<Navigate to="/wallet/saving" replace />} />
-        <Route path="/coins/daily" element={<Navigate to="/rewards" replace />} />
+        <Route path="/coins/daily" element={<RedirectWithSearch to="/rewards" />} />
         <Route path="/coins/afk" element={<Navigate to="/rewards/afk" replace />} />
         <Route path="/advent" element={<Navigate to="/rewards/advent" replace />} />
         <Route path="/boosts" element={<Navigate to="/store?tab=boosts" replace />} />
