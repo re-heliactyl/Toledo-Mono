@@ -6,10 +6,13 @@ import { useDashboard } from '../queries';
 import { Screen } from '../nav/Screen';
 import { ConfirmSheet } from '../nav/Sheet';
 import { Section, SkeletonPanel } from '../ui';
+import { useAds } from '@/hooks/useAds';
+import { PwaAdFreeBadge } from '../ads/PwaAds';
 
 export function Account() {
   const [confirming, setConfirming] = useState(false);
   const { data } = useDashboard();
+  const { adsConfig } = useAds();
 
   const leave = async () => {
     await signOut();
@@ -36,6 +39,14 @@ export function Account() {
               <div className="app-fact-label">Coins</div>
               <div className="app-fact-value">{data.coins.toLocaleString('en-US')}</div>
             </div>
+            {adsConfig?.enabled && adsConfig.enabledOnPwa && adsConfig.adFree && (
+              <div className="app-fact">
+                <div className="app-fact-label">Ads</div>
+                <div className="app-fact-value">
+                  <PwaAdFreeBadge reason={adsConfig.adFreeReason} />
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <SkeletonPanel rows={2} />

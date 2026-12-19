@@ -58,6 +58,7 @@ import { useSettings } from '../../hooks/useSettings';
 import { useTheme } from '../../hooks/useTheme';
 import { SkyportShell } from './SkyportShell';
 import { BrandSnowflake, Garland, SeasonalToggle } from '@/components/seasonal/Decorations';
+import { AdSlot } from '@/components/ads/AdSlot';
 
 interface SidebarContextValue {
   sidebarVisible: boolean;
@@ -636,6 +637,7 @@ const MainLayout = () => {
                     </nav>
                   </>
                 )}
+                <AdSlot slot="sidebar_desktop" className="mt-4" />
               </div>
 
               {/* Bottom Section with user profile moved here */}

@@ -20,6 +20,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSettings } from '@/hooks/useSettings';
+import { isAdsConfigBlocked as checkAdsConfigBlocked, useAds } from '@/hooks/useAds';
+import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
+import { AdBlockNotice } from '@/components/ads/AdBlockNotice';
+import { AdSlot } from '@/components/ads/AdSlot';
 import { HighRamPromoBanner, type BundlePromoStatus } from '@/components/ContextualPromoBanner';
 
 interface EggItem {
@@ -939,6 +943,12 @@ export default function ServersPage() {
   };
 
   const { settings } = useSettings();
+  const { adsConfig, isError: adsConfigError, refetchAdsConfig } = useAds();
+  const {
+    adBlockDetected,
+    isChecking: isCheckingAdBlock,
+    recheck: recheckAdBlock,
+  } = useAdBlockDetector(adsConfig);
 
   const { data: bundleStatus } = useQuery<BundlePromoStatus | null>({
     queryKey: queryKeys.economy.bundles,
@@ -1131,6 +1141,15 @@ export default function ServersPage() {
   }
 
   const hasSubuserServers = filteredSubuserServers.length > 0;
+  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, !adsConfig);
+  const shouldGateServers = Boolean(
+    (adsConfig?.enabled &&
+      !adsConfig.adFree &&
+      adsConfig.antiAdblock?.enabled &&
+      adsConfig.antiAdblock?.blockServersIfAdblock &&
+      adBlockDetected) ||
+      isAdsConfigBlocked,
+  );
 
   // Find the owned server with the highest live RAM utilization for contextual upgrade banner
   const highestRamServer = Array.isArray(servers)
@@ -1168,7 +1187,8 @@ export default function ServersPage() {
           </div>
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="px-4 py-2 bg-white text-black hover:bg-white/90 rounded-md font-medium text-sm transition active:scale-95 flex items-center gap-2 whitespace-nowrap"
+            disabled={shouldGateServers}
+            className="px-4 py-2 bg-white text-black hover:bg-white/90 rounded-md font-medium text-sm transition active:scale-95 flex items-center gap-2 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4" />
             New Server
@@ -1177,61 +1197,82 @@ export default function ServersPage() {
       </div>
 
       <div className="space-y-8">
-        {highestRamServer && (
-          <HighRamPromoBanner
-            ramPercent={highestRamServer.pct}
-            serverName={highestRamServer.name}
-            serverId={highestRamServer.id}
-            bundleStatus={bundleStatus}
-            bannerConfig={settings?.promotions?.banners}
+        {shouldGateServers ? (
+          <AdBlockNotice
+            title="Server management blocked"
+            description="An ad blocker was detected on this page. Non-intrusive ads help keep free servers online — disable your ad blocker here to view and manage your servers."
+            showUpgradeCta={adsConfig?.antiAdblock?.showUpgradeCta !== false}
+            exemptions={adsConfig?.exemptions}
+            isChecking={isCheckingAdBlock}
+            onRecheck={() => {
+              if (adsConfigError) {
+                void refetchAdsConfig();
+              }
+              void recheckAdBlock();
+            }}
           />
-        )}
-
-        {/* Owned Servers Section */}
-        <div className="space-y-4">
-          <h2 className="text-lg font-medium flex items-center gap-2 text-th-muted uppercase text-xs tracking-wider">
-            <Server className="w-4 h-4" />
-            Your Servers
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredOwnedServers.map(server => (
-              <ServerCard
-                key={server.attributes.id}
-                server={server}
-                wsStatus={serverStatus}
-                stats={serverStats}
+        ) : (
+          <>
+            {highestRamServer && (
+              <HighRamPromoBanner
+                ramPercent={highestRamServer.pct}
+                serverName={highestRamServer.name}
+                serverId={highestRamServer.id}
+                bundleStatus={bundleStatus}
+                bannerConfig={settings?.promotions?.banners}
               />
-            ))}
+            )}
 
-            {filteredOwnedServers.length === 0 && (
-              <div className="col-span-full flex flex-col items-center justify-center p-12 text-center border border-th-line border-dashed rounded-lg bg-th-raised/20">
-                <Server className="w-8 h-8 text-th-line mb-2" />
-                <p className="text-sm text-th-muted">
-                  {searchTerm ? 'No servers match your search.' : 'You don\'t have any servers yet.'}
-                </p>
+            {/* Owned Servers Section */}
+            <div className="space-y-4">
+              <h2 className="text-lg font-medium flex items-center gap-2 text-th-muted uppercase text-xs tracking-wider">
+                <Server className="w-4 h-4" />
+                Your Servers
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredOwnedServers.map(server => (
+                  <ServerCard
+                    key={server.attributes.id}
+                    server={server}
+                    wsStatus={serverStatus}
+                    stats={serverStats}
+                  />
+                ))}
+
+                {filteredOwnedServers.length === 0 && (
+                  <div className="col-span-full flex flex-col items-center justify-center p-12 text-center border border-th-line border-dashed rounded-lg bg-th-raised/20">
+                    <Server className="w-8 h-8 text-th-line mb-2" />
+                    <p className="text-sm text-th-muted">
+                      {searchTerm ? 'No servers match your search.' : 'You don\'t have any servers yet.'}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Subuser Servers Section */}
+            {hasSubuserServers && (
+              <div className="space-y-4">
+                <h2 className="text-lg font-medium flex items-center gap-2 text-th-muted uppercase text-xs tracking-wider">
+                  <Users className="w-4 h-4" />
+                  Shared With You
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filteredSubuserServers.map(server => (
+                    <ServerCard
+                      key={server.id}
+                      server={server}
+                      wsStatus={serverStatus}
+                      stats={serverStats}
+                    />
+                  ))}
+                </div>
               </div>
             )}
-          </div>
-        </div>
 
-        {/* Subuser Servers Section */}
-        {hasSubuserServers && (
-          <div className="space-y-4">
-            <h2 className="text-lg font-medium flex items-center gap-2 text-th-muted uppercase text-xs tracking-wider">
-              <Users className="w-4 h-4" />
-              Shared With You
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredSubuserServers.map(server => (
-                <ServerCard
-                  key={server.id}
-                  server={server}
-                  wsStatus={serverStatus}
-                  stats={serverStats}
-                />
-              ))}
-            </div>
-          </div>
+            {/* Non-intrusive ad slot on /servers for non-exempt users */}
+            <AdSlot slot="dashboard_store_bottom" className="w-full" />
+          </>
         )}
       </div>
 

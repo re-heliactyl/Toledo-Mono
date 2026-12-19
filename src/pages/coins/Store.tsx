@@ -31,6 +31,7 @@ import { useSettings } from '../../hooks/useSettings';
 import { useTheme } from '@/hooks/useTheme';
 import { usePromotions, PromotionsBanner, PromoCodeInput, DiscountedPrice, type PromoQuote } from '@/components/Promotions';
 import { TosModal, useTosGate } from '@/components/TosModal';
+import { AdSlot } from '@/components/ads/AdSlot';
 
 type BoostType = components['schemas']['boostApply']['boostType'];
 type BoostDuration = components['schemas']['boostApply']['duration'];
@@ -795,6 +796,12 @@ export default function StorePage() {
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
                     <span className="text-th-muted">1.5x RAM & Disk purchase limits per server</span>
                   </li>
+                  <li className="flex items-start gap-2">
+                    <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
+                    <span className="text-th-muted">
+                      <strong className="text-white font-medium">No ads:</strong> Zero ads across the dashboard and bypass Anti-AdBlock
+                    </span>
+                  </li>
                   {bundleStatus?.perks?.appAfkAccess && (
                     <PerkItem title="AFK from the app:">Earn AFK coins from the official app, not only the browser</PerkItem>
                   )}
@@ -860,6 +867,12 @@ export default function StorePage() {
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
                     <span className="text-th-muted">Everything in Upgraded Pack</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
+                    <span className="text-th-muted">
+                      <strong className="text-white font-medium">No ads:</strong> Zero ads across the dashboard and bypass Anti-AdBlock
+                    </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
@@ -1389,6 +1402,8 @@ export default function StorePage() {
         onAccept={handleTosAccept}
         onCancel={handleTosCancel}
       />
+
+      <AdSlot slot="dashboard_store_bottom" className="mt-6" />
     </div>
   );
 }

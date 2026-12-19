@@ -7,6 +7,9 @@ import { useDebouncedValue } from '../hooks';
 import { Screen } from '../nav/Screen';
 import { BarButton, EmptyPanel, Section, SkeletonPanel } from '../ui';
 import { ServerRow } from './ServerRow';
+import { useAds } from '@/hooks/useAds';
+import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
+import { PwaAdBlockNotice, PwaAdSlot } from '../ads/PwaAds';
 
 const ServerGroup = memo(function ServerGroup({
   title,
@@ -32,8 +35,20 @@ const ServerGroup = memo(function ServerGroup({
 export function Servers() {
   const navigate = useNavigate();
   const { data, isError } = useDashboard();
+  const { adsConfig } = useAds();
+  const { adBlockDetected, isChecking: isCheckingAdBlock, recheck: recheckAdBlock } =
+    useAdBlockDetector(adsConfig?.enabledOnPwa ? adsConfig : undefined);
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 200);
+
+  const shouldGateServers = Boolean(
+    adsConfig?.enabled &&
+      adsConfig.enabledOnPwa &&
+      !adsConfig.adFree &&
+      adsConfig.antiAdblock?.enabled &&
+      adsConfig.antiAdblock?.blockServersIfAdblock &&
+      adBlockDetected,
+  );
 
   const { owned, shared } = useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase();
@@ -52,11 +67,24 @@ export function Servers() {
       title="Servers"
       subtitle={data ? `${total} server${total === 1 ? '' : 's'}` : undefined}
       actions={
-        <BarButton label="New server" onClick={() => navigate('/servers/new')}>
+        <BarButton label="New server" onClick={() => !shouldGateServers && navigate('/servers/new')}>
           <Plus size={21} />
         </BarButton>
       }
     >
+      {shouldGateServers ? (
+        <Section>
+          <PwaAdBlockNotice
+            title="Server management blocked"
+            description="An ad blocker was detected on this page. Non-intrusive ads help keep free servers online — disable your ad blocker here to view and manage your servers."
+            showUpgradeCta={adsConfig?.antiAdblock?.showUpgradeCta !== false}
+            exemptions={adsConfig?.exemptions}
+            isChecking={isCheckingAdBlock}
+            onRecheck={() => void recheckAdBlock()}
+          />
+        </Section>
+      ) : (
+        <>
       {total > 3 && (
         <label className="app-search app-appear">
           <Search size={16} />
@@ -102,6 +130,9 @@ export function Servers() {
         <>
           <ServerGroup title="Your servers" servers={owned} />
           <ServerGroup title="Shared with you" delayed servers={shared} />
+        </>
+      )}
+      <PwaAdSlot slot="dashboard_store_bottom" section />
         </>
       )}
     </Screen>

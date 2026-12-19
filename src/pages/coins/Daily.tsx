@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDate } from '@/lib/format';
 import { TosModal, useTosGate } from '@/components/TosModal';
+import { LootLabsEarnCard } from '@/components/ads/LootLabsEarnCard';
 import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
 import {
   Gift,
@@ -613,6 +614,8 @@ export default function DailyRewardsPage() {
                 </div>
               </div>
             </div>
+
+            <LootLabsEarnCard variant="coins" />
           </div>
         </div>
       )}

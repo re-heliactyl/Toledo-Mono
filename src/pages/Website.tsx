@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ChevronRight, Server, Globe, Shield, Zap, Menu, X, CircleCheck, ExternalLink, Download } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 import OvernodeAppCard from '../components/OvernodeAppCard';
+import { AdSlot } from '../components/ads/AdSlot';
 
 interface FeatureCardProps {
   icon: React.ReactElement<{ className?: string }>;
@@ -362,6 +363,7 @@ const LandingPage = () => {
               <a href="#unavailable" className="text-sm text-th-muted hover:text-white">Cookies</a>
             </div>
           </div>
+          <AdSlot slot="vitrine_footer" className="mt-8" />
         </div>
       </footer>
     </div>

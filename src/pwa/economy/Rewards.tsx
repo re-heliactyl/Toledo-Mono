@@ -13,6 +13,7 @@ import { EmptyPanel, Section, SkeletonPanel } from '../ui';
 import { buyProtection, claimDaily, fetchAdvent, fetchDaily, PROTECTION_LEVELS, type DailyClaim, type ProtectionLevel } from './api';
 import { economyKey, formatCoins, formatCountdown } from './shared';
 import { transactionsKey, walletKey } from './Wallet';
+import { PwaLootLabsEarnCard } from '../ads/PwaAds';
 
 export const dailyKey = economyKey('daily');
 export const adventKey = economyKey('advent');
@@ -237,6 +238,8 @@ export function Rewards() {
           </Link>
         </div>
       </Section>
+
+      <PwaLootLabsEarnCard section />
     </Screen>
   );
 }
