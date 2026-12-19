@@ -14367,6 +14367,149 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/tickets/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get support tickets enabled status and ticket counts */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful operation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                            openTicketsCount: number;
+                            closedTicketsCount: number;
+                            totalTicketsCount: number;
+                        };
+                    };
+                };
+                /** @description Validation failed or bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized - invalid session or missing API token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden - insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Resource not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Enable or disable the support tickets system */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Successful operation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                            enabled: boolean;
+                            config: {
+                                enabled: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Validation failed or bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized - invalid session or missing API token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden - insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Resource not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/tickets": {
         parameters: {
             query?: never;
@@ -18060,6 +18203,7 @@ export interface paths {
                                 coinTransfer: boolean;
                                 boosts: boolean;
                                 staking: boolean;
+                                tickets: boolean;
                                 desktopApp: boolean;
                                 christmasEffects: boolean;
                                 adventCalendar: boolean;
@@ -27062,6 +27206,7 @@ export interface components {
             coinTransfer: boolean;
             boosts: boolean;
             staking: boolean;
+            tickets: boolean;
             desktopApp: boolean;
             christmasEffects: boolean;
             adventCalendar: boolean;
@@ -27083,6 +27228,7 @@ export interface components {
                 coinTransfer: boolean;
                 boosts: boolean;
                 staking: boolean;
+                tickets: boolean;
                 desktopApp: boolean;
                 christmasEffects: boolean;
                 adventCalendar: boolean;
@@ -27554,6 +27700,22 @@ export interface components {
         };
         stakingConfigUpdate: {
             enabled: boolean;
+        };
+        ticketsConfigUpdate: {
+            enabled: boolean;
+        };
+        ticketsConfigResponse: {
+            enabled: boolean;
+            openTicketsCount: number;
+            closedTicketsCount: number;
+            totalTicketsCount: number;
+        };
+        ticketsConfigUpdateResponse: {
+            success: boolean;
+            enabled: boolean;
+            config: {
+                enabled: boolean;
+            };
         };
         passkeyRegistration: {
             name: string;

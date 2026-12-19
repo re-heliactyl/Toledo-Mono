@@ -262,7 +262,7 @@ const MainLayout = () => {
         queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/boosts/active')),
         staleTime: 30_000,
       }).catch(() => {});
-    } else if (path === '/support') {
+    } else if (path === '/support' && settings?.features?.tickets !== false) {
       queryClient.prefetchQuery({
         queryKey: ['user-tickets', 1],
         queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/tickets', { params: { query: { page: 1, per_page: 10 } as unknown as undefined } })),
@@ -280,7 +280,7 @@ const MainLayout = () => {
         }).catch(() => {});
       }
     }
-  }, [queryClient, showServerSection]);
+  }, [queryClient, showServerSection, settings?.features?.tickets]);
 
   // Sliding indicator animation logic - separate for user and admin navs
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
@@ -370,7 +370,7 @@ const MainLayout = () => {
     ...(settings?.features?.adventCalendar === true ? [{ icon: CalendarDays, label: 'Advent calendar', path: '/advent' }] : []),
     ...(afkConfig?.enabled ? [{ icon: Zap, label: 'AFK', path: '/coins/afk' }] : []),
     ...(settings?.features?.boosts !== false ? [{ icon: Zap, label: 'Boosts', path: '/boosts' }] : []),
-    { icon: Ticket, label: 'Support', path: '/support' },
+    ...(settings?.features?.tickets !== false ? [{ icon: Ticket, label: 'Support', path: '/support' }] : []),
   ];
 
   const serverNavItems: NavItemConfig[] = [

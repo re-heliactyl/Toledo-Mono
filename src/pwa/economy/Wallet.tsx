@@ -21,7 +21,7 @@ type Panel = 'topup' | 'coins' | 'send' | null;
 export function Wallet() {
   const navigate = useNavigate();
   const { settings } = useSettings();
-  const features = settings?.features ?? {};
+  const features = settings?.features;
   const wallet = useQuery({ queryKey: walletKey, queryFn: fetchWallet });
   const packs = useQuery({ queryKey: packsKey, queryFn: fetchPacks });
   const transactions = useQuery({ queryKey: transactionsKey, queryFn: fetchTransactions });
@@ -52,7 +52,7 @@ export function Wallet() {
                 <span><Coins size={19} /></span>
                 Buy coins
               </button>
-              {features.coinTransfer !== false && (
+              {features?.coinTransfer !== false && (
                 <button className="app-quick-btn" onClick={() => open('send')}>
                   <span><ArrowUpRight size={20} /></span>
                   Send
@@ -120,7 +120,7 @@ export function Wallet() {
 
       <Section delayed>
         <div className="app-panel">
-          {features.staking !== false && (
+          {features?.staking !== false && (
             <Link to="/wallet/saving" className="app-row app-row--compact app-row--link">
               <span className="app-row-icon"><PiggyBank size={16} /></span>
               <span className="app-row-main app-row-name">Saving</span>

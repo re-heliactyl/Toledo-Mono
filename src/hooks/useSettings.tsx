@@ -1,20 +1,7 @@
 import { createContext, useContext, useRef, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient, unwrapApiResponse } from '@/lib/api/client';
-
-export interface PublicSettingsFeatures {
-  adventCalendar?: boolean;
-  boosts?: boolean;
-  christmasEffects?: boolean;
-  coinTransfer?: boolean;
-  desktopApp?: boolean;
-  godPackVpnAccess?: boolean;
-  promoBanners?: boolean;
-  referrals?: boolean;
-  referralGodPackReward?: boolean;
-  staking?: boolean;
-  [key: string]: boolean | undefined;
-}
+import { parseCachedPublicSettings, parsePublicSettings, type PublicSettings } from '@/lib/publicSettings';
 
 export interface PromoBannersSettings {
   enabled: boolean;
@@ -37,21 +24,7 @@ export interface ReferralSettings {
   };
 }
 
-export interface PublicSettings {
-  name?: string;
-  logo?: string;
-  domain?: string;
-  console?: string;
-  skyport?: string;
-  panelUrl?: string;
-  pterodactyl?: string;
-  features?: PublicSettingsFeatures;
-  promotions?: {
-    banners?: PromoBannersSettings;
-  };
-  referrals?: ReferralSettings;
-  [key: string]: unknown;
-}
+export type { PublicSettings, PublicSettingsFeatures } from '@/lib/publicSettings';
 
 export interface SettingsContextValue {
   settings: PublicSettings | undefined;
@@ -62,8 +35,7 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 function readCachedSettings(): PublicSettings | undefined {
   try {
-    const cached = localStorage.getItem('site_settings');
-    return cached ? (JSON.parse(cached) as PublicSettings) : undefined;
+    return parseCachedPublicSettings(localStorage.getItem('site_settings'));
   } catch {
     return undefined;
   }
@@ -75,7 +47,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const { data, isLoading, isError } = useQuery<PublicSettings>({
     queryKey: ['settings'],
     queryFn: async () => {
-      const fresh = (unwrapApiResponse(await apiClient.GET('/api/v5/settings')) ?? {}) as PublicSettings;
+      const fresh = parsePublicSettings(unwrapApiResponse(await apiClient.GET('/api/v5/settings')));
+      if (!fresh) throw new Error('Invalid public settings response');
       lastUsableRef.current = fresh;
       try {
         localStorage.setItem('site_settings', JSON.stringify(fresh));

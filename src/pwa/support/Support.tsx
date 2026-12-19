@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowUp, Ellipsis, LifeBuoy, LoaderCircle, Plus } from 'lucide-react';
 import { useAction, usePageVisible } from '../hooks';
+import { useSettings } from '@/hooks/useSettings';
 import { Screen } from '../nav/Screen';
 import { ActionSheet, ConfirmSheet } from '../nav/Sheet';
 import { useIsTopScreen } from '../nav/Stack';
@@ -42,9 +43,29 @@ export function SupportList() {
   const navigate = useNavigate();
   const isTop = useIsTopScreen();
   const visible = usePageVisible();
-  const { data, isError } = useQuery({ queryKey: ticketsKey, queryFn: fetchTickets, refetchInterval: isTop && visible ? 60_000 : false });
+  const { settings } = useSettings();
+  const isTicketsEnabled = settings?.features?.tickets !== false;
+  const { data, isError } = useQuery({
+    queryKey: ticketsKey,
+    queryFn: fetchTickets,
+    enabled: isTicketsEnabled,
+    refetchInterval: isTicketsEnabled && isTop && visible ? 60_000 : false,
+  });
   const open = data?.filter((t) => t.status !== 'closed') ?? [];
   const closed = data?.filter((t) => t.status === 'closed') ?? [];
+
+  if (!isTicketsEnabled) {
+    return (
+      <Screen title="Support" back="/account" refreshable={false}>
+        <Section>
+          <EmptyPanel
+            title="Support tickets disabled"
+            text="The support ticket system is currently disabled by the administrator."
+          />
+        </Section>
+      </Screen>
+    );
+  }
 
   const row = (ticket: Ticket) => (
     <Link key={ticket.id} to={`/support/${encodeURIComponent(ticket.id)}`} className="app-row app-row--link">
@@ -104,6 +125,8 @@ export function SupportList() {
 
 export function NewTicket() {
   const navigate = useNavigate();
+  const { settings } = useSettings();
+  const isTicketsEnabled = settings?.features?.tickets !== false;
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<TicketCategory>('technical');
@@ -115,6 +138,19 @@ export function NewTicket() {
     invalidate: [ticketsKey],
     onSuccess: (ticket) => navigate(ticket.id ? `/support/${encodeURIComponent(ticket.id)}` : '/support', { replace: true }),
   });
+
+  if (!isTicketsEnabled) {
+    return (
+      <Screen title="New ticket" back="/account" refreshable={false}>
+        <Section>
+          <EmptyPanel
+            title="Support tickets disabled"
+            text="The support ticket system is currently disabled by the administrator."
+          />
+        </Section>
+      </Screen>
+    );
+  }
 
   const subjectOk = subject.trim().length >= 3;
   const descriptionOk = description.trim().length >= 10;
@@ -183,11 +219,14 @@ export function TicketThread() {
   const { ticketId = '' } = useParams();
   const isTop = useIsTopScreen();
   const visible = usePageVisible();
+  const { settings } = useSettings();
+  const isTicketsEnabled = settings?.features?.tickets !== false;
   const key = ticketKey(ticketId);
   const { data, isError } = useQuery({
     queryKey: key,
     queryFn: () => fetchTicket(ticketId),
-    refetchInterval: (query) => (isTop && visible && query.state.data?.status !== 'closed' ? 20_000 : false),
+    enabled: isTicketsEnabled,
+    refetchInterval: (query) => (isTicketsEnabled && isTop && visible && query.state.data?.status !== 'closed' ? 20_000 : false),
   });
   const [draft, setDraft] = useState('');
   const [menu, setMenu] = useState(false);
@@ -243,6 +282,19 @@ export function TicketThread() {
     const content = draft.trim();
     if (content && !reply.isPending) reply.mutate(content);
   };
+
+  if (!isTicketsEnabled) {
+    return (
+      <Screen title="Support" back="/account" refreshable={false}>
+        <Section>
+          <EmptyPanel
+            title="Support tickets disabled"
+            text="The support ticket system is currently disabled by the administrator."
+          />
+        </Section>
+      </Screen>
+    );
+  }
 
   return (
     <Screen

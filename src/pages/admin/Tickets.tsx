@@ -33,7 +33,9 @@ import {
   MemoryStick,
   Cpu,
   Clock,
-  Archive
+  Archive,
+  AlertCircle,
+  Loader2
 } from 'lucide-react';
 
 type TicketPriority = 'low' | 'medium' | 'high' | 'urgent';
@@ -543,8 +545,7 @@ function TicketWorkspace({
                         variant="ghost"
                         size="sm"
                         onClick={() => {
-                          const settingsObj = publicSettings as { skyport?: string; panelUrl?: string; pterodactyl?: string } | undefined;
-                          const panelDomain = settingsObj?.skyport || settingsObj?.panelUrl || settingsObj?.pterodactyl;
+                          const panelDomain = publicSettings?.skyport || publicSettings?.panelUrl || publicSettings?.pterodactyl;
                           const serverIdentifier = server.identifier || server.attributes?.identifier || server.id || server.attributes?.id;
                           if (panelDomain && serverIdentifier) {
                             window.open(`${panelDomain}/server/${serverIdentifier}/console`, '_blank', 'noopener,noreferrer');
@@ -610,6 +611,33 @@ function TicketWorkspace({
 export default function AdminSupportDashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { settings } = useSettings();
+  const isTicketsEnabled = settings?.features?.tickets !== false;
+
+  const enableTicketsMutation = useMutation({
+    mutationFn: async () =>
+      unwrapApiResponse(
+        await apiClient.PATCH('/api/admin/tickets/config', {
+          body: { enabled: true },
+        }),
+        'Failed to enable support tickets'
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-tickets-config'] });
+      void queryClient.invalidateQueries({ queryKey: ['settings'] });
+      toast({
+        title: 'Support tickets enabled',
+        description: 'Users can now access Support and create new tickets.',
+      });
+    },
+    onError: () => {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to enable support tickets.',
+      });
+    },
+  });
   const [filters, setFilters] = useState<TicketFilters>({
     search: '',
     priority: 'all',
@@ -829,6 +857,28 @@ export default function AdminSupportDashboard() {
 
   return (
     <div className="space-y-6 p-6 min-h-screen">
+      {!isTicketsEnabled ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
+            <span>
+              Support tickets are currently disabled for users. Admins can still view and manage existing tickets.
+            </span>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-amber-500/40 bg-amber-500/10 text-amber-100 hover:bg-amber-500/20 shrink-0"
+            disabled={enableTicketsMutation.isPending}
+            onClick={() => enableTicketsMutation.mutate()}
+          >
+            {enableTicketsMutation.isPending ? (
+              <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+            ) : null}
+            Re-enable tickets
+          </Button>
+        </div>
+      ) : null}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div>

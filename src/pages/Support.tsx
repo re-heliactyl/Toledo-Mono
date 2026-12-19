@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardHeader, CardContent, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -16,10 +17,13 @@ import {
   Send,
   X,
   AlertCircle,
-  Bell
+  Bell,
+  TicketX,
+  ArrowLeft
 } from 'lucide-react';
 import { apiClient, unwrapApiResponse, getApiErrorMessage } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
+import { useSettings } from '@/hooks/useSettings';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 
 type TicketCategory = 'technical' | 'billing' | 'general' | 'abuse';
@@ -449,6 +453,8 @@ const ViewTicketDialog = ({ isOpen, onClose, ticketId }: { isOpen: boolean; onCl
 };
 
 export default function Support() {
+  const { settings } = useSettings();
+  const isTicketsEnabled = settings?.features?.tickets !== false;
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -458,7 +464,8 @@ export default function Support() {
   const { data: counts } = useQuery({
     queryKey: ['ticket-counts'],
     queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/tickets/count')) as { total: number; open: number; closed: number },
-    refetchInterval: 10000 // Refresh counts every 10 seconds
+    enabled: isTicketsEnabled,
+    refetchInterval: isTicketsEnabled ? 10000 : false // Refresh counts every 10 seconds
   });
 
   const { data: ticketsData, isLoading } = useQuery({
@@ -466,8 +473,36 @@ export default function Support() {
     queryFn: async () => unwrapApiResponse(await apiClient.GET('/api/tickets', {
       params: { query: { page: String(currentPage), per_page: String(perPage) } },
     })) as unknown as TicketList,
-    refetchInterval: 10000 // Refresh ticket list every 10 seconds
+    enabled: isTicketsEnabled,
+    refetchInterval: isTicketsEnabled ? 10000 : false // Refresh ticket list every 10 seconds
   });
+
+  if (!isTicketsEnabled) {
+    return (
+      <div className="p-6 max-w-2xl mx-auto">
+        <Card className="bg-th-panel-2 border-th-line/50">
+          <CardContent className="flex flex-col items-center text-center py-12 px-6 space-y-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-th-raised border border-th-line text-th-muted">
+              <TicketX className="w-6 h-6" />
+            </div>
+            <div className="space-y-1.5 max-w-md">
+              <h1 className="text-xl font-semibold text-white">Support Tickets Disabled</h1>
+              <p className="text-sm text-th-muted leading-relaxed">
+                The support ticket system is currently disabled by the administrator. Please check back later or use an
+                alternative support channel.
+              </p>
+            </div>
+            <Button asChild variant="outline" className="mt-2">
+              <Link to="/dashboard">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back to Dashboard
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const tickets = ticketsData?.data || [];
   const pagination = ticketsData?.pagination || { page: 1, totalPages: 1, total: 0, hasNextPage: false, hasPrevPage: false };

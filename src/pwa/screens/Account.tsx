@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Bell, ChevronRight, LifeBuoy, LogOut } from 'lucide-react';
 import { signOut } from '../data';
 import { useDashboard } from '../queries';
+import { useSettings } from '@/hooks/useSettings';
 import { Screen } from '../nav/Screen';
 import { ConfirmSheet } from '../nav/Sheet';
 import { Section, SkeletonPanel } from '../ui';
@@ -13,6 +14,8 @@ export function Account() {
   const [confirming, setConfirming] = useState(false);
   const { data } = useDashboard();
   const { adsConfig } = useAds();
+  const { settings } = useSettings();
+  const isTicketsEnabled = settings?.features?.tickets !== false;
 
   const leave = async () => {
     await signOut();
@@ -62,13 +65,15 @@ export function Account() {
             <span className="app-row-main app-row-name">Notifications</span>
             <ChevronRight size={16} />
           </Link>
-          <Link to="/support" className="app-row app-row--compact app-row--link">
-            <span className="app-row-icon">
-              <LifeBuoy size={16} />
-            </span>
-            <span className="app-row-main app-row-name">Support</span>
-            <ChevronRight size={16} />
-          </Link>
+          {isTicketsEnabled && (
+            <Link to="/support" className="app-row app-row--compact app-row--link">
+              <span className="app-row-icon">
+                <LifeBuoy size={16} />
+              </span>
+              <span className="app-row-main app-row-name">Support</span>
+              <ChevronRight size={16} />
+            </Link>
+          )}
         </div>
       </Section>
 
