@@ -5,7 +5,8 @@ import { useDashboard, useNotifications } from '../queries';
 import { Screen } from '../nav/Screen';
 import { BarButton, EmptyPanel, QuotaCell, Section, SkeletonPanel } from '../ui';
 import { ServerRow } from './ServerRow';
-import { PwaAdSlot } from '../ads/PwaAds';
+import { useServerAdBlockGate } from '@/hooks/useServerAdBlockGate';
+import { PwaAdBlockNotice, PwaAdSlot } from '../ads/PwaAds';
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -20,6 +21,7 @@ export function Home() {
   const navigate = useNavigate();
   const { data, isError } = useDashboard();
   const { data: inbox } = useNotifications();
+  const gate = useServerAdBlockGate('pwa');
 
   const q = data?.quotas;
   const coins = data ? data.coins.toLocaleString('en-US') : null;
@@ -53,7 +55,16 @@ export function Home() {
           </Section>
 
           <Section title="Servers" delayed>
-            {!data ? (
+            {gate.isBlocked ? (
+              <PwaAdBlockNotice
+                title="Server management blocked"
+                description="An ad blocker was detected on this page. Non-intrusive ads help keep free servers online — disable your ad blocker here to view and manage your servers."
+                showUpgradeCta={gate.adsConfig?.antiAdblock?.showUpgradeCta !== false}
+                exemptions={gate.adsConfig?.exemptions}
+                isChecking={gate.isChecking}
+                onRecheck={gate.recheck}
+              />
+            ) : gate.isPendingCheck || !data ? (
               <SkeletonPanel />
             ) : owned.length === 0 ? (
               <EmptyPanel

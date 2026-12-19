@@ -20,8 +20,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSettings } from '@/hooks/useSettings';
-import { isAdsConfigBlocked as checkAdsConfigBlocked, useAds } from '@/hooks/useAds';
-import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
+import { useServerAdBlockGate } from '@/hooks/useServerAdBlockGate';
 import { AdBlockNotice } from '@/components/ads/AdBlockNotice';
 import { AdSlot } from '@/components/ads/AdSlot';
 import { HighRamPromoBanner, type BundlePromoStatus } from '@/components/ContextualPromoBanner';
@@ -943,12 +942,7 @@ export default function ServersPage() {
   };
 
   const { settings } = useSettings();
-  const { adsConfig, isError: adsConfigError, isNetworkError: adsConfigNetworkError, refetchAdsConfig } = useAds();
-  const {
-    adBlockDetected,
-    isChecking: isCheckingAdBlock,
-    recheck: recheckAdBlock,
-  } = useAdBlockDetector(adsConfig);
+  const serverGate = useServerAdBlockGate('web');
 
   const { data: bundleStatus } = useQuery<BundlePromoStatus | null>({
     queryKey: queryKeys.economy.bundles,
@@ -1141,18 +1135,8 @@ export default function ServersPage() {
   }
 
   const hasSubuserServers = filteredSubuserServers.length > 0;
-  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, !adsConfig, {
-    isNetworkError: adsConfigNetworkError,
-    adsEnabledHint: settings ? Boolean(settings.features?.adsEnabled) : undefined,
-  });
-  const shouldGateServers = Boolean(
-    (adsConfig?.enabled &&
-      !adsConfig.adFree &&
-      adsConfig.antiAdblock?.enabled &&
-      adsConfig.antiAdblock?.blockServersIfAdblock &&
-      adBlockDetected) ||
-      isAdsConfigBlocked,
-  );
+  const shouldGateServers = serverGate.isBlocked;
+  const isPendingServerGate = serverGate.isPendingCheck;
 
   // Find the owned server with the highest live RAM utilization for contextual upgrade banner
   const highestRamServer = Array.isArray(servers)
@@ -1190,7 +1174,7 @@ export default function ServersPage() {
           </div>
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            disabled={shouldGateServers}
+            disabled={shouldGateServers || isPendingServerGate}
             className="px-4 py-2 bg-white text-black hover:bg-white/90 rounded-md font-medium text-sm transition active:scale-95 flex items-center gap-2 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4" />
@@ -1204,16 +1188,17 @@ export default function ServersPage() {
           <AdBlockNotice
             title="Server management blocked"
             description="An ad blocker was detected on this page. Non-intrusive ads help keep free servers online — disable your ad blocker here to view and manage your servers."
-            showUpgradeCta={adsConfig?.antiAdblock?.showUpgradeCta !== false}
-            exemptions={adsConfig?.exemptions}
-            isChecking={isCheckingAdBlock}
-            onRecheck={() => {
-              if (adsConfigError) {
-                void refetchAdsConfig();
-              }
-              void recheckAdBlock({ manual: true });
-            }}
+            showUpgradeCta={serverGate.adsConfig?.antiAdblock?.showUpgradeCta !== false}
+            exemptions={serverGate.adsConfig?.exemptions}
+            isChecking={serverGate.isChecking}
+            onRecheck={serverGate.recheck}
           />
+        ) : isPendingServerGate ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[...Array(3)].map((_, i) => (
+              <div key={i} className="h-44 border border-th-line/50 rounded-lg bg-th-raised/40 animate-pulse" />
+            ))}
+          </div>
         ) : (
           <>
             {highestRamServer && (
@@ -1273,10 +1258,11 @@ export default function ServersPage() {
               </div>
             )}
 
-            {/* Non-intrusive ad slot on /servers for non-exempt users */}
-            <AdSlot slot="dashboard_store_bottom" className="w-full" />
           </>
         )}
+
+        {/* Keep the ad slot mounted even while blocked so manual rechecks can verify script-only blockers without flashing servers. */}
+        <AdSlot slot="dashboard_store_bottom" className="w-full" />
       </div>
 
       <CreateServerModal

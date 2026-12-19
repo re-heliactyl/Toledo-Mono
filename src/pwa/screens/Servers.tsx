@@ -7,9 +7,7 @@ import { useDebouncedValue } from '../hooks';
 import { Screen } from '../nav/Screen';
 import { BarButton, EmptyPanel, Section, SkeletonPanel } from '../ui';
 import { ServerRow } from './ServerRow';
-import { useSettings } from '@/hooks/useSettings';
-import { isAdsConfigBlocked as checkAdsConfigBlocked, useAds } from '@/hooks/useAds';
-import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
+import { useServerAdBlockGate } from '@/hooks/useServerAdBlockGate';
 import { PwaAdBlockNotice, PwaAdSlot } from '../ads/PwaAds';
 
 const ServerGroup = memo(function ServerGroup({
@@ -36,35 +34,10 @@ const ServerGroup = memo(function ServerGroup({
 export function Servers() {
   const navigate = useNavigate();
   const { data, isError } = useDashboard();
-  const { settings } = useSettings();
-  const {
-    adsConfig,
-    isError: adsConfigError,
-    isNetworkError: adsConfigNetworkError,
-    refetchAdsConfig,
-  } = useAds();
-  const { adBlockDetected, isChecking: isCheckingAdBlock, recheck: recheckAdBlock } =
-    useAdBlockDetector(adsConfig?.enabledOnPwa ? adsConfig : undefined);
+  const gate = useServerAdBlockGate('pwa');
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 200);
-
-  const adsOnPwaHint = settings
-    ? Boolean(settings.features?.adsEnabled && settings.features?.adsOnPwa)
-    : undefined;
-  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, !adsConfig, {
-    isNetworkError: adsConfigNetworkError,
-    adsEnabledHint: adsOnPwaHint,
-  });
-
-  const shouldGateServers = Boolean(
-    (adsConfig?.enabled &&
-      adsConfig.enabledOnPwa &&
-      !adsConfig.adFree &&
-      adsConfig.antiAdblock?.enabled &&
-      adsConfig.antiAdblock?.blockServersIfAdblock &&
-      adBlockDetected) ||
-      isAdsConfigBlocked,
-  );
+  const shouldGateServers = gate.isBlocked;
 
   const { owned, shared } = useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase();
@@ -83,7 +56,11 @@ export function Servers() {
       title="Servers"
       subtitle={data ? `${total} server${total === 1 ? '' : 's'}` : undefined}
       actions={
-        <BarButton label="New server" onClick={() => !shouldGateServers && navigate('/servers/new')}>
+        <BarButton
+          label="New server"
+          disabled={shouldGateServers || gate.isPendingCheck}
+          onClick={() => navigate('/servers/new')}
+        >
           <Plus size={21} />
         </BarButton>
       }
@@ -93,16 +70,15 @@ export function Servers() {
           <PwaAdBlockNotice
             title="Server management blocked"
             description="An ad blocker was detected on this page. Non-intrusive ads help keep free servers online — disable your ad blocker here to view and manage your servers."
-            showUpgradeCta={adsConfig?.antiAdblock?.showUpgradeCta !== false}
-            exemptions={adsConfig?.exemptions}
-            isChecking={isCheckingAdBlock}
-            onRecheck={() => {
-              if (adsConfigError) {
-                void refetchAdsConfig();
-              }
-              void recheckAdBlock({ manual: true });
-            }}
+            showUpgradeCta={gate.adsConfig?.antiAdblock?.showUpgradeCta !== false}
+            exemptions={gate.adsConfig?.exemptions}
+            isChecking={gate.isChecking}
+            onRecheck={gate.recheck}
           />
+        </Section>
+      ) : gate.isPendingCheck ? (
+        <Section>
+          <SkeletonPanel />
         </Section>
       ) : (
         <>
@@ -153,9 +129,9 @@ export function Servers() {
           <ServerGroup title="Shared with you" delayed servers={shared} />
         </>
       )}
-      <PwaAdSlot slot="dashboard_store_bottom" section />
         </>
       )}
+      <PwaAdSlot slot="dashboard_store_bottom" section />
     </Screen>
   );
 }

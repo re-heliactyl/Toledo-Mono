@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { ArrowRight, Clock, Coins, RefreshCw, RotateCw, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
 import { useSettings } from '@/hooks/useSettings';
 import {
@@ -10,6 +10,7 @@ import {
   type AdsConfig,
 } from '@/hooks/useAds';
 import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
+import { useServerAdBlockGate } from '@/hooks/useServerAdBlockGate';
 import {
   AD_FREE_REASON_LABELS,
   computeAdSlotView,
@@ -19,6 +20,41 @@ import {
   useMediaMatches,
 } from '@/components/ads/adSlotShared';
 import { formatRemainingTime, useLootLabsEarn } from '@/components/ads/lootLabsShared';
+import { Screen } from '../nav/Screen';
+import { Section, SkeletonPanel } from '../ui';
+
+export function PwaServerAccessGate() {
+  const gate = useServerAdBlockGate('pwa');
+
+  if (gate.isBlocked) {
+    return (
+      <Screen title="Server access blocked" back="/dashboard" refreshable={false}>
+        <Section>
+          <PwaAdBlockNotice
+            title="Server management blocked"
+            description="An ad blocker was detected on this device. Non-intrusive ads help keep free servers online — disable your ad blocker and return to Home or Servers to verify and access your servers."
+            showUpgradeCta={gate.adsConfig?.antiAdblock?.showUpgradeCta !== false}
+            exemptions={gate.adsConfig?.exemptions}
+            isChecking={gate.isChecking}
+            onRecheck={gate.recheck}
+          />
+        </Section>
+      </Screen>
+    );
+  }
+
+  if (gate.isPendingCheck) {
+    return (
+      <Screen title="" back="/dashboard" refreshable={false}>
+        <Section>
+          <SkeletonPanel rows={4} />
+        </Section>
+      </Screen>
+    );
+  }
+
+  return <Outlet />;
+}
 
 export function PwaAdSlot({ slot, section = false }: { slot: AdSlotKey; section?: boolean }) {
   const location = useLocation();

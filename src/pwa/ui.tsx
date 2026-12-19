@@ -92,17 +92,20 @@ export function Loading() {
 }
 
 /** Round icon button for the navigation bar. */
-export function BarButton({ label, onClick, children, badge }: {
+export function BarButton({ label, onClick, children, badge, disabled = false }: {
   label: string;
   onClick: () => void;
   children: ReactNode;
   badge?: number;
+  disabled?: boolean;
 }) {
   return (
     <button
       className="app-barbutton"
       aria-label={label}
+      disabled={disabled}
       onClick={() => {
+        if (disabled) return;
         haptic();
         onClick();
       }}

@@ -1,11 +1,18 @@
 import { useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Fingerprint, LoaderCircle } from 'lucide-react';
+import { Fingerprint, LoaderCircle, RefreshCw } from 'lucide-react';
 import { useSettings } from '@/hooks/useSettings';
 import { signOut } from '../data';
-import { base64UrlToBytes } from '../encoding';
-import { clearPrivateSession } from '@/lib/sessionCache';
-import { apiClient, assertApiOk, unwrapApiResponse } from '@/lib/api/client';
+import { clearPrivateSession, sessionQueryKey } from '@/lib/sessionCache';
+import { apiClient, assertApiOk } from '@/lib/api/client';
+import { usePwaDiscordHandoff } from '../hooks/usePwaDiscordHandoff';
+import { signInWithPasskey } from '../lib/passkeySignIn';
+import {
+  clearPendingPwaDiscordFlow,
+  consumeInitialPwaAuthError,
+  formatPairingCode,
+  isIosDevice,
+} from '../lib/pwaDiscordFlow';
 
 function Brand() {
   const { settings } = useSettings();
@@ -18,62 +25,6 @@ function Brand() {
   );
 }
 
-/* ───────────── Passkey helpers ───────────── */
-
-function bufferToBase64url(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-}
-
-interface RawCredentialDescriptor {
-  id: string;
-  type: PublicKeyCredentialType;
-  transports?: AuthenticatorTransport[];
-}
-
-interface RawRequestOptions extends Omit<PublicKeyCredentialRequestOptions, 'challenge' | 'allowCredentials'> {
-  challenge: string;
-  allowCredentials?: RawCredentialDescriptor[];
-}
-
-async function signInWithPasskey(): Promise<void> {
-  const raw = unwrapApiResponse(
-    await apiClient.GET('/auth/passkey/options'),
-    'Failed to start passkey sign in'
-  );
-  if (!raw) throw new Error('Failed to start passkey sign in');
-
-  const options = raw as unknown as RawRequestOptions;
-  const credential = (await navigator.credentials.get({
-    publicKey: {
-      ...options,
-      challenge: base64UrlToBytes(options.challenge),
-      allowCredentials: options.allowCredentials?.map((c) => ({ ...c, id: base64UrlToBytes(c.id) })),
-    },
-  })) as PublicKeyCredential | null;
-  if (!credential) throw new Error('Sign in was cancelled');
-
-  const assertion = credential.response as AuthenticatorAssertionResponse;
-  const verifyRes = await apiClient.POST('/auth/passkey/verify', {
-    body: {
-      id: credential.id,
-      rawId: bufferToBase64url(credential.rawId),
-      type: credential.type as 'public-key',
-      response: {
-        clientDataJSON: bufferToBase64url(assertion.clientDataJSON),
-        authenticatorData: bufferToBase64url(assertion.authenticatorData),
-        signature: bufferToBase64url(assertion.signature),
-        ...(assertion.userHandle ? { userHandle: bufferToBase64url(assertion.userHandle) } : {}),
-      },
-    },
-  });
-  assertApiOk(verifyRes, 'Failed to verify passkey');
-}
-
-/* ───────────── Screens ───────────── */
-
 function DiscordIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -84,26 +35,47 @@ function DiscordIcon() {
 
 export function SignIn() {
   const queryClient = useQueryClient();
+  const { settings } = useSettings();
   const [pending, setPending] = useState<'discord' | 'passkey' | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    consumeInitialPwaAuthError(settings?.features?.godPackVpnAccess),
+  );
   const passkeysSupported = typeof window !== 'undefined' && 'PublicKeyCredential' in window;
+  const ios = isIosDevice();
 
-  const discord = () => {
-    setPending('discord');
-    clearPrivateSession();
-    window.location.href = '/auth/discord/login';
-  };
+  const {
+    flow,
+    awaitingHandoff,
+    setAwaitingHandoff,
+    checkingHandoff,
+    discordHref,
+    checkHandoffStatus,
+    handleDiscordClick,
+    cancelHandoff,
+  } = usePwaDiscordHandoff({
+    ios,
+    setPending,
+    setError,
+  });
 
   const passkey = async () => {
     setPending('passkey');
     setError(null);
+    clearPendingPwaDiscordFlow();
+    setAwaitingHandoff(false);
     clearPrivateSession();
     try {
       await signInWithPasskey();
-      await queryClient.invalidateQueries({ queryKey: ['pwa', 'session'] });
+      await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
     } catch (err) {
       const name = err instanceof DOMException ? err.name : '';
-      setError(name === 'NotAllowedError' ? 'Sign in was cancelled' : err instanceof Error ? err.message : 'Sign in failed');
+      setError(
+        name === 'NotAllowedError'
+          ? 'Sign in was cancelled'
+          : err instanceof Error
+            ? err.message
+            : 'Sign in failed',
+      );
       setPending(null);
     }
   };
@@ -112,22 +84,73 @@ export function SignIn() {
     <div className="app-signin">
       <div className="app-appear">
         <Brand />
-        <h1 className="app-title" style={{ marginTop: 28 }}>Sign in</h1>
-        <p className="app-subtitle">Manage your servers from your phone.</p>
+        <h1 className="app-title" style={{ marginTop: 28 }}>
+          {awaitingHandoff ? 'Finish signing in' : 'Sign in'}
+        </h1>
+        <p className="app-subtitle">
+          {awaitingHandoff
+            ? 'Approve the Discord sign-in in the browser window, then tap Done to return here.'
+            : 'Manage your servers from your phone.'}
+        </p>
       </div>
-      <div className="app-signin-actions app-appear app-appear--delayed">
-        <button className="app-button app-button--primary app-button--block" onClick={discord} disabled={pending !== null}>
-          {pending === 'discord' ? <LoaderCircle size={18} className="app-spin" /> : <DiscordIcon />}
-          Continue with Discord
-        </button>
-        {passkeysSupported && (
-          <button className="app-button app-button--outline app-button--block" onClick={passkey} disabled={pending !== null}>
-            {pending === 'passkey' ? <LoaderCircle size={18} className="app-spin" /> : <Fingerprint size={18} />}
-            Sign in with passkey
+
+      {awaitingHandoff && flow ? (
+        <div className="app-signin-actions app-appear app-appear--delayed">
+          <div className="app-panel app-pairing">
+            <div className="app-pairing-label">Verification code</div>
+            <div className="app-pairing-code">{formatPairingCode(flow.pairingCode)}</div>
+            <p className="app-pairing-hint">Confirm this code matches before approving in Discord.</p>
+          </div>
+          <button
+            type="button"
+            className="app-button app-button--primary app-button--block"
+            disabled={checkingHandoff}
+            onClick={() => void checkHandoffStatus(flow)}
+          >
+            <RefreshCw size={16} className={checkingHandoff ? 'app-spin' : undefined} />
+            {checkingHandoff ? 'Checking…' : 'I finished signing in'}
           </button>
-        )}
-        {error && <p className="app-error">{error}</p>}
-      </div>
+          <button
+            type="button"
+            className="app-button app-button--outline app-button--block"
+            onClick={cancelHandoff}
+          >
+            Cancel
+          </button>
+          {error && <p className="app-error">{error}</p>}
+        </div>
+      ) : (
+        <div className="app-signin-actions app-appear app-appear--delayed">
+          <a
+            href={discordHref}
+            target={ios ? '_blank' : undefined}
+            rel={ios ? 'noopener' : undefined}
+            className="app-button app-button--primary app-button--block app-signin-link"
+            aria-disabled={pending !== null}
+            onClick={(event) => {
+              if (pending !== null) {
+                event.preventDefault();
+                return;
+              }
+              handleDiscordClick();
+            }}
+          >
+            {pending === 'discord' ? <LoaderCircle size={18} className="app-spin" /> : <DiscordIcon />}
+            Continue with Discord
+          </a>
+          {passkeysSupported && (
+            <button
+              className="app-button app-button--outline app-button--block"
+              onClick={passkey}
+              disabled={pending !== null}
+            >
+              {pending === 'passkey' ? <LoaderCircle size={18} className="app-spin" /> : <Fingerprint size={18} />}
+              Sign in with passkey
+            </button>
+          )}
+          {error && <p className="app-error">{error}</p>}
+        </div>
+      )}
     </div>
   );
 }
@@ -149,7 +172,7 @@ export function TwoFactor() {
         await apiClient.POST('/auth/2fa/verify', {
           body: { code: trimmed },
         }),
-        'Invalid verification code'
+        'Invalid verification code',
       );
       await queryClient.invalidateQueries({ queryKey: ['pwa', 'session'] });
     } catch (err) {
@@ -180,11 +203,20 @@ export function TwoFactor() {
           onChange={(e) => setCode(e.target.value)}
           autoFocus
         />
-        <button type="submit" className="app-button app-button--primary app-button--block" disabled={pending || !code.trim()}>
+        <button
+          type="submit"
+          className="app-button app-button--primary app-button--block"
+          disabled={pending || !code.trim()}
+        >
           {pending && <LoaderCircle size={18} className="app-spin" />}
           Verify
         </button>
-        <button type="button" className="app-button app-button--outline app-button--block" onClick={cancel} disabled={pending}>
+        <button
+          type="button"
+          className="app-button app-button--outline app-button--block"
+          onClick={cancel}
+          disabled={pending}
+        >
           Use another account
         </button>
         {error && <p className="app-error">{error}</p>}

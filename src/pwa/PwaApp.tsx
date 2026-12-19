@@ -6,9 +6,11 @@ import { fetchSessionStatus } from './data';
 import { Loading, TabBar } from './ui';
 import { Stack } from './nav/Stack';
 import { Banned, SignIn, TwoFactor } from './screens/SignIn';
+import { clearPendingPwaDiscordFlow } from './lib/pwaDiscordFlow';
 import { notificationsKey, useNotifications } from './queries';
 import { resyncPush, setAppBadge } from './push';
 import { NotificationPrompt } from './NotificationPrompt';
+import { PwaServerAccessGate } from './ads/PwaAds';
 import { sessionQueryKey, useSessionUserId } from '@/lib/sessionCache';
 
 // Lazy-loaded PWA route/page screens (code-split per screen)
@@ -88,22 +90,24 @@ function renderRoute(location: Location) {
         <Route path="/coins/afk" element={<Navigate to="/rewards/afk" replace />} />
         <Route path="/advent" element={<Navigate to="/rewards/advent" replace />} />
         <Route path="/boosts" element={<Navigate to="/store?tab=boosts" replace />} />
-        <Route path="/servers/new" element={<CreateServer />} />
-        <Route path="/server/:id" element={<ServerOverview />} />
-        <Route path="/server/:id/overview" element={<ServerOverview />} />
-        <Route path="/server/:id/console" element={<ServerConsole />} />
-        <Route path="/server/:id/files" element={<ServerFiles />} />
-        <Route path="/server/:id/edit" element={<FileEditor />} />
-        <Route path="/server/:id/network" element={<ServerNetwork />} />
-        <Route path="/server/:id/subdomains" element={<ServerNetwork />} />
-        <Route path="/server/:id/backups" element={<ServerBackups />} />
-        <Route path="/server/:id/databases" element={<ServerDatabases />} />
-        <Route path="/server/:id/users" element={<ServerUsers />} />
-        <Route path="/server/:id/settings" element={<ServerSettings />} />
-        <Route path="/server/:id/logs" element={<ServerActivity />} />
-        <Route path="/server/:id/activity" element={<ServerActivity />} />
-        {/* Other classic dashboard deep links (/server/:id/plugins…) open the server overview. */}
-        <Route path="/server/:id/*" element={<ServerOverview />} />
+        <Route element={<PwaServerAccessGate />}>
+          <Route path="/servers/new" element={<CreateServer />} />
+          <Route path="/server/:id" element={<ServerOverview />} />
+          <Route path="/server/:id/overview" element={<ServerOverview />} />
+          <Route path="/server/:id/console" element={<ServerConsole />} />
+          <Route path="/server/:id/files" element={<ServerFiles />} />
+          <Route path="/server/:id/edit" element={<FileEditor />} />
+          <Route path="/server/:id/network" element={<ServerNetwork />} />
+          <Route path="/server/:id/subdomains" element={<ServerNetwork />} />
+          <Route path="/server/:id/backups" element={<ServerBackups />} />
+          <Route path="/server/:id/databases" element={<ServerDatabases />} />
+          <Route path="/server/:id/users" element={<ServerUsers />} />
+          <Route path="/server/:id/settings" element={<ServerSettings />} />
+          <Route path="/server/:id/logs" element={<ServerActivity />} />
+          <Route path="/server/:id/activity" element={<ServerActivity />} />
+          {/* Other classic dashboard deep links (/server/:id/plugins…) open the server overview. */}
+          <Route path="/server/:id/*" element={<ServerOverview />} />
+        </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Suspense>
@@ -141,6 +145,9 @@ function PushBridge() {
 }
 
 function SignedIn() {
+  useEffect(() => {
+    clearPendingPwaDiscordFlow();
+  }, []);
   return (
     <>
       <PushBridge />

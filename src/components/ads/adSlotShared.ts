@@ -23,9 +23,35 @@ export type AdSlotScriptStatus = 'loaded' | 'error';
 type AdSlotScriptListener = (slot: AdSlotKey, status: AdSlotScriptStatus) => void;
 type RemountListener = () => void;
 
+const SLOT_BLOCKED_STORAGE_KEY = 'toledo_adblock_slot_blocked';
+
 const scriptStatusListeners = new Set<AdSlotScriptListener>();
 const remountListeners = new Set<RemountListener>();
 const blockedSlots = new Set<AdSlotKey>();
+const mountedProbedSlotCounts = new Map<AdSlotKey, number>();
+
+function readPersistedSlotBlocked(): boolean {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SLOT_BLOCKED_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writePersistedSlotBlocked(blocked: boolean): void {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    if (blocked) {
+      sessionStorage.setItem(SLOT_BLOCKED_STORAGE_KEY, '1');
+    } else {
+      sessionStorage.removeItem(SLOT_BLOCKED_STORAGE_KEY);
+    }
+  } catch {
+    // Storage may be unavailable in restricted webviews.
+  }
+}
+
+let slotBlockedInSession = readPersistedSlotBlocked();
 
 function createProbeNonce(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -37,12 +63,43 @@ function createProbeNonce(): string {
 export function reportAdSlotScriptStatus(slot: AdSlotKey, status: AdSlotScriptStatus): void {
   if (status === 'error') {
     blockedSlots.add(slot);
+    slotBlockedInSession = true;
+    writePersistedSlotBlocked(true);
   } else {
     blockedSlots.delete(slot);
+    if (blockedSlots.size === 0) {
+      slotBlockedInSession = false;
+      writePersistedSlotBlocked(false);
+    }
   }
   for (const listener of scriptStatusListeners) {
     listener(slot, status);
   }
+}
+
+export function hasActiveOrPersistedSlotBlock(): boolean {
+  return slotBlockedInSession || blockedSlots.size > 0;
+}
+
+export function clearPersistedSlotBlock(): void {
+  slotBlockedInSession = false;
+  writePersistedSlotBlocked(false);
+}
+
+export function registerMountedProbedAdSlot(slot: AdSlotKey): () => void {
+  mountedProbedSlotCounts.set(slot, (mountedProbedSlotCounts.get(slot) ?? 0) + 1);
+  return () => {
+    const next = (mountedProbedSlotCounts.get(slot) ?? 1) - 1;
+    if (next <= 0) {
+      mountedProbedSlotCounts.delete(slot);
+    } else {
+      mountedProbedSlotCounts.set(slot, next);
+    }
+  };
+}
+
+export function getMountedProbedAdSlots(): AdSlotKey[] {
+  return [...mountedProbedSlotCounts.keys()];
 }
 
 export function subscribeAdSlotScriptStatus(listener: AdSlotScriptListener): () => void {
@@ -331,6 +388,7 @@ export function mountSandboxedIframe(
 
     if (options.probe && typeof window !== 'undefined') {
       const { slot, nonce } = options.probe;
+      const unregisterMountedSlot = registerMountedProbedAdSlot(slot);
       const onMessage = (event: MessageEvent) => {
         if (event.source !== iframe.contentWindow) return;
         const data: unknown = event.data;
@@ -354,6 +412,7 @@ export function mountSandboxedIframe(
       };
       window.addEventListener('message', onMessage);
       cleanupMessageListener = () => {
+        unregisterMountedSlot();
         window.removeEventListener('message', onMessage);
       };
     }

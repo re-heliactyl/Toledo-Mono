@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Fingerprint, AlertCircle, RefreshCw } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
+import { resolveAuthError } from '@/lib/authErrors';
 import { clearPrivateSession } from '@/lib/sessionCache';
 import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 
@@ -134,37 +135,13 @@ const AuthPage = () => {
   // Check for VPN or Discord auth errors in URL
   useEffect(() => {
     const error = searchParams.get('error');
-    if (error === 'vpn') {
-      if (isSettingsLoading) return;
-      const packHint = settings?.features?.godPackVpnAccess
-        ? ' God Pack members can sign in through a VPN.'
-        : '';
-      setErrorMessage(`VPN detected! Please disable your VPN or proxy to continue.${packHint}`);
-      showToast('VPN Detected', `Please disable your VPN or proxy to continue.${packHint}`);
-    } else if (error === 'discord_session_expired') {
-      setErrorMessage('Discord login expired before it could finish. Please try again from a fresh login window.');
-      showToast('Session Expired', 'Discord login expired before it could finish. Please try again.');
-    } else if (error === 'discord_email_in_use') {
-      setErrorMessage('This Discord email is already linked to another dashboard account. Contact support so the accounts can be merged or updated safely.');
-      showToast('Email Already In Use', 'This Discord email is already linked to another account on this dashboard.');
-    } else if (error === 'discord_email_unavailable') {
-      setErrorMessage('Discord did not provide an email address for this account. Please verify the email on Discord and try again.');
-      showToast('Discord Email Missing', 'Discord did not provide an email address for this account.');
-    } else if (error === 'discord_oauth_error') {
-      setErrorMessage('Discord rejected the authentication request. Please try again in a moment.');
-      showToast('Discord Error', 'Discord rejected the authentication request. Please try again.');
-    } else if (error === 'discord_missing_code') {
-      setErrorMessage('Discord did not return a valid login code. Please start the login again.');
-      showToast('Discord Login Failed', 'Discord did not return a valid login code.');
-    } else if (error === 'discord' || error === 'discord_auth_failed') {
-      setErrorMessage(
-        'Discord authentication failed. If email/password sign-in is unavailable on this instance, please contact support.'
-      );
-      showToast(
-        'Authentication Failed',
-        'Discord authentication failed. Please try again or contact support.'
-      );
-    }
+    if (error === 'vpn' && isSettingsLoading) return;
+    const resolved = resolveAuthError(error, {
+      godPackVpnAccess: settings?.features?.godPackVpnAccess,
+    });
+    if (!resolved) return;
+    setErrorMessage(resolved.message);
+    showToast(resolved.title, resolved.toastDescription);
   }, [searchParams, showToast, isSettingsLoading, settings?.features?.godPackVpnAccess]);
 
   useEffect(() => {

@@ -426,6 +426,41 @@
   margin-top: 28px;
 }
 
+.app-signin-link {
+  text-decoration: none;
+}
+
+.app-signin-link[aria-disabled='true'] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.app-pairing {
+  padding: 18px 16px;
+  text-align: center;
+}
+
+.app-pairing-label {
+  font-size: 12px;
+  color: var(--app-text-muted);
+}
+
+.app-pairing-code {
+  margin-top: 6px;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.app-pairing-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--app-text-muted);
+}
+
 .app-error {
   margin-top: 14px;
   font-size: 12px;

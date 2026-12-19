@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isDntSuppressed, type AdsConfig } from '@/hooks/useAds';
+import { isDntSuppressed, type AdSlotKey, type AdsConfig } from '@/hooks/useAds';
 import {
+  clearPersistedSlotBlock,
   getBlockedAdSlots,
+  getMountedProbedAdSlots,
+  hasActiveOrPersistedSlotBlock,
+  isForbiddenAdPath,
   subscribeAdSlotScriptStatus,
   triggerAdSlotRemount,
 } from '@/components/ads/adSlotShared';
@@ -19,13 +23,52 @@ export interface AdBlockDetectorState {
 }
 
 type NetworkProbeOutcome = 'ok' | 'blocked' | 'timeout';
+export type SlotVerificationOutcome = 'loaded' | 'error' | 'timeout';
 
 const BAIT_CLASS_NAMES =
   'adsbox ad-banner pub_300x250 textads banner-ads ad-unit adsbygoogle ad-slot sponsored-ad';
 
 const NETWORK_PROBE_TIMEOUT_MS = 8000;
 const NETWORK_PROBE_RETRY_DELAY_MS = 350;
+const SLOT_VERIFY_TIMEOUT_MS = 6000;
 const MAX_PROBE_URLS = 3;
+
+function waitForMountedSlotVerification(
+  expectedSlots: AdSlotKey[],
+  timeoutMs: number,
+): Promise<SlotVerificationOutcome> {
+  if (expectedSlots.length === 0) {
+    return Promise.resolve('loaded');
+  }
+
+  return new Promise((resolve) => {
+    const pending = new Set<AdSlotKey>(expectedSlots);
+    let settled = false;
+
+    const finish = (outcome: SlotVerificationOutcome) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      unsubscribe();
+      resolve(outcome);
+    };
+
+    const unsubscribe = subscribeAdSlotScriptStatus((slot, status) => {
+      if (status === 'error') {
+        finish('error');
+        return;
+      }
+      pending.delete(slot);
+      if (pending.size === 0) {
+        finish('loaded');
+      }
+    });
+
+    const timer = window.setTimeout(() => {
+      finish('timeout');
+    }, timeoutMs);
+  });
+}
 
 function shouldShortCircuit(adsConfig: AdsConfig | null | undefined): boolean {
   if (!adsConfig) return true;
@@ -200,6 +243,15 @@ async function runNetworkProbe(scriptUrl: string): Promise<boolean> {
   return isOriginReachable();
 }
 
+async function resolveSlotVerificationOutcome(outcome: SlotVerificationOutcome): Promise<boolean> {
+  if (outcome === 'loaded') {
+    clearPersistedSlotBlock();
+    return false;
+  }
+  // Keep the gate closed if the previously blocked ad script still errors or fails to load.
+  return isOriginReachable();
+}
+
 /**
  * Multi-signal Anti-AdBlock hook:
  * 1. DOM cosmetic bait (CSS content blockers)
@@ -212,7 +264,9 @@ export function useAdBlockDetector(
   adsConfig: AdsConfig | null | undefined,
 ): AdBlockDetectorState {
   const shortCircuit = shouldShortCircuit(adsConfig);
-  const [adBlockDetected, setAdBlockDetected] = useState(false);
+  const [adBlockDetected, setAdBlockDetected] = useState(
+    () => !shortCircuit && hasActiveOrPersistedSlotBlock(),
+  );
   const [checked, setChecked] = useState(() => shortCircuit);
   const wasShortCircuitRef = useRef(shortCircuit);
   const [isChecking, setIsChecking] = useState(false);
@@ -242,8 +296,17 @@ export function useAdBlockDetector(
       return false;
     }
 
+    const hadSlotBlock = hasActiveOrPersistedSlotBlock();
+    const mountedSlots = getMountedProbedAdSlots();
+
+    let slotVerificationPromise: Promise<SlotVerificationOutcome> | null = null;
+
     if (manual) {
       probeEpochRef.current += 1;
+      // Subscribe before triggering remount so fast synchronous/cached script events are never missed.
+      if (hadSlotBlock && mountedSlots.length > 0) {
+        slotVerificationPromise = waitForMountedSlotVerification(mountedSlots, SLOT_VERIFY_TIMEOUT_MS);
+      }
       triggerAdSlotRemount();
     } else if (activeProbeRef.current) {
       return activeProbeRef.current;
@@ -254,10 +317,11 @@ export function useAdBlockDetector(
       if (mountedRef.current) setIsChecking(true);
 
       try {
-        const domBlocked = await runDomBaitProbe();
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        const domBlocked = offline ? false : await runDomBaitProbe();
         let networkBlocked = false;
 
-        if (!domBlocked && currentConfig) {
+        if (!offline && !domBlocked && currentConfig) {
           const probeUrls = getProbeUrls(currentConfig);
           for (const url of probeUrls) {
             if (await runNetworkProbe(url)) {
@@ -267,15 +331,40 @@ export function useAdBlockDetector(
           }
         }
 
-        const slotScriptBlocked =
-          !manual &&
-          getBlockedAdSlots().length > 0 &&
-          (await isOriginReachable());
+        let slotScriptBlocked = false;
+        if (
+          !offline &&
+          !domBlocked &&
+          !networkBlocked &&
+          (manual ? hadSlotBlock : hasActiveOrPersistedSlotBlock())
+        ) {
+          if (slotVerificationPromise) {
+            slotScriptBlocked = await resolveSlotVerificationOutcome(await slotVerificationPromise);
+          } else {
+            const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+            const currentMountedSlots = getMountedProbedAdSlots();
+            if (currentMountedSlots.length > 0) {
+              const slotOutcome = await waitForMountedSlotVerification(
+                currentMountedSlots,
+                SLOT_VERIFY_TIMEOUT_MS,
+              );
+              slotScriptBlocked = await resolveSlotVerificationOutcome(slotOutcome);
+            } else if (isForbiddenAdPath(currentPath)) {
+              // Cannot verify a `$script`-only blocker on an ad-free route; keep blocked until verified on a page with an ad slot.
+              slotScriptBlocked = await isOriginReachable();
+            } else if (getBlockedAdSlots().length > 0) {
+              slotScriptBlocked = await isOriginReachable();
+            } else {
+              // No probed ad slots are configured/mounted on this allowed route, so clear stale persisted slot block.
+              clearPersistedSlotBlock();
+              slotScriptBlocked = false;
+            }
+          }
+        } else if (!offline && !domBlocked && !networkBlocked && getBlockedAdSlots().length > 0) {
+          slotScriptBlocked = await isOriginReachable();
+        }
 
-        const detected =
-          typeof navigator !== 'undefined' && navigator.onLine === false
-            ? false
-            : domBlocked || networkBlocked || slotScriptBlocked;
+        const detected = offline ? false : domBlocked || networkBlocked || slotScriptBlocked;
 
         if (mountedRef.current && probeEpochRef.current === epoch) {
           setAdBlockDetected(detected);
@@ -304,7 +393,7 @@ export function useAdBlockDetector(
 
     return subscribeAdSlotScriptStatus((_slot, status) => {
       if (status === 'loaded') {
-        if (getBlockedAdSlots().length === 0) {
+        if (!activeProbeRef.current && getBlockedAdSlots().length === 0) {
           void recheck();
         }
         return;
@@ -314,7 +403,7 @@ export function useAdBlockDetector(
       void isOriginReachable().then((online) => {
         if (!online || !mountedRef.current || probeEpochRef.current !== epoch) return;
         if (shouldShortCircuit(adsConfigRef.current)) return;
-        if (getBlockedAdSlots().length === 0) return;
+        if (getBlockedAdSlots().length === 0 && !hasActiveOrPersistedSlotBlock()) return;
         setAdBlockDetected(true);
         setChecked(true);
       });
@@ -335,6 +424,9 @@ export function useAdBlockDetector(
       // reporting "checked" so consumers never read a stale "not blocked" state
       // (e.g. the AFK pages must not send ad_status=false before the first probe).
       setChecked(false);
+      if (hasActiveOrPersistedSlotBlock()) {
+        setAdBlockDetected(true);
+      }
       wasShortCircuitRef.current = false;
     }
 
