@@ -11,9 +11,75 @@ export const FORBIDDEN_ROUTE_PREFIXES = [
   '/admin',
 ] as const;
 
-const OPAQUE_IFRAME_SANDBOX = 'allow-scripts';
+// Keep srcdoc iframes opaque (never add allow-same-origin) so third-party ad scripts
+// cannot touch parent DOM, cookies, or storage, while allowing ad click-through popups.
+const OPAQUE_IFRAME_SANDBOX =
+  'allow-scripts allow-popups allow-popups-to-escape-sandbox';
 const CROSS_ORIGIN_IFRAME_SANDBOX =
   'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox';
+
+export type AdSlotScriptStatus = 'loaded' | 'error';
+
+type AdSlotScriptListener = (slot: AdSlotKey, status: AdSlotScriptStatus) => void;
+type RemountListener = () => void;
+
+const scriptStatusListeners = new Set<AdSlotScriptListener>();
+const remountListeners = new Set<RemountListener>();
+const blockedSlots = new Set<AdSlotKey>();
+
+function createProbeNonce(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+export function reportAdSlotScriptStatus(slot: AdSlotKey, status: AdSlotScriptStatus): void {
+  if (status === 'error') {
+    blockedSlots.add(slot);
+  } else {
+    blockedSlots.delete(slot);
+  }
+  for (const listener of scriptStatusListeners) {
+    listener(slot, status);
+  }
+}
+
+export function subscribeAdSlotScriptStatus(listener: AdSlotScriptListener): () => void {
+  scriptStatusListeners.add(listener);
+  return () => {
+    scriptStatusListeners.delete(listener);
+  };
+}
+
+export function getBlockedAdSlots(): AdSlotKey[] {
+  return [...blockedSlots];
+}
+
+export function clearBlockedAdSlots(): void {
+  blockedSlots.clear();
+}
+
+export function triggerAdSlotRemount(): void {
+  clearBlockedAdSlots();
+  for (const listener of remountListeners) {
+    listener();
+  }
+}
+
+export function useAdSlotRemountVersion(): number {
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    const onRemount = () => setVersion((prev) => prev + 1);
+    remountListeners.add(onRemount);
+    return () => {
+      remountListeners.delete(onRemount);
+    };
+  }, []);
+
+  return version;
+}
 
 export const AD_FREE_REASON_LABELS: Record<Exclude<AdFreeReason, null>, string> = {
   god_pack: 'God Pack',
@@ -47,22 +113,22 @@ export function formatExemptionUpgradeCta(exemptions?: AdsConfig['exemptions']):
   }
 
   if (packLabels.length === 0) {
-    return 'Enable Auto Renew to remove all ads permanently';
+    return 'Enable Auto Renew to go ad-free';
   }
 
   if (packLabels.length === 1 && !autoRenewEnabled) {
-    return `Upgrade to ${packLabels[0]} to remove all ads permanently`;
+    return `Upgrade to ${packLabels[0]} to go ad-free`;
   }
 
   if (packLabels.length === 1 && autoRenewEnabled) {
-    return `Upgrade to ${packLabels[0]} or enable Auto Renew to remove all ads permanently`;
+    return `${packLabels[0]} or Auto Renew — go ad-free`;
   }
 
   const joinedPacks = packLabels.join(', ');
   if (autoRenewEnabled) {
-    return `Upgrade to ${joinedPacks}, or enable Auto Renew to remove all ads permanently`;
+    return `Go ad-free: ${joinedPacks}, or Auto Renew`;
   }
-  return `Upgrade to ${packLabels[0]} or ${packLabels[1]} to remove all ads permanently`;
+  return `Go ad-free: ${packLabels[0]} or ${packLabels[1]}`;
 }
 
 export function isForbiddenAdPath(pathname: string): boolean {
@@ -134,11 +200,27 @@ function escapeHtmlAttribute(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+export interface AdScriptProbeOptions {
+  slot: AdSlotKey;
+  nonce: string;
+}
+
+function buildProbeReporterScript(probe?: AdScriptProbeOptions): string {
+  if (!probe) return '';
+  const payloadBase = escapeInlineScriptJson({
+    type: 'toledo:ad-script-status',
+    nonce: probe.nonce,
+    slot: probe.slot,
+  });
+  return `<script>function __tr(s){try{var m=${payloadBase};m.status=s;window.parent.postMessage(m,'*');}catch(e){}}</script>`;
+}
+
 export function buildBannerSrcDoc(
   scriptUrl: string,
   atOptionsKey: string,
   width: number,
   height: number,
+  probe?: AdScriptProbeOptions,
 ): string {
   const atOptions = escapeInlineScriptJson({
     key: atOptionsKey,
@@ -148,13 +230,25 @@ export function buildBannerSrcDoc(
     params: {},
   });
   const safeScriptUrl = escapeHtmlAttribute(scriptUrl);
-  return `<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;display:flex;align-items:center;justify-content:center;}</style></head><body><script>window.atOptions=${atOptions};</script><script src="${safeScriptUrl}"></script></body></html>`;
+  const probeScript = buildProbeReporterScript(probe);
+  const probeAttrs = probe
+    ? ` onload="__tr('loaded')" onerror="__tr('error')"`
+    : '';
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;padding:0;width:100%;max-width:100%;background:transparent;overflow:hidden;display:flex;align-items:center;justify-content:center;}</style>${probeScript}</head><body><script>window.atOptions=${atOptions};</script><script src="${safeScriptUrl}"${probeAttrs}></script></body></html>`;
 }
 
-export function buildNativeSrcDoc(containerId: string, scriptUrl: string): string {
+export function buildNativeSrcDoc(
+  containerId: string,
+  scriptUrl: string,
+  probe?: AdScriptProbeOptions,
+): string {
   const safeContainerId = escapeHtmlAttribute(containerId);
   const safeScriptUrl = escapeHtmlAttribute(scriptUrl);
-  return `<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;}</style></head><body><div id="${safeContainerId}"></div><script src="${safeScriptUrl}"></script></body></html>`;
+  const probeScript = buildProbeReporterScript(probe);
+  const probeAttrs = probe
+    ? ` onload="__tr('loaded')" onerror="__tr('error')"`
+    : '';
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;padding:0;width:100%;max-width:100%;background:transparent;overflow:hidden;}</style>${probeScript}</head><body><div id="${safeContainerId}"></div><script src="${safeScriptUrl}"${probeAttrs}></script></body></html>`;
 }
 
 export function buildBannerFrameUrl(
@@ -195,6 +289,7 @@ export function mountSandboxedIframe(
     width?: number;
     height?: number;
     nativeHeight?: number;
+    probe?: AdScriptProbeOptions;
   },
 ): () => void {
   const iframe = document.createElement('iframe');
@@ -217,6 +312,7 @@ export function mountSandboxedIframe(
     iframe.style.height = `${options.nativeHeight ?? 120}px`;
   }
 
+  let cleanupMessageListener: (() => void) | undefined;
   const crossOriginFrameUrl = resolveCrossOriginFrameUrl(options.frameUrl);
   if (crossOriginFrameUrl) {
     // When a dedicated cookie-free HTTPS origin is configured (e.g. ads.example.com),
@@ -227,19 +323,51 @@ export function mountSandboxedIframe(
     iframe.src = options.crossOriginSrc;
   } else {
     // Default fallback: opaque-origin srcdoc sandbox prevents third-party scripts
-    // from touching the parent DOM, cookies, or storage.
+    // from touching parent DOM/cookies/storage. Send origin-only referrer so ad
+    // networks validate the publisher domain without receiving paths or query tokens.
     iframe.setAttribute('sandbox', OPAQUE_IFRAME_SANDBOX);
-    iframe.referrerPolicy = 'no-referrer';
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
     iframe.srcdoc = options.srcDoc;
+
+    if (options.probe && typeof window !== 'undefined') {
+      const { slot, nonce } = options.probe;
+      const onMessage = (event: MessageEvent) => {
+        if (event.source !== iframe.contentWindow) return;
+        const data: unknown = event.data;
+        if (!data || typeof data !== 'object') return;
+        const payload = data as {
+          type?: unknown;
+          nonce?: unknown;
+          slot?: unknown;
+          status?: unknown;
+        };
+        if (
+          payload.type !== 'toledo:ad-script-status' ||
+          payload.nonce !== nonce ||
+          payload.slot !== slot
+        ) {
+          return;
+        }
+        if (payload.status === 'loaded' || payload.status === 'error') {
+          reportAdSlotScriptStatus(slot, payload.status);
+        }
+      };
+      window.addEventListener('message', onMessage);
+      cleanupMessageListener = () => {
+        window.removeEventListener('message', onMessage);
+      };
+    }
   }
 
   container.appendChild(iframe);
   return () => {
+    cleanupMessageListener?.();
     container.innerHTML = '';
   };
 }
 
 export interface AdSlotViewState {
+  slot: AdSlotKey;
   slotConfig: AdSlotConfig | undefined;
   shouldRender: boolean;
   isBanner: boolean;
@@ -301,6 +429,7 @@ export function computeAdSlotView(params: {
   const canLoadScript = shouldRender && !(pauseWhenHidden && isTabHidden);
 
   return {
+    slot,
     slotConfig,
     shouldRender,
     isBanner,
@@ -322,6 +451,9 @@ export function mountAdSlotIframe(
 
   container.innerHTML = '';
   const frameOriginUrl = resolveCrossOriginFrameUrl(frameUrl) ?? '';
+  const probe: AdScriptProbeOptions | undefined = frameOriginUrl
+    ? undefined
+    : { slot: view.slot, nonce: createProbeNonce() };
 
   if (slotConfig.type === 'banner') {
     // Isolate window.atOptions inside a dedicated iframe so multiple banner units
@@ -343,9 +475,11 @@ export function mountAdSlotIframe(
         slotConfig.atOptionsKey,
         activeWidth,
         activeHeight,
+        probe,
       ),
       width: activeWidth,
       height: activeHeight,
+      probe,
     });
   }
 
@@ -355,7 +489,8 @@ export function mountAdSlotIframe(
     crossOriginSrc: frameOriginUrl
       ? buildNativeFrameUrl(frameOriginUrl, slotConfig.containerId, slotConfig.scriptUrl)
       : '',
-    srcDoc: buildNativeSrcDoc(slotConfig.containerId, slotConfig.scriptUrl),
+    srcDoc: buildNativeSrcDoc(slotConfig.containerId, slotConfig.scriptUrl, probe),
     nativeHeight: reservedMinHeight,
+    probe,
   });
 }

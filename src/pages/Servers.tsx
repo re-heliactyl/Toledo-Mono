@@ -943,7 +943,7 @@ export default function ServersPage() {
   };
 
   const { settings } = useSettings();
-  const { adsConfig, isError: adsConfigError, refetchAdsConfig } = useAds();
+  const { adsConfig, isError: adsConfigError, isNetworkError: adsConfigNetworkError, refetchAdsConfig } = useAds();
   const {
     adBlockDetected,
     isChecking: isCheckingAdBlock,
@@ -1141,7 +1141,10 @@ export default function ServersPage() {
   }
 
   const hasSubuserServers = filteredSubuserServers.length > 0;
-  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, !adsConfig);
+  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, !adsConfig, {
+    isNetworkError: adsConfigNetworkError,
+    adsEnabledHint: settings ? Boolean(settings.features?.adsEnabled) : undefined,
+  });
   const shouldGateServers = Boolean(
     (adsConfig?.enabled &&
       !adsConfig.adFree &&
@@ -1208,7 +1211,7 @@ export default function ServersPage() {
               if (adsConfigError) {
                 void refetchAdsConfig();
               }
-              void recheckAdBlock();
+              void recheckAdBlock({ manual: true });
             }}
           />
         ) : (

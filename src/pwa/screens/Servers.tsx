@@ -7,7 +7,8 @@ import { useDebouncedValue } from '../hooks';
 import { Screen } from '../nav/Screen';
 import { BarButton, EmptyPanel, Section, SkeletonPanel } from '../ui';
 import { ServerRow } from './ServerRow';
-import { useAds } from '@/hooks/useAds';
+import { useSettings } from '@/hooks/useSettings';
+import { isAdsConfigBlocked as checkAdsConfigBlocked, useAds } from '@/hooks/useAds';
 import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
 import { PwaAdBlockNotice, PwaAdSlot } from '../ads/PwaAds';
 
@@ -35,19 +36,34 @@ const ServerGroup = memo(function ServerGroup({
 export function Servers() {
   const navigate = useNavigate();
   const { data, isError } = useDashboard();
-  const { adsConfig } = useAds();
+  const { settings } = useSettings();
+  const {
+    adsConfig,
+    isError: adsConfigError,
+    isNetworkError: adsConfigNetworkError,
+    refetchAdsConfig,
+  } = useAds();
   const { adBlockDetected, isChecking: isCheckingAdBlock, recheck: recheckAdBlock } =
     useAdBlockDetector(adsConfig?.enabledOnPwa ? adsConfig : undefined);
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 200);
 
+  const adsOnPwaHint = settings
+    ? Boolean(settings.features?.adsEnabled && settings.features?.adsOnPwa)
+    : undefined;
+  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, !adsConfig, {
+    isNetworkError: adsConfigNetworkError,
+    adsEnabledHint: adsOnPwaHint,
+  });
+
   const shouldGateServers = Boolean(
-    adsConfig?.enabled &&
+    (adsConfig?.enabled &&
       adsConfig.enabledOnPwa &&
       !adsConfig.adFree &&
       adsConfig.antiAdblock?.enabled &&
       adsConfig.antiAdblock?.blockServersIfAdblock &&
-      adBlockDetected,
+      adBlockDetected) ||
+      isAdsConfigBlocked,
   );
 
   const { owned, shared } = useMemo(() => {
@@ -80,7 +96,12 @@ export function Servers() {
             showUpgradeCta={adsConfig?.antiAdblock?.showUpgradeCta !== false}
             exemptions={adsConfig?.exemptions}
             isChecking={isCheckingAdBlock}
-            onRecheck={() => void recheckAdBlock()}
+            onRecheck={() => {
+              if (adsConfigError) {
+                void refetchAdsConfig();
+              }
+              void recheckAdBlock({ manual: true });
+            }}
           />
         </Section>
       ) : (

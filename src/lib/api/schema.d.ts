@@ -17743,6 +17743,8 @@ export interface paths {
                                 christmasEffects: boolean;
                                 adventCalendar: boolean;
                                 godPackVpnAccess: boolean;
+                                adsEnabled?: boolean;
+                                adsOnPwa?: boolean;
                             } & {
                                 [key: string]: boolean;
                             };
@@ -26743,6 +26745,8 @@ export interface components {
             christmasEffects: boolean;
             adventCalendar: boolean;
             godPackVpnAccess: boolean;
+            adsEnabled?: boolean;
+            adsOnPwa?: boolean;
         } & {
             [key: string]: boolean;
         };
@@ -26762,6 +26766,8 @@ export interface components {
                 christmasEffects: boolean;
                 adventCalendar: boolean;
                 godPackVpnAccess: boolean;
+                adsEnabled?: boolean;
+                adsOnPwa?: boolean;
             } & {
                 [key: string]: boolean;
             };

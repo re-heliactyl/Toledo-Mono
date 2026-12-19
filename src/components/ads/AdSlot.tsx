@@ -1,7 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAds, type AdSlotKey } from '@/hooks/useAds';
-import { computeAdSlotView, mountAdSlotIframe, useMediaMatches } from './adSlotShared';
+import {
+  computeAdSlotView,
+  mountAdSlotIframe,
+  useAdSlotRemountVersion,
+  useMediaMatches,
+} from './adSlotShared';
 
 export interface AdSlotProps {
   slot: AdSlotKey;
@@ -14,6 +19,7 @@ export function AdSlot({ slot, className = '' }: AdSlotProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const isMobile = useMediaMatches('(max-width: 767px)');
   const isXlDesktop = useMediaMatches('(min-width: 1280px)');
+  const remountVersion = useAdSlotRemountVersion();
 
   const view = computeAdSlotView({
     adsConfig,
@@ -41,6 +47,7 @@ export function AdSlot({ slot, className = '' }: AdSlotProps) {
     view.reservedMinHeight,
     view.labelText,
     adsConfig?.adsterra?.frameUrl,
+    remountVersion,
   ]);
 
   if (!view.shouldRender || !view.slotConfig) {

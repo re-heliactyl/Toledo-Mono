@@ -3,6 +3,7 @@ import { queryKeys } from '@/lib/queryKeys';
 import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import { AlertCircle, Clock, Coins, Zap } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useSettings } from '@/hooks/useSettings';
 import { isAdsConfigBlocked as checkAdsConfigBlocked, useAds } from '@/hooks/useAds';
 import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
 import { AdBlockNotice, AdFreeBadge } from '@/components/ads/AdBlockNotice';
@@ -18,7 +19,8 @@ interface AfkWsMessage {
 }
 
 export default function AFKPage() {
-  const { adsConfig, isError: adsConfigError, refetchAdsConfig } = useAds();
+  const { settings } = useSettings();
+  const { adsConfig, isError: adsConfigError, isNetworkError: adsConfigNetworkError, refetchAdsConfig } = useAds();
   const {
     adBlockDetected,
     checked: adBlockChecked,
@@ -43,9 +45,15 @@ export default function AFKPage() {
 
   // If /api/afk/config loaded while /api/ads/config failed online, a content
   // blocker likely blocked the `/api/ads/config` endpoint itself.
-  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, Boolean(afkConfig));
+  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, Boolean(afkConfig), {
+    isNetworkError: adsConfigNetworkError,
+    adsEnabledHint: settings ? Boolean(settings.features?.adsEnabled) : undefined,
+  });
   const effectiveAdBlockDetected = adBlockDetected || isAdsConfigBlocked;
-  const effectiveAdBlockChecked = adBlockChecked || isAdsConfigBlocked;
+  const effectiveAdBlockChecked =
+    adBlockChecked ||
+    isAdsConfigBlocked ||
+    Boolean(!adsConfig && adsConfigError && settings && !settings.features?.adsEnabled);
 
   const wsRef = useRef<WebSocket | null>(null);
   const adBlockStateRef = useRef({
@@ -306,7 +314,7 @@ export default function AFKPage() {
             if (adsConfigError) {
               void refetchAdsConfig();
             }
-            void recheckAdBlock();
+            void recheckAdBlock({ manual: true });
           }}
         />
       ) : (

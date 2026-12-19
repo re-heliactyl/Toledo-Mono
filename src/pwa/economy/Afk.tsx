@@ -9,7 +9,8 @@ import { useIsTopScreen } from '../nav/Stack';
 import { Section } from '../ui';
 import { fetchAfkConfig } from './api';
 import { economyKey, formatCoins } from './shared';
-import { useAds } from '@/hooks/useAds';
+import { useSettings } from '@/hooks/useSettings';
+import { isAdsConfigBlocked as checkAdsConfigBlocked, useAds } from '@/hooks/useAds';
 import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
 import { PwaAdBlockNotice, PwaAdFreeBadge, PwaAdSlot } from '../ads/PwaAds';
 
@@ -81,22 +82,45 @@ function useWakeLock(active: boolean): boolean {
 export function AfkScreen() {
   const queryClient = useQueryClient();
   const isTop = useIsTopScreen();
-  const { adsConfig } = useAds();
+  const { settings } = useSettings();
+  const {
+    adsConfig,
+    isError: adsConfigError,
+    isNetworkError: adsConfigNetworkError,
+    refetchAdsConfig,
+  } = useAds();
   const {
     adBlockDetected,
     checked: adBlockChecked,
     isChecking: isCheckingAdBlock,
     recheck: recheckAdBlock,
   } = useAdBlockDetector(adsConfig);
-  const pwaAdsEnabled = Boolean(adsConfig?.enabled && adsConfig.enabledOnPwa);
+  const config = useQuery({ queryKey: economyKey('afk'), queryFn: fetchAfkConfig });
+  const adsOnPwaHint = settings
+    ? Boolean(settings.features?.adsEnabled && settings.features?.adsOnPwa)
+    : undefined;
+  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, Boolean(config.data), {
+    isNetworkError: adsConfigNetworkError,
+    adsEnabledHint: adsOnPwaHint,
+  });
+  const effectiveAdBlockDetected = adBlockDetected || isAdsConfigBlocked;
+  const effectiveAdBlockChecked =
+    adBlockChecked ||
+    isAdsConfigBlocked ||
+    Boolean(!adsConfig && adsConfigError && settings && adsOnPwaHint === false);
+  const pwaAdsEnabled = Boolean(
+    (adsConfig?.enabled && adsConfig.enabledOnPwa) || isAdsConfigBlocked,
+  );
+  const [serverPauseReason, setServerPauseReason] = useState<string | null>(null);
   const showAdBlockNotice = Boolean(
-    pwaAdsEnabled &&
+    (pwaAdsEnabled &&
       !adsConfig?.adFree &&
       adsConfig?.antiAdblock?.enabled &&
       adsConfig.antiAdblock?.pauseAfkEarning &&
-      adBlockDetected,
+      adBlockDetected) ||
+      isAdsConfigBlocked ||
+      (pwaAdsEnabled && serverPauseReason === 'adblock'),
   );
-  const config = useQuery({ queryKey: economyKey('afk'), queryFn: fetchAfkConfig });
   const [state, setState] = useState<AfkState>({ kind: 'connecting' });
   const [attempt, setAttempt] = useState(0);
   const [nextAt, setNextAt] = useState(() => Date.now() + CYCLE_MS);
@@ -107,8 +131,14 @@ export function AfkScreen() {
   const capRef = useRef(0);
   capRef.current = config.data?.dailyCap ?? 0;
   const wsRef = useRef<WebSocket | null>(null);
-  const adBlockRef = useRef({ detected: adBlockDetected, checked: adBlockChecked });
-  adBlockRef.current = { detected: adBlockDetected, checked: adBlockChecked };
+  const adBlockRef = useRef({
+    detected: effectiveAdBlockDetected,
+    checked: effectiveAdBlockChecked,
+  });
+  adBlockRef.current = {
+    detected: effectiveAdBlockDetected,
+    checked: effectiveAdBlockChecked,
+  };
 
   const enabled = config.data?.enabled !== false;
   const visible = usePageVisible();
@@ -164,11 +194,16 @@ export function AfkScreen() {
         // Total paid on this connection, kept by the server.
         if (typeof data.sessionEarned === 'number') setEarned(data.sessionEarned);
         if (data.paused === true) {
+          setServerPauseReason(typeof data.pauseReason === 'string' ? data.pauseReason : 'adblock');
           setState({ kind: 'paused' });
+        } else {
+          setServerPauseReason(null);
         }
       } else if (data.type === 'afk_paused') {
+        setServerPauseReason(typeof data.reason === 'string' ? data.reason : 'adblock');
         setState({ kind: 'paused' });
       } else if (data.type === 'afk_resumed') {
+        setServerPauseReason(null);
         setState({ kind: 'running' });
       } else if (data.type === 'afk_reward') {
         const amount = Number(data.amount) || 0;
@@ -196,11 +231,11 @@ export function AfkScreen() {
 
   useEffect(() => {
     const ws = wsRef.current;
-    if (!ws || ws.readyState !== WebSocket.OPEN || !adBlockChecked) return;
+    if (!ws || ws.readyState !== WebSocket.OPEN || !effectiveAdBlockChecked) return;
     try {
-      ws.send(JSON.stringify({ type: 'ad_status', adBlockDetected }));
+      ws.send(JSON.stringify({ type: 'ad_status', adBlockDetected: effectiveAdBlockDetected }));
     } catch {}
-  }, [adBlockChecked, adBlockDetected]);
+  }, [effectiveAdBlockChecked, effectiveAdBlockDetected]);
 
   // Network drops: try again on our own a few seconds later.
   useEffect(() => {
@@ -260,7 +295,9 @@ export function AfkScreen() {
               {state.kind === 'stopped'
                 ? state.reason
                 : state.kind === 'paused'
-                  ? 'Paused. AFK only counts while this screen is open.'
+                  ? serverPauseReason === 'adblock' || serverPauseReason === 'adblock_unverified' || isAdsConfigBlocked
+                    ? 'Paused. Disable your ad blocker to keep earning coins.'
+                    : 'Paused. AFK only counts while this screen is open.'
                 : state.kind === 'connecting'
                   ? 'Connecting…'
                   : awake
@@ -314,7 +351,12 @@ export function AfkScreen() {
                 showUpgradeCta={adsConfig?.antiAdblock?.showUpgradeCta !== false}
                 exemptions={adsConfig?.exemptions}
                 isChecking={isCheckingAdBlock}
-                onRecheck={() => void recheckAdBlock()}
+                onRecheck={() => {
+                  if (adsConfigError) {
+                    void refetchAdsConfig();
+                  }
+                  void recheckAdBlock({ manual: true });
+                }}
               />
             </Section>
           )}

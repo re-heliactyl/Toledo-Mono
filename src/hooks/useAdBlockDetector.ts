@@ -1,15 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isDntSuppressed, type AdsConfig } from '@/hooks/useAds';
+import {
+  getBlockedAdSlots,
+  subscribeAdSlotScriptStatus,
+  triggerAdSlotRemount,
+} from '@/components/ads/adSlotShared';
+
+export interface AdBlockRecheckOptions {
+  /** True when initiated by a user action (clears stale slot errors and remounts errored iframes). */
+  manual?: boolean;
+}
 
 export interface AdBlockDetectorState {
   adBlockDetected: boolean;
   checked: boolean;
   isChecking: boolean;
-  recheck: () => Promise<boolean>;
+  recheck: (options?: AdBlockRecheckOptions) => Promise<boolean>;
 }
+
+type NetworkProbeOutcome = 'ok' | 'blocked' | 'timeout';
 
 const BAIT_CLASS_NAMES =
   'adsbox ad-banner pub_300x250 textads banner-ads ad-unit adsbygoogle ad-slot sponsored-ad';
+
+const NETWORK_PROBE_TIMEOUT_MS = 8000;
+const NETWORK_PROBE_RETRY_DELAY_MS = 350;
+const MAX_PROBE_URLS = 3;
 
 function shouldShortCircuit(adsConfig: AdsConfig | null | undefined): boolean {
   if (!adsConfig) return true;
@@ -22,9 +38,41 @@ function shouldShortCircuit(adsConfig: AdsConfig | null | undefined): boolean {
 
 function getProbeUrls(adsConfig: AdsConfig): string[] {
   if (!adsConfig.adsterra?.enabled) return [];
+  const seen = new Set<string>();
   const urls: string[] = [];
+
+  const pushSafeExternalUrl = (raw: string | undefined) => {
+    if (!raw || urls.length >= MAX_PROBE_URLS) return;
+    const normalized = raw.trim().startsWith('//') ? `https:${raw.trim()}` : raw.trim();
+    if (!normalized) return;
+    try {
+      const parsed = new URL(normalized);
+      if (
+        parsed.protocol !== 'https:' ||
+        parsed.username ||
+        parsed.password ||
+        (typeof window !== 'undefined' && parsed.origin === window.location.origin)
+      ) {
+        return;
+      }
+      const key = parsed.toString();
+      if (!seen.has(key)) {
+        seen.add(key);
+        urls.push(key);
+      }
+    } catch {
+      // Ignore malformed optional URLs.
+    }
+  };
+
   const slotEntries = Object.entries(adsConfig.adsterra.slots ?? {});
-  const preferredOrder = ['afk_banner', 'afk_native'];
+  const preferredOrder = [
+    'afk_banner',
+    'afk_native',
+    'dashboard_store_bottom',
+    'vitrine_footer',
+    'sidebar_desktop',
+  ];
   slotEntries.sort(([a], [b]) => {
     const rankA = preferredOrder.indexOf(a);
     const rankB = preferredOrder.indexOf(b);
@@ -33,29 +81,30 @@ function getProbeUrls(adsConfig: AdsConfig): string[] {
     if (rankB === -1) return -1;
     return rankA - rankB;
   });
+
   for (const [, slot] of slotEntries) {
     if (slot?.enabled && slot.scriptUrl) {
-      urls.push(slot.scriptUrl);
-      break;
+      pushSafeExternalUrl(slot.scriptUrl);
     }
   }
-  const frameUrl = adsConfig.adsterra.frameUrl?.trim();
-  if (frameUrl) {
-    try {
-      const parsed = new URL(frameUrl);
-      if (
-        parsed.protocol === 'https:' &&
-        !parsed.username &&
-        !parsed.password &&
-        (typeof window === 'undefined' || parsed.origin !== window.location.origin)
-      ) {
-        urls.push(parsed.toString());
-      }
-    } catch {
-      // Ignore malformed optional frameUrl.
-    }
-  }
+  pushSafeExternalUrl(adsConfig.adsterra.frameUrl);
   return urls;
+}
+
+async function isOriginReachable(): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return false;
+  }
+  try {
+    const originPing = await fetch('/api/v5/settings', {
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'include',
+    });
+    return originPing.ok;
+  } catch {
+    return false;
+  }
 }
 
 async function runDomBaitProbe(): Promise<boolean> {
@@ -93,6 +142,32 @@ async function runDomBaitProbe(): Promise<boolean> {
   }
 }
 
+async function runSingleFetchProbe(url: string): Promise<NetworkProbeOutcome> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return 'timeout';
+  }
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), NETWORK_PROBE_TIMEOUT_MS);
+  try {
+    // Use GET instead of HEAD because ad CDNs (e.g. Adsterra) may reject HEAD with 405.
+    await fetch(url, {
+      method: 'GET',
+      mode: 'no-cors',
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    return 'ok';
+  } catch {
+    // A timeout on a slow mobile connection or ad CDN hiccup is not evidence of an ad blocker.
+    if (controller.signal.aborted) {
+      return 'timeout';
+    }
+    return 'blocked';
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
 async function runNetworkProbe(scriptUrl: string): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return false;
@@ -107,40 +182,29 @@ async function runNetworkProbe(scriptUrl: string): Promise<boolean> {
   }
   if (parsedUrl.protocol !== 'https:' || parsedUrl.username || parsedUrl.password) return false;
 
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 5000);
-  try {
-    // Use GET instead of HEAD because ad CDNs (e.g. Adsterra) may reject HEAD with 405.
-    await fetch(parsedUrl.toString(), {
-      method: 'GET',
-      mode: 'no-cors',
-      cache: 'no-store',
-      signal: controller.signal,
-    });
+  const firstAttempt = await runSingleFetchProbe(parsedUrl.toString());
+  if (firstAttempt !== 'blocked') {
     return false;
-  } catch {
-    // Confirm the user actually has internet connectivity via same-origin health ping
-    // before concluding that an ad blocker blocked the external script.
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      return false;
-    }
-    try {
-      const originPing = await fetch('/api/v5/settings', {
-        method: 'GET',
-        cache: 'no-store',
-        credentials: 'include',
-      });
-      return originPing.ok;
-    } catch {
-      return false;
-    }
-  } finally {
-    window.clearTimeout(timeout);
   }
+
+  // Retry once after a short delay so transient iOS/mobile socket resets do not trigger false positives.
+  await new Promise<void>((resolve) => {
+    window.setTimeout(resolve, NETWORK_PROBE_RETRY_DELAY_MS);
+  });
+
+  const secondAttempt = await runSingleFetchProbe(parsedUrl.toString());
+  if (secondAttempt !== 'blocked') {
+    return false;
+  }
+
+  return isOriginReachable();
 }
 
 /**
- * Dual-probe Anti-AdBlock hook (DOM bait + online external script check).
+ * Multi-signal Anti-AdBlock hook:
+ * 1. DOM cosmetic bait (CSS content blockers)
+ * 2. Retried external script `fetch` probe (DNS/VPN blockers; ignores timeouts)
+ * 3. Visible ad iframe `<script onerror>` signal (iOS Safari `$script`-only blockers)
  * Short-circuits immediately with `adBlockDetected: false` when Anti-AdBlock is
  * disabled or the user has an active `adFree` exemption.
  */
@@ -152,8 +216,11 @@ export function useAdBlockDetector(
   const [checked, setChecked] = useState(() => shortCircuit);
   const wasShortCircuitRef = useRef(shortCircuit);
   const [isChecking, setIsChecking] = useState(false);
-  const runningRef = useRef(false);
+  const activeProbeRef = useRef<Promise<boolean> | null>(null);
+  const probeEpochRef = useRef(0);
   const mountedRef = useRef(true);
+  const adsConfigRef = useRef(adsConfig);
+  adsConfigRef.current = adsConfig;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -162,8 +229,11 @@ export function useAdBlockDetector(
     };
   }, []);
 
-  const recheck = useCallback(async (): Promise<boolean> => {
-    if (shouldShortCircuit(adsConfig)) {
+  const recheck = useCallback(async (options?: AdBlockRecheckOptions): Promise<boolean> => {
+    const manual = Boolean(options?.manual);
+    const currentConfig = adsConfigRef.current;
+
+    if (shouldShortCircuit(currentConfig)) {
       if (mountedRef.current) {
         setAdBlockDetected(false);
         setChecked(true);
@@ -172,44 +242,84 @@ export function useAdBlockDetector(
       return false;
     }
 
-    if (runningRef.current) {
-      return adBlockDetected;
+    if (manual) {
+      probeEpochRef.current += 1;
+      triggerAdSlotRemount();
+    } else if (activeProbeRef.current) {
+      return activeProbeRef.current;
     }
 
-    runningRef.current = true;
-    if (mountedRef.current) setIsChecking(true);
+    const epoch = probeEpochRef.current;
+    const run = async (): Promise<boolean> => {
+      if (mountedRef.current) setIsChecking(true);
 
-    try {
-      const domBlocked = await runDomBaitProbe();
-      let networkBlocked = false;
+      try {
+        const domBlocked = await runDomBaitProbe();
+        let networkBlocked = false;
 
-      if (!domBlocked && adsConfig) {
-        const probeUrls = getProbeUrls(adsConfig);
-        for (const url of probeUrls) {
-          if (await runNetworkProbe(url)) {
-            networkBlocked = true;
-            break;
+        if (!domBlocked && currentConfig) {
+          const probeUrls = getProbeUrls(currentConfig);
+          for (const url of probeUrls) {
+            if (await runNetworkProbe(url)) {
+              networkBlocked = true;
+              break;
+            }
+          }
+        }
+
+        const slotScriptBlocked =
+          !manual &&
+          getBlockedAdSlots().length > 0 &&
+          (await isOriginReachable());
+
+        const detected =
+          typeof navigator !== 'undefined' && navigator.onLine === false
+            ? false
+            : domBlocked || networkBlocked || slotScriptBlocked;
+
+        if (mountedRef.current && probeEpochRef.current === epoch) {
+          setAdBlockDetected(detected);
+          setChecked(true);
+        }
+        return detected;
+      } finally {
+        if (probeEpochRef.current === epoch) {
+          activeProbeRef.current = null;
+          if (mountedRef.current) {
+            setIsChecking(false);
           }
         }
       }
+    };
 
-      const detected =
-        typeof navigator !== 'undefined' && navigator.onLine === false
-          ? false
-          : domBlocked || networkBlocked;
+    const promise = run();
+    activeProbeRef.current = promise;
+    return promise;
+  }, []);
 
-      if (mountedRef.current) {
-        setAdBlockDetected(detected);
+  // React to real visible ad slot `<script>` load/error events (catches `$script`-only
+  // Safari Content Blocker rules like AdGuard on iPhone without extra hidden impressions).
+  useEffect(() => {
+    if (shortCircuit) return;
+
+    return subscribeAdSlotScriptStatus((_slot, status) => {
+      if (status === 'loaded') {
+        if (getBlockedAdSlots().length === 0) {
+          void recheck();
+        }
+        return;
+      }
+
+      const epoch = probeEpochRef.current;
+      void isOriginReachable().then((online) => {
+        if (!online || !mountedRef.current || probeEpochRef.current !== epoch) return;
+        if (shouldShortCircuit(adsConfigRef.current)) return;
+        if (getBlockedAdSlots().length === 0) return;
+        setAdBlockDetected(true);
         setChecked(true);
-      }
-      return detected;
-    } finally {
-      runningRef.current = false;
-      if (mountedRef.current) {
-        setIsChecking(false);
-      }
-    }
-  }, [adsConfig, adBlockDetected]);
+      });
+    });
+  }, [shortCircuit, recheck]);
 
   useEffect(() => {
     if (shortCircuit) {
@@ -245,7 +355,7 @@ export function useAdBlockDetector(
       window.clearInterval(timer);
       window.removeEventListener('online', onOnline);
     };
-  }, [shortCircuit, adsConfig?.antiAdblock?.checkIntervalMs, recheck]);
+  }, [shortCircuit, adsConfig?.antiAdblock?.checkIntervalMs, adsConfig?.enabled, adsConfig?.adFree, recheck]);
 
   if (shortCircuit) {
     return {

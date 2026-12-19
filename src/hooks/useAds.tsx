@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { apiClient, unwrapApiResponse } from '@/lib/api/client';
+import { ApiClientError, apiClient, unwrapApiResponse } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { queryKeys } from '@/lib/queryKeys';
 import { useSessionUserId } from '@/lib/sessionCache';
@@ -20,6 +20,7 @@ export interface AdsContextValue {
   adsConfig: AdsConfig | undefined;
   isLoading: boolean;
   isError: boolean;
+  isNetworkError: boolean;
   refetchAdsConfig: () => Promise<unknown>;
   isTabHidden: boolean;
 }
@@ -37,19 +38,28 @@ export function isDntSuppressed(adsConfig: AdsConfig | null | undefined): boolea
   );
 }
 
+export interface IsAdsConfigBlockedOptions {
+  /** True only when `/api/ads/config` failed without receiving an HTTP status (e.g. blocked fetch or empty body). */
+  isNetworkError?: boolean;
+  /** Public settings hint indicating whether ads are enabled on this surface. */
+  adsEnabledHint?: boolean;
+}
+
 /**
- * Detect when `/api/ads/config` failed while the browser is online and the
- * caller's prerequisite state indicates a likely content blocker.
+ * Detect when `/api/ads/config` was blocked by a content blocker while online
+ * and ads are confirmed enabled on the current surface (never triggers on HTTP
+ * 4xx/5xx outages, offline devices, or when ads are disabled).
  */
 export function isAdsConfigBlocked(
   adsConfigError: boolean,
   hasPrerequisite: boolean,
+  options: IsAdsConfigBlockedOptions = {},
 ): boolean {
-  return Boolean(
-    adsConfigError &&
-      hasPrerequisite &&
-      (typeof navigator === 'undefined' || navigator.onLine !== false),
-  );
+  if (!adsConfigError || !hasPrerequisite) return false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  if (options.isNetworkError === false) return false;
+  if ('adsEnabledHint' in options && options.adsEnabledHint !== true) return false;
+  return true;
 }
 
 export function AdsProvider({ children }: { children: ReactNode }) {
@@ -71,6 +81,7 @@ export function AdsProvider({ children }: { children: ReactNode }) {
     data: adsConfig,
     isLoading,
     isError,
+    error,
     refetch,
   } = useQuery<AdsConfig>({
     queryKey: queryKeys.ads.config(sessionUserId),
@@ -86,12 +97,16 @@ export function AdsProvider({ children }: { children: ReactNode }) {
     retry: 1,
   });
 
+  // HTTP errors (4xx/5xx) came from the server itself, not from an ad blocker.
+  const isNetworkError = Boolean(isError && error !== null && !(error instanceof ApiClientError));
+
   return (
     <AdsContext.Provider
       value={{
         adsConfig,
         isLoading,
         isError,
+        isNetworkError,
         refetchAdsConfig: refetch,
         isTabHidden,
       }}

@@ -1,13 +1,21 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, Clock, Coins, RefreshCw, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
-import { useAds, type AdFreeReason, type AdSlotKey, type AdsConfig } from '@/hooks/useAds';
+import { ArrowRight, Clock, Coins, RefreshCw, RotateCw, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { useSettings } from '@/hooks/useSettings';
+import {
+  isAdsConfigBlocked as checkAdsConfigBlocked,
+  useAds,
+  type AdFreeReason,
+  type AdSlotKey,
+  type AdsConfig,
+} from '@/hooks/useAds';
 import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
 import {
   AD_FREE_REASON_LABELS,
   computeAdSlotView,
   formatExemptionUpgradeCta,
   mountAdSlotIframe,
+  useAdSlotRemountVersion,
   useMediaMatches,
 } from '@/components/ads/adSlotShared';
 import { formatRemainingTime, useLootLabsEarn } from '@/components/ads/lootLabsShared';
@@ -18,6 +26,7 @@ export function PwaAdSlot({ slot, section = false }: { slot: AdSlotKey; section?
   const containerRef = useRef<HTMLDivElement | null>(null);
   const isMobile = useMediaMatches('(max-width: 767px)');
   const isXlDesktop = useMediaMatches('(min-width: 1280px)');
+  const remountVersion = useAdSlotRemountVersion();
 
   const view = computeAdSlotView({
     adsConfig,
@@ -46,6 +55,7 @@ export function PwaAdSlot({ slot, section = false }: { slot: AdSlotKey; section?
     view.reservedMinHeight,
     view.labelText,
     adsConfig?.adsterra?.frameUrl,
+    remountVersion,
   ]);
 
   if (!view.shouldRender || !view.slotConfig) {
@@ -95,7 +105,13 @@ export function PwaAdBlockNotice({
   isChecking?: boolean;
   onRecheck: () => void;
 }) {
+  const [recheckAttempted, setRecheckAttempted] = useState(false);
   const upgradeCtaLabel = showUpgradeCta ? formatExemptionUpgradeCta(exemptions) : null;
+
+  const handleRecheck = () => {
+    setRecheckAttempted(true);
+    onRecheck();
+  };
 
   return (
     <div className="app-panel app-ad-notice">
@@ -109,7 +125,7 @@ export function PwaAdBlockNotice({
           type="button"
           className="app-button app-button--primary app-button--block"
           disabled={isChecking}
-          onClick={onRecheck}
+          onClick={handleRecheck}
         >
           <RefreshCw size={15} className={isChecking ? 'app-spin' : undefined} />
           <span>{isChecking ? 'Checking...' : 'I disabled my ad blocker'}</span>
@@ -121,13 +137,46 @@ export function PwaAdBlockNotice({
           </Link>
         )}
       </div>
+      {recheckAttempted && !isChecking && (
+        <div className="app-ad-notice-reload">
+          <p>Already turned it off? On iOS, reload the app so the blocker rules clear.</p>
+          <button
+            type="button"
+            className="app-button app-button--ghost app-button--small"
+            onClick={() => window.location.reload()}
+          >
+            <RotateCw size={13} />
+            <span>Reload app</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
 export function PwaLootLabsEarnCard({ section = false }: { section?: boolean } = {}) {
-  const { adsConfig } = useAds();
-  const { adBlockDetected } = useAdBlockDetector(adsConfig);
+  const { settings } = useSettings();
+  const {
+    adsConfig,
+    isError: adsConfigError,
+    isNetworkError: adsConfigNetworkError,
+    refetchAdsConfig,
+  } = useAds();
+  const {
+    adBlockDetected,
+    isChecking: isCheckingAdBlock,
+    recheck: recheckAdBlock,
+  } = useAdBlockDetector(adsConfig?.enabledOnPwa ? adsConfig : undefined);
+  const [retryingConfig, setRetryingConfig] = useState(false);
+
+  const adsOnPwaHint = settings
+    ? Boolean(settings.features?.adsEnabled && settings.features?.adsOnPwa)
+    : undefined;
+  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, !adsConfig, {
+    isNetworkError: adsConfigNetworkError,
+    adsEnabledHint: adsOnPwaHint,
+  });
+
   const {
     lootlabsEnabled,
     status,
@@ -142,6 +191,30 @@ export function PwaLootLabsEarnCard({ section = false }: { section?: boolean } =
     variant: 'coins',
     requirePwaEnabled: true,
   });
+
+  if (isAdsConfigBlocked) {
+    const handleRetry = () => {
+      setRetryingConfig(true);
+      void Promise.allSettled([refetchAdsConfig(), recheckAdBlock({ manual: true })]).finally(() => {
+        setRetryingConfig(false);
+      });
+    };
+
+    const notice = (
+      <PwaAdBlockNotice
+        title="LootLabs Rewards blocked"
+        description="An ad blocker prevented LootLabs Rewards from loading. Disable your ad blocker to view tasks and earn coins."
+        showUpgradeCta={false}
+        isChecking={retryingConfig || isCheckingAdBlock}
+        onRecheck={handleRetry}
+      />
+    );
+    return section ? (
+      <section className="app-section app-appear app-appear--delayed">{notice}</section>
+    ) : (
+      notice
+    );
+  }
 
   if (!lootlabsEnabled) return null;
   if (!isLoading && status && !status.enabled) return null;

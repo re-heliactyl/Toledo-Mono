@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Clock, Coins, ExternalLink, RefreshCw, ShieldAlert, Sparkles } from 'lucide-react';
+import { useSettings } from '@/hooks/useSettings';
 import { isAdsConfigBlocked as checkAdsConfigBlocked, useAds } from '@/hooks/useAds';
 import { useAdBlockDetector } from '@/hooks/useAdBlockDetector';
 import { formatRemainingTime, useLootLabsEarn } from './lootLabsShared';
@@ -15,7 +16,8 @@ export function LootLabsEarnCard({
   serverId,
   className = '',
 }: LootLabsEarnCardProps) {
-  const { adsConfig, isError: adsConfigError, refetchAdsConfig } = useAds();
+  const { settings } = useSettings();
+  const { adsConfig, isError: adsConfigError, isNetworkError: adsConfigNetworkError, refetchAdsConfig } = useAds();
   const {
     adBlockDetected,
     isChecking: isCheckingAdBlock,
@@ -23,7 +25,10 @@ export function LootLabsEarnCard({
   } = useAdBlockDetector(adsConfig);
   const [retryingConfig, setRetryingConfig] = useState(false);
 
-  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, !adsConfig);
+  const isAdsConfigBlocked = checkAdsConfigBlocked(adsConfigError, !adsConfig, {
+    isNetworkError: adsConfigNetworkError,
+    adsEnabledHint: settings ? Boolean(settings.features?.adsEnabled) : undefined,
+  });
   const {
     lootlabsEnabled,
     status,
@@ -43,7 +48,7 @@ export function LootLabsEarnCard({
 
     const handleRetry = () => {
       setRetryingConfig(true);
-      void Promise.allSettled([refetchAdsConfig(), recheckAdBlock()]).finally(() => {
+      void Promise.allSettled([refetchAdsConfig(), recheckAdBlock({ manual: true })]).finally(() => {
         setRetryingConfig(false);
       });
     };
@@ -171,18 +176,18 @@ export function LootLabsEarnCard({
   }
 
   return (
-    <div className={`border border-th-line rounded-lg bg-transparent ${className}`}>
-      <div className="p-4 pb-3 border-b border-th-line flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-th-raised border border-white/5">
+    <div className={`border border-th-line rounded-lg bg-transparent overflow-hidden ${className}`}>
+      <div className="p-4 pb-3 border-b border-th-line flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center justify-center w-8 h-8 shrink-0 rounded-full bg-th-raised border border-white/5">
             <Sparkles className="w-4 h-4 text-amber-400" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="font-normal text-base">LootLabs Rewards</h3>
             <p className="text-xs text-th-muted">Complete a quick sponsored task</p>
           </div>
         </div>
-        <span className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-400">
+        <span className="shrink-0 whitespace-nowrap rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-400">
           +{rewardCoins} coins
         </span>
       </div>
