@@ -61,6 +61,7 @@ import {
   Save,
   Ban,
   Shield,
+  ShieldAlert,
   Info,
   type LucideIcon,
 } from 'lucide-react';
@@ -68,6 +69,7 @@ import { apiClient, unwrapApiResponse } from '@/lib/api/client';
 import { useToast } from "@/hooks/use-toast";
 import { Pagination } from '@/components/Pagination';
 import { showApiErrorToast } from '@/lib/api';
+import { AltConflictDialog } from '@/components/admin/AltConflictDialog';
 
 interface UserResources {
   ram: number;
@@ -386,6 +388,8 @@ export default function UsersPage() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isBanDialogOpen, setIsBanDialogOpen] = useState(false);
   const [isAllowlistDialogOpen, setIsAllowlistDialogOpen] = useState(false);
+  const [isAltResolverOpen, setIsAltResolverOpen] = useState(false);
+  const [altResolverInitialQuery, setAltResolverInitialQuery] = useState<string | undefined>(undefined);
   const [selectedUser, setSelectedUser] = useState<AdminUserWithDetails | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [banReason, setBanReason] = useState('');
@@ -693,6 +697,11 @@ export default function UsersPage() {
     setIsAllowlistDialogOpen(true);
   };
 
+  const handleOpenAltResolver = (initialQuery?: string) => {
+    setAltResolverInitialQuery(initialQuery);
+    setIsAltResolverOpen(true);
+  };
+
   const handleAddAllowlistEntry = async () => {
     if (!selectedUser) {
       return;
@@ -797,10 +806,16 @@ export default function UsersPage() {
           <h1 className="text-2xl font-bold">Users</h1>
           <p className="text-sm text-neutral-500">Manage user accounts and permissions</p>
         </div>
-        <Button onClick={() => setIsCreateModalOpen(true)}>
-          <UserPlus className="w-4 h-4 mr-2" />
-          New User
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => handleOpenAltResolver(undefined)}>
+            <ShieldAlert className="w-4 h-4 mr-2 text-amber-400" />
+            Resolve Alt / IP Ban
+          </Button>
+          <Button onClick={() => setIsCreateModalOpen(true)}>
+            <UserPlus className="w-4 h-4 mr-2" />
+            New User
+          </Button>
+        </div>
       </div>
 
 
@@ -965,6 +980,10 @@ export default function UsersPage() {
                               <DropdownMenuItem onClick={() => handleAllowlistClick(user)}>
                                 <Shield className="w-4 h-4 mr-2 text-sky-400" />
                                 Anti-VPN Allowlist
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleOpenAltResolver(String(user.attributes.id))}>
+                                <ShieldAlert className="w-4 h-4 mr-2 text-amber-400" />
+                                {user.ban?.isBanned ? 'Resolve Alt & Unban' : 'Resolve Alt / IP Conflict'}
                               </DropdownMenuItem>
                               {user.ban?.isBanned ? (
                                 <DropdownMenuItem onClick={() => handleUnbanUser(user)}>
@@ -1219,6 +1238,13 @@ export default function UsersPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <AltConflictDialog
+        open={isAltResolverOpen}
+        onOpenChange={setIsAltResolverOpen}
+        initialQuery={altResolverInitialQuery}
+        onResolved={invalidateUserQueries}
+      />
     </div>
   );
 }

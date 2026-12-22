@@ -24159,6 +24159,248 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/alt-conflict/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect user IP mismatch conflicts and candidate alt accounts */
+        get: {
+            parameters: {
+                query: {
+                    query: string;
+                    altQuery?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful operation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            primaryUser: {
+                                id: string;
+                                username: string;
+                                email: string;
+                                skyportId: number | null;
+                                discordId: string | null;
+                                isBanned: boolean;
+                                banReason: string | null;
+                                bannedAt: string | null;
+                                bannedByUsername: string | null;
+                                createdAt: string;
+                                coins: number;
+                                ipHistory: {
+                                    id: string;
+                                    ipAddress: string;
+                                    createdAt: string;
+                                }[];
+                                parsedBanReason: {
+                                    bannedUserId: string | null;
+                                    bannedDiscordId: string | null;
+                                    conflictingUserId: string | null;
+                                    conflictingDiscordId: string | null;
+                                    ipAddress: string | null;
+                                } | null;
+                                detectionSources: string[];
+                            } | null;
+                            candidates: {
+                                id: string;
+                                username: string;
+                                email: string;
+                                skyportId: number | null;
+                                discordId: string | null;
+                                isBanned: boolean;
+                                banReason: string | null;
+                                bannedAt: string | null;
+                                bannedByUsername: string | null;
+                                createdAt: string;
+                                coins: number;
+                                ipHistory: {
+                                    id: string;
+                                    ipAddress: string;
+                                    createdAt: string;
+                                }[];
+                                parsedBanReason: {
+                                    bannedUserId: string | null;
+                                    bannedDiscordId: string | null;
+                                    conflictingUserId: string | null;
+                                    conflictingDiscordId: string | null;
+                                    ipAddress: string | null;
+                                } | null;
+                                detectionSources: string[];
+                            }[];
+                            sharedIps: string[];
+                            searchedIp: string | null;
+                        };
+                    };
+                };
+                /** @description Validation failed or bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized - invalid session or missing API token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden - insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Resource not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/alt-conflict/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Atomically unban kept account, ban alt account, and transfer/clear conflicting IP history */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        keepIdentifier: string;
+                        banIdentifier: string;
+                        banReason?: string;
+                        /** @default true */
+                        clearIpHistory?: boolean;
+                        /** @default false */
+                        allowlistIp?: boolean;
+                        ipAddress?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Successful operation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                            keptUser: {
+                                id: string;
+                                username: string;
+                                email: string;
+                                discordId: string | null;
+                                skyportId: number | null;
+                                isBanned: boolean;
+                                reason: string | null;
+                                bannedAt: string | null;
+                                bannedByUserId: string | null;
+                                bannedByUsername: string | null;
+                            };
+                            bannedUser: {
+                                id: string;
+                                username: string;
+                                email: string;
+                                discordId: string | null;
+                                skyportId: number | null;
+                                isBanned: boolean;
+                                reason: string | null;
+                                bannedAt: string | null;
+                                bannedByUserId: string | null;
+                                bannedByUsername: string | null;
+                            };
+                            clearedIpCount: number;
+                            transferredIps: string[];
+                            allowlistedIp: string | null;
+                        };
+                    };
+                };
+                /** @description Validation failed or bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized - invalid session or missing API token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden - insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Resource not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/{id}/ban": {
         parameters: {
             query?: never;
@@ -27643,6 +27885,106 @@ export interface components {
         };
         adminBanUser: {
             reason: string;
+        };
+        adminAltConflictInspectQuery: {
+            query: string;
+            altQuery?: string;
+        };
+        adminResolveAltConflict: {
+            keepIdentifier: string;
+            banIdentifier: string;
+            banReason?: string;
+            /** @default true */
+            clearIpHistory: boolean;
+            /** @default false */
+            allowlistIp: boolean;
+            ipAddress?: string;
+        };
+        adminAltConflictInspectResponse: {
+            primaryUser: {
+                id: string;
+                username: string;
+                email: string;
+                skyportId: number | null;
+                discordId: string | null;
+                isBanned: boolean;
+                banReason: string | null;
+                bannedAt: string | null;
+                bannedByUsername: string | null;
+                createdAt: string;
+                coins: number;
+                ipHistory: {
+                    id: string;
+                    ipAddress: string;
+                    createdAt: string;
+                }[];
+                parsedBanReason: {
+                    bannedUserId: string | null;
+                    bannedDiscordId: string | null;
+                    conflictingUserId: string | null;
+                    conflictingDiscordId: string | null;
+                    ipAddress: string | null;
+                } | null;
+                detectionSources: string[];
+            } | null;
+            candidates: {
+                id: string;
+                username: string;
+                email: string;
+                skyportId: number | null;
+                discordId: string | null;
+                isBanned: boolean;
+                banReason: string | null;
+                bannedAt: string | null;
+                bannedByUsername: string | null;
+                createdAt: string;
+                coins: number;
+                ipHistory: {
+                    id: string;
+                    ipAddress: string;
+                    createdAt: string;
+                }[];
+                parsedBanReason: {
+                    bannedUserId: string | null;
+                    bannedDiscordId: string | null;
+                    conflictingUserId: string | null;
+                    conflictingDiscordId: string | null;
+                    ipAddress: string | null;
+                } | null;
+                detectionSources: string[];
+            }[];
+            sharedIps: string[];
+            searchedIp: string | null;
+        };
+        adminResolveAltConflictResponse: {
+            success: boolean;
+            keptUser: {
+                id: string;
+                username: string;
+                email: string;
+                discordId: string | null;
+                skyportId: number | null;
+                isBanned: boolean;
+                reason: string | null;
+                bannedAt: string | null;
+                bannedByUserId: string | null;
+                bannedByUsername: string | null;
+            };
+            bannedUser: {
+                id: string;
+                username: string;
+                email: string;
+                discordId: string | null;
+                skyportId: number | null;
+                isBanned: boolean;
+                reason: string | null;
+                bannedAt: string | null;
+                bannedByUserId: string | null;
+                bannedByUsername: string | null;
+            };
+            clearedIpCount: number;
+            transferredIps: string[];
+            allowlistedIp: string | null;
         };
         nodeCreate: {
             name: string;
