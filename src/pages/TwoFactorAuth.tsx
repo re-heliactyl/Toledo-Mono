@@ -23,6 +23,7 @@ const TwoFactorAuth = () => {
   const [setupData, setSetupData] = useState<TwoFactorSetupData | null>(null);
   const [verificationCode, setVerificationCode] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
+  const [disableCode, setDisableCode] = useState('');
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
   const [showBackupCodes, setShowBackupCodes] = useState(false);
   const [message, setMessage] = useState<StatusMessage | null>(null);
@@ -95,10 +96,19 @@ const TwoFactorAuth = () => {
       return;
     }
 
+    const code = disableCode.trim();
+    if (!code) {
+      setMessage({ type: 'error', text: 'Please enter an authentication code or a backup code to disable 2FA' });
+      return;
+    }
+
     try {
       assertApiOk(
         await apiClient.POST('/api/2fa/disable', {
-          body: { currentPassword },
+          body: {
+            currentPassword,
+            ...(/^\d{6}$/.test(code) ? { totpCode: code } : { backupCode: code }),
+          },
         }),
         'Failed to disable 2FA'
       );
@@ -107,6 +117,7 @@ const TwoFactorAuth = () => {
       setIsSettingUp(false);
       setSetupData(null);
       setCurrentPassword('');
+      setDisableCode('');
       setBackupCodes([]);
       setShowBackupCodes(false);
       setMessage({ type: 'success', text: '2FA has been disabled' });
@@ -295,6 +306,21 @@ const TwoFactorAuth = () => {
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="Enter your current password"
+                  className="w-full px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none"
+                />
+              </div>
+              <div className="mb-3 max-w-md">
+                <label htmlFor="disable-2fa-code" className="block text-sm text-th-muted mb-1">
+                  Authentication code or backup code
+                </label>
+                <input
+                  id="disable-2fa-code"
+                  type="text"
+                  autoComplete="one-time-code"
+                  value={disableCode}
+                  onChange={(e) => setDisableCode(e.target.value)}
+                  placeholder="6-digit code or unused backup code"
+                  maxLength={20}
                   className="w-full px-3 py-2 bg-th-line-strong border border-white/5 rounded-md text-sm focus:outline-none"
                 />
               </div>

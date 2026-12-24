@@ -1339,6 +1339,8 @@ export interface paths {
                 content: {
                     "application/json": {
                         currentPassword: string;
+                        totpCode?: string;
+                        backupCode?: string;
                     };
                 };
             };
@@ -27790,6 +27792,8 @@ export interface components {
         };
         twoFactorDisable: {
             currentPassword: string;
+            totpCode?: string;
+            backupCode?: string;
         };
         stepUpBody: {
             currentPassword?: string;
