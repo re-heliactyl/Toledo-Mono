@@ -427,7 +427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Authenticate with magic link token */
+        /** Render magic link sign-in confirmation page */
         get: {
             parameters: {
                 query?: {
@@ -445,11 +445,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            success?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
+                        "text/html": string;
                     };
                 };
                 /** @description Validation failed or bad request */
@@ -490,7 +486,69 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
+        /** Confirm magic link sign-in and redirect to the dashboard */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        nonce: string;
+                    };
+                    "application/x-www-form-urlencoded": {
+                        nonce: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Redirect */
+                302: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Validation failed or bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized - invalid session or missing API token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden - insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Resource not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -27885,6 +27943,9 @@ export interface components {
             nonce: string;
         };
         pwaAuthConsent: {
+            nonce: string;
+        };
+        magicLoginConsent: {
             nonce: string;
         };
         passwordChange: {
