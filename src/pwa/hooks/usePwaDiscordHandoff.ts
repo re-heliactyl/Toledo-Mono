@@ -43,6 +43,10 @@ async function isBrowserSessionAuthenticated(): Promise<boolean> {
   }
 }
 
+function isVpnBlocked(data: unknown): boolean {
+  return typeof data === 'object' && data !== null && 'code' in data && data.code === 'VPN_BLOCKED';
+}
+
 export function usePwaDiscordHandoff({
   ios,
   hasInitialError = false,
@@ -175,7 +179,9 @@ export function usePwaDiscordHandoff({
         }
       } catch (err) {
         if (err instanceof ApiClientError) {
-          if (err.status === 403) {
+          if (err.status === 403 && isVpnBlocked(err.data)) {
+            resetPendingFlow('VPN detected. Please disable your VPN or proxy and try again.');
+          } else if (err.status === 403) {
             resetPendingFlow('This account is suspended and cannot sign in.');
           } else if (err.status === 410 || err.status === 404 || err.status === 400) {
             resetPendingFlow('Discord sign-in expired. Please try again.');
