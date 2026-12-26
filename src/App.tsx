@@ -468,6 +468,7 @@ export default function App() {
             <Route path="/coins/daily" element={<Daily />} />
             <Route path="/advent" element={<AdventCalendar />} />
             <Route path="/wallet" element={<Wallet />} />
+            <Route path="/billing" element={<Navigate to="/wallet" replace />} />
             <Route path="/billing/success" element={<BillingSuccess />} />
             <Route path="/billing/subscription-success" element={<BillingSuccess />} />
 
